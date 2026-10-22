@@ -48,6 +48,9 @@ class CurrentUser extends React.Component {
         }/>
       </li>
       <li>
+        <Link to="/books" className="dropdown-item">Books</Link>
+      </li>
+      <li>
         <ThemeToggleButton/>
       </li>
     </ul>

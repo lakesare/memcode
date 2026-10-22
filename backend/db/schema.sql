@@ -233,6 +233,92 @@ CREATE TRIGGER bump_progress_version_of_course_user_is_learning_id
   AFTER INSERT OR UPDATE OR DELETE ON problem_user_is_learning
   FOR EACH ROW EXECUTE FUNCTION bump_progress_version_of_course_user_is_learning_id();
 
+CREATE TABLE pdf (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
+  title VARCHAR NOT NULL,
+  s3_key VARCHAR NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  n_of_pages INTEGER,
+  -- [claude comment] the reading position, set by the reader by hand ("Set as current"), y is a fraction of the page's height
+  current_page INTEGER NOT NULL DEFAULT 1,
+  current_y REAL NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_opened_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX pdf_user_id ON pdf (user_id);
+
+-- [claude comment] y is a fraction of the page's height; archived_at is set once the place is understood and the bookmark is removed
+CREATE TABLE pdf_bookmark (
+  id UUID PRIMARY KEY,
+  pdf_id INTEGER NOT NULL REFERENCES pdf (id) ON DELETE CASCADE,
+  page INTEGER NOT NULL,
+  y REAL NOT NULL,
+  archived_at TIMESTAMPTZ,
+  region_top REAL,
+  region_bottom REAL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX pdf_bookmark_pdf_id ON pdf_bookmark (pdf_id);
+
+-- [claude comment] points are [x, y] fractions of the page's width/height, width is a fraction of the page's height; bookmark_id is set for the strokes drawn while making that bookmark
+CREATE TABLE pdf_highlight (
+  id UUID PRIMARY KEY,
+  pdf_id INTEGER NOT NULL REFERENCES pdf (id) ON DELETE CASCADE,
+  bookmark_id UUID REFERENCES pdf_bookmark (id) ON DELETE SET NULL,
+  page INTEGER NOT NULL,
+  color VARCHAR NOT NULL,
+  width REAL NOT NULL,
+  points JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX pdf_highlight_pdf_id ON pdf_highlight (pdf_id);
+
+CREATE TABLE pdf_folder (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
+  name VARCHAR NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX pdf_folder_user_id ON pdf_folder (user_id);
+
+ALTER TABLE pdf ADD COLUMN folder_id INTEGER REFERENCES pdf_folder (id) ON DELETE SET NULL;
+
+-- [claude comment] colours given to page numbers in the reader's page grid, { "<page>": color }
+ALTER TABLE pdf ADD COLUMN page_colors JSONB NOT NULL DEFAULT '{}';
+
+-- [claude comment] what a book says about itself (metadata, first pages), read once when its title is being tidied
+ALTER TABLE pdf ADD COLUMN clues TEXT;
+
+-- [claude comment] epub marks and the reading position are stored against the book's text (chapter + character offsets), so they survive laying the book out for another screen or text size
+ALTER TABLE pdf_highlight ADD COLUMN anchor JSONB;
+ALTER TABLE pdf_bookmark ADD COLUMN anchor JSONB;
+ALTER TABLE pdf ADD COLUMN current_anchor JSONB;
+-- [claude comment] the page a book was made from, for books added by link
+ALTER TABLE pdf ADD COLUMN source_url TEXT;
+-- [claude comment] the page last looked at (of n_of_pages, both from the same layout), for the progress shown in the library
+ALTER TABLE pdf ADD COLUMN viewed_page INTEGER NOT NULL DEFAULT 1;
+-- [claude comment] the name format a book's title was made in ('manual' once edited by hand), and the format a user wants books named in
+ALTER TABLE pdf ADD COLUMN named_format TEXT;
+ALTER TABLE "user" ADD COLUMN book_name_format TEXT;
+-- [claude comment] the memcode course that "Add as flashcard" puts a book's flashcards into, made on the first one
+ALTER TABLE pdf ADD COLUMN course_id INTEGER REFERENCES course (id) ON DELETE SET NULL;
+-- [claude comment] where in a book each card added with "Add as flashcard" came from, for "All flashcards" - page and y (a fraction of the page's height), and for epubs anchor ({ c, o } in the book's text)
+CREATE TABLE pdf_flashcard (
+  id SERIAL PRIMARY KEY,
+  pdf_id INTEGER NOT NULL REFERENCES pdf (id) ON DELETE CASCADE,
+  problem_id INTEGER NOT NULL REFERENCES problem (id) ON DELETE CASCADE,
+  marked TEXT NOT NULL,
+  page INTEGER NOT NULL,
+  y REAL NOT NULL,
+  anchor JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX pdf_flashcard_pdf_id ON pdf_flashcard (pdf_id);
+-- [claude comment] the order of books in the library, set by dragging them - higher is nearer the top; a new book gets the current time, so it lands on top
+ALTER TABLE pdf ADD COLUMN position DOUBLE PRECISION NOT NULL DEFAULT extract(epoch from now());
+
 -- Default category values
 INSERT INTO "public"."course_category_group" ("id", "name") VALUES
 ('2', 'Hard Sciences'),

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body{ font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 14px; }
+    label{ display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+    input[type="number"]{ width: 70px; }
+    p{ color: #666; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <strong>Save pages to</strong>
+  <label><input type="radio" name="server" value="https://www.memcode.com"> memcode.com</label>
+  <label><input type="radio" name="server" value="local" id="local"> memcode running on this computer, at localhost:<input type="number" id="port" min="1" max="65535" value="3000"></label>
+  <p>The extension uses your memcode login - open memcode once while logged in, and saving works from then on.</p>
+  <script src="options.js"></script>
+</body>
+</html>

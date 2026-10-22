@@ -1,0 +1,54 @@
+@use '~/css/variables.scss';
+
+// [claude comment] a flashcard on the learn page - click it to learn it (-yet-to-learn), learned ones are green (-learned); the flashcards suggested from a marked word in a book look the same
+@mixin problem-wrapper{
+  padding: 23px;
+  margin: 0 auto;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  background: rgba(247, 247, 253, 0.04);
+  .quill{
+    height: 100%;
+  }
+  .ql-editor, .ql-editor *{ cursor: pointer !important; }
+  &.-ignored{
+    background: rgb(23, 23, 22);
+    section.problem{
+      opacity: 0.4;
+      filter: grayscale(100%);
+    }
+  }
+  &.-learned{
+    background: variables.$learn-button-color;
+    cursor: pointer;
+    &:hover{
+      opacity: 0.8;
+      transition-duration: 300ms;
+    }
+  }
+  &.-yet-to-learn{
+    cursor: pointer;
+    &:hover{
+      background: rgb(25, 70, 71);
+      transition-duration: 300ms;
+    }
+  }
+}
+
+// [claude comment] on narrow screens the two columns of a flashcard go one under the other
+@mixin stacked-problem{
+  section.problem{
+    display: block;
+    div.first-column,
+    div.second-column{
+      width: 100%;
+    }
+    div.first-column{
+      padding-right: 0;
+    }
+    div.second-column{
+      padding-left: 0;
+      padding-top: 20px;
+    }
+  }
+}

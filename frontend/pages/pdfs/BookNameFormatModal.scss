@@ -1,0 +1,163 @@
+:local(.bookNameFormat){
+  &.standard-modal.standard-modal--md{ max-width: 560px; }
+
+  .standard-modal__main{
+    .loading{ margin: 0; color: rgba(255, 255, 255, 0.6); font-size: 14px; }
+
+    .section-title{
+      margin: 0 0 12px;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .formats{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      button{
+        height: 36px;
+        padding: 0 14px;
+        border: none;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        &:hover{ background: rgba(255, 255, 255, 0.1); }
+        &.-active{ background: rgba(255, 255, 255, 0.22); }
+      }
+    }
+
+    .custom-format{
+      margin-top: 10px;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      &:focus{ outline: none; border-color: rgba(255, 255, 255, 0.6); }
+    }
+
+    .error{ margin: 12px 0 0; color: #ff9a8f; font-size: 14px; }
+
+    .format-hint{
+      margin: 8px 0 0;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+
+    .thinking{
+      .step{
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .label{
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 6px 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+        .count{ color: rgba(255, 255, 255, 0.6); font-weight: 500; font-variant-numeric: tabular-nums; }
+      }
+      .bar{
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        div{ height: 100%; background: #6aaeff; transition: width 0.3s; }
+      }
+    }
+
+    .suggestions{
+      margin: 0 -8px;
+      padding: 0;
+      list-style: none;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      li{
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 8px;
+        border-radius: 8px;
+        &:hover{ background: rgba(255, 255, 255, 0.03); }
+        input[type="checkbox"]{
+          flex-shrink: 0;
+          width: 18px;
+          height: 18px;
+          margin: 26px 0 0;
+          accent-color: #6aaeff;
+          cursor: pointer;
+        }
+        .titles{
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          .old{
+            color: rgba(255, 255, 255, 0.45);
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .new{
+            height: 36px;
+            padding: 0 10px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            &:focus{ outline: none; border-color: rgba(255, 255, 255, 0.5); }
+          }
+          .unsure{ color: #ffc56b; font-size: 12px; }
+        }
+        &.-unchecked .titles .new{ opacity: 0.5; }
+      }
+    }
+
+    footer{
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 44px;
+      button{
+        height: 40px;
+        padding: 0 16px;
+        border: none;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        &:disabled{ opacity: 0.4; cursor: default; }
+      }
+      .secondary{ background: transparent; color: rgba(255, 255, 255, 0.75); &:hover{ color: #fff; } }
+      .primary{ background: #fff; color: #0f1122; }
+      .rename-all{
+        margin-right: auto;
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+        &:hover{ background: rgba(255, 255, 255, 0.18); }
+      }
+    }
+  }
+}

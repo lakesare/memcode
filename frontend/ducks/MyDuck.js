@@ -199,10 +199,14 @@ const reducer = (state = initialState, action) => {
       const problemId = action.payload.problemId;
 
       // We need to be using .amountOfProblems too, because people who don't yet learn the current course don't have My.courses data structure :-)
-      const stateWithNewCount = setSpeCourseForActionsPayload(state, (payload) => ({
-        ...payload,
-        amountOfProblems: payload.amountOfProblems + 1
-      }));
+      // [claude comment] only when the course page's course is this course - a flashcard can also be made elsewhere ("Add as flashcard" in the book reader), when that course isn't loaded or is another one
+      const coursePayload = state.speCourseForActions.payload;
+      const stateWithNewCount = coursePayload && coursePayload.course && coursePayload.course.id === courseId ?
+        setSpeCourseForActionsPayload(state, (payload) => ({
+          ...payload,
+          amountOfProblems: payload.amountOfProblems + 1
+        })) :
+        state;
 
       return {
         ...stateWithNewCount,

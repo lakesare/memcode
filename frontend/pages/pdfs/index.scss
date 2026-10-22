@@ -1,0 +1,445 @@
+:local(main.main){
+  .container.pdfs-page{
+    max-width: 880px;
+    padding-block: 40px 60px;
+
+    .top{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+
+      h1{
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+        .count{
+          margin-left: 6px;
+          font-weight: 400;
+          opacity: 0.45;
+          font-variant-numeric: tabular-nums;
+        }
+      }
+      .top-actions{
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        a, label{
+          display: inline-flex;
+          align-items: center;
+          height: 40px;
+          padding: 0 18px;
+          border-radius: 999px;
+          font-weight: 700;
+          font-size: 14px;
+          text-decoration: none;
+          cursor: pointer;
+        }
+        .add-link{
+          height: 40px;
+          padding: 0 18px;
+          border: none;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.12);
+          color: #fff;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          &:hover{ background: rgba(255, 255, 255, 0.18); }
+        }
+        .upload{
+          background: #fff;
+          color: #0f1122;
+          input{ position: absolute; width: 1px; height: 1px; opacity: 0; }
+          &:hover{ background: #fff; }
+          &:focus-within{ outline: 2px solid #fff; outline-offset: 2px; }
+          &.-busy{ cursor: default; opacity: 0.8; font-variant-numeric: tabular-nums; }
+        }
+      }
+    }
+
+    .link-form{
+      display: flex;
+      gap: 8px;
+      margin: 0 0 18px;
+      input{
+        flex: 1;
+        min-width: 0;
+        height: 42px;
+        padding: 0 14px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        &:focus{ outline: none; border-color: rgba(255, 255, 255, 0.6); }
+      }
+      button{
+        height: 42px;
+        padding: 0 18px;
+        border: none;
+        border-radius: 10px;
+        background: #fff;
+        color: #0f1122;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        &:disabled{ opacity: 0.5; cursor: default; }
+        &.cancel{
+          background: transparent;
+          color: rgba(255, 255, 255, 0.75);
+          &:hover{ color: #fff; }
+        }
+      }
+    }
+
+    .folders{
+      margin-bottom: 18px;
+
+      .folder-tabs{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+
+        .folder-tab{
+          height: 34px;
+          padding: 0 14px;
+          border: none;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.06);
+          color: #fff;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          &:hover{ background: rgba(255, 255, 255, 0.1); }
+          &.-active{ background: rgba(255, 255, 255, 0.22); }
+          &.-all{ margin-left: auto; }
+          &.-articles{ margin-left: auto; }
+          &.-articles + .-all{ margin-left: 0; }
+          &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
+          .count{
+            margin-left: 7px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.5);
+            font-variant-numeric: tabular-nums;
+          }
+        }
+
+        .folder-menu-holder{
+          position: relative;
+          .folder-menu-button{
+            width: 36px;
+            height: 34px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: #fff;
+            font-size: 18px;
+            line-height: 1;
+            opacity: 0.55;
+            cursor: pointer;
+            &:hover, &[aria-expanded="true"]{ opacity: 1; background: rgba(255, 255, 255, 0.08); }
+          }
+          .folder-menu{
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            min-width: 220px;
+            padding: 4px;
+            border-radius: 10px;
+            background: #1f2340;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            .question{
+              padding: 8px 12px 4px;
+              color: rgba(255, 255, 255, 0.6);
+              font-size: 13px;
+              line-height: 1.4;
+            }
+            .separator{
+              height: 1px;
+              margin: 4px 6px;
+              background: rgba(255, 255, 255, 0.08);
+            }
+            button{
+              height: 38px;
+              padding: 0 12px;
+              border: none;
+              border-radius: 7px;
+              background: transparent;
+              color: #fff;
+              font-family: inherit;
+              font-size: 14px;
+              font-weight: 600;
+              text-align: left;
+              white-space: nowrap;
+              cursor: pointer;
+              &:hover{ background: rgba(255, 255, 255, 0.1); }
+              &:disabled{ opacity: 0.35; cursor: default; background: transparent; }
+              &.danger-text{ color: #ff9a8f; }
+            }
+            .move-row{
+              display: flex;
+              gap: 2px;
+              button{ flex: 1; text-align: center; }
+            }
+          }
+        }
+        .folder-input{
+          height: 34px;
+          width: 170px;
+          padding: 0 14px;
+          border: 1px solid rgba(255, 255, 255, 0.4);
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.06);
+          color: #fff;
+          font-family: inherit;
+          font-size: 14px;
+          &:focus{ outline: none; border-color: #fff; }
+        }
+      }
+    }
+
+    .error{ color: #ff9a8f; }
+    .empty{ opacity: 0.6; }
+
+    ul.pdfs{
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+
+      li.pdf{
+        position: relative;
+        &.-menu-open{ z-index: 5; }
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 12px 12px 14px;
+        border-radius: 12px;
+        background: rgba(247, 247, 253, 0.04);
+        transition: background 0.15s;
+        &:hover{ background: rgba(247, 247, 253, 0.07); }
+        &.-highlighted{ animation: book-highlight 2.4s ease-out; }
+        &.-dragged{ opacity: 0.2; }
+        // [claude comment] where a dragged book would land - a line in the 8px gap above or below this book
+        &.-drop-before::before, &.-drop-after::after{
+          content: '';
+          position: absolute;
+          left: 8px;
+          right: 8px;
+          height: 3px;
+          border-radius: 2px;
+          background: #6aaeff;
+          pointer-events: none;
+        }
+        &.-drop-before::before{ top: -6px; }
+        &.-drop-after::after{ bottom: -6px; }
+
+        .open{
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          flex: 1 1 auto;
+          min-width: 0;
+          color: inherit;
+          text-decoration: none;
+
+          .cover{
+            position: relative;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 58px;
+            border-radius: 4px 7px 7px 4px;
+            background: #262b4a;
+            box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.08);
+            .initial{
+              font-family: Georgia, "Times New Roman", serif;
+              font-size: 22px;
+              color: #e6e4de;
+            }
+            .cover-ribbon{
+              position: absolute;
+              top: 0;
+              right: 7px;
+              width: 8px;
+              height: 15px;
+              background: rgba(255, 255, 255, 0.75);
+              clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+            }
+          }
+
+          .info{
+            flex: 1 1 auto;
+            min-width: 0;
+            .rename-input{
+              width: 100%;
+              max-width: 420px;
+              height: 32px;
+              padding: 0 10px;
+              border: 1px solid rgba(255, 255, 255, 0.35);
+              border-radius: 7px;
+              background: rgba(255, 255, 255, 0.06);
+              color: inherit;
+              font-family: inherit;
+              font-size: 16px;
+              font-weight: 600;
+              &:focus{ outline: none; border-color: #fff; }
+            }
+            h3{
+              margin: 0;
+              font-size: 16px;
+              font-weight: 600;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .source{
+              display: block;
+              max-width: 100%;
+              margin-top: 1px;
+              overflow: hidden;
+              color: rgba(255, 255, 255, 0.45);
+              font-size: 12px;
+              white-space: nowrap;
+              text-overflow: ellipsis;
+              cursor: pointer;
+              &:hover{ color: rgba(255, 255, 255, 0.75); text-decoration: underline; }
+            }
+            // [claude comment] as wide as the progress bar below, so the bookmarks link ends where the bar ends
+            .stats{
+              display: flex;
+              justify-content: space-between;
+              width: min(220px, 100%);
+              flex-wrap: wrap;
+              gap: 2px 14px;
+              margin-top: 3px;
+              font-size: 13px;
+              opacity: 0.6;
+              font-variant-numeric: tabular-nums;
+            }
+            .bookmarks{
+              padding: 0;
+              border: none;
+              background: transparent;
+              color: inherit;
+              font: inherit;
+              text-decoration: underline;
+              text-underline-offset: 3px;
+              text-decoration-color: rgba(255, 255, 255, 0.35);
+              cursor: pointer;
+              &:hover{ text-decoration-color: currentColor; }
+            }
+            .progress{
+              width: min(220px, 100%);
+              height: 3px;
+              margin-top: 8px;
+              border-radius: 2px;
+              background: rgba(255, 255, 255, 0.1);
+              overflow: hidden;
+              div{ height: 100%; background: rgba(255, 255, 255, 0.55); }
+            }
+          }
+        }
+
+        .actions{
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+          a, button{
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 34px;
+            padding: 0 12px;
+            border: none;
+            border-radius: 999px;
+            background: rgba(247, 247, 253, 0.08);
+            color: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: inherit;
+            text-decoration: none;
+            cursor: pointer;
+          }
+          .menu-holder{
+            position: relative;
+            .menu-button{
+              width: 36px;
+              padding: 0;
+              background: transparent;
+              font-size: 20px;
+              line-height: 1;
+              letter-spacing: 1px;
+              opacity: 0.55;
+              &:hover, &[aria-expanded="true"]{ opacity: 1; background: rgba(247, 247, 253, 0.08); }
+            }
+            .book-menu{
+              position: absolute;
+              top: calc(100% + 6px);
+              right: 0;
+              z-index: 30;
+              display: flex;
+              flex-direction: column;
+              min-width: 180px;
+              max-height: 320px;
+              overflow-y: auto;
+              padding: 4px;
+              border-radius: 10px;
+              background: #1f2340;
+              box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+              button{
+                justify-content: flex-start;
+                height: 38px;
+                padding: 0 12px;
+                border-radius: 7px;
+                background: transparent;
+                color: #fff;
+                font-size: 14px;
+                font-weight: 600;
+                text-align: left;
+                white-space: nowrap;
+                &:hover{ background: rgba(255, 255, 255, 0.1); }
+                &.-current{ background: rgba(255, 255, 255, 0.1); }
+                &.back{ color: rgba(255, 255, 255, 0.6); }
+                &.danger-text{ color: #ff9a8f; }
+              }
+            }
+          }
+          .confirm{
+            display: flex;
+            gap: 6px;
+            .danger, .cancel{
+              transition: opacity 150ms;
+              &:hover{ opacity: 0.8; }
+            }
+          }
+          .danger{ background: #f04b3975; color: #fff; }
+        }
+      }
+    }
+  }
+}
+
+// [claude comment] the book just come back from - lit up, then fading back to a normal row
+@keyframes book-highlight{
+  0%, 40%{ background: rgba(106, 174, 255, 0.28); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.6); }
+  100%{ background: rgba(247, 247, 253, 0.04); box-shadow: 0 0 0 2px transparent; }
+}

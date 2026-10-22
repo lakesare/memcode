@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to Save to memcode</title>
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icons/icon-96.png" alt="" width="48" height="48">
+      <h1>Save to memcode</h1>
+    </header>
+
+    <p class="lead">
+      memcode is a free, open-source app for reading and remembering.
+      Save articles from anywhere, read them in memcode's reader, mark the passages you care about,
+      and turn the words and ideas you want to keep into flashcards that memcode reviews with you over time.
+    </p>
+
+    <ol class="steps">
+      <li>
+        <strong>Log in to memcode</strong> with Google or GitHub - the extension uses that login, there's nothing else to set up.
+        <div class="login">
+          <a class="button" id="log-in" href="https://www.memcode.com/books" target="_blank">Log in to memcode</a>
+          <span class="logged-in" id="logged-in" hidden>✓ You're logged in</span>
+        </div>
+      </li>
+      <li>
+        <strong>On any article, click the memcode button</strong> in the toolbar - or right-click the page and choose "Save page to memcode". Right-clicking a link saves the page it points to.
+      </li>
+      <li>
+        <strong>Read it in memcode.</strong> Everything you save is in <a id="books" href="https://www.memcode.com/books" target="_blank">Books</a>, also on your phone or tablet. Mark a word or passage, and choose "Add as flashcard" to remember it.
+      </li>
+    </ol>
+
+    <p class="small">
+      The extension sends the page you save - its address and contents - to memcode, only when you click to save it.
+      See memcode's <a href="https://www.memcode.com/privacy" target="_blank">privacy policy</a>.
+    </p>
+  </main>
+  <script src="welcome.js"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@ class Page_pleaseSignIn extends React.Component {
         <div className="standard-title-and-description">
           <h2 className="title">Sign In</h2>
           <article className="description">
-            Sign in with your github/google account, and get access to creating your own courses, learning and reviewing flashcards.
+            Sign in with your GitHub or Google account to save and read books and articles, create your own courses, and learn and review flashcards.
           </article>
         </div>
 

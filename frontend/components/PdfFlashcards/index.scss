@@ -1,0 +1,162 @@
+@use '~/css/problemWrapper.scss';
+
+:local(.flashcards){
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  // [claude comment] pinned near the top rather than centred, so the modal doesn't move when the suggestions arrive and it grows
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(8vh, 64px) 12px 12px;
+  background: rgba(20, 21, 24, 0.55);
+
+  .panel{
+    display: flex;
+    flex-direction: column;
+    width: min(1060px, 100%);
+    max-height: calc(100dvh - min(8vh, 64px) - 12px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 0 14px;
+    border-radius: 12px;
+    background: #1f2340;
+    color: #fff;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+
+    header{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 8px 8px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      h3{
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.6;
+        // [claude comment] the marked words as they look in the book: the marker's colour over the page, with the stroke's round ends
+        mark.marked{
+          padding: 1px 9px;
+          border-radius: 999px;
+          background: color-mix(in srgb, var(--mark-color) 45%, #fff);
+          color: #1f2340;
+          box-decoration-break: clone;
+          -webkit-box-decoration-break: clone;
+        }
+      }
+      .close{
+        width: 36px;
+        height: 36px;
+        border: none;
+        background: transparent;
+        font-size: 24px;
+        line-height: 1;
+        color: rgba(255, 255, 255, 0.6);
+        cursor: pointer;
+      }
+    }
+
+    .status{
+      margin: 14px 16px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      line-height: 1.5;
+      a{ color: #fff; font-weight: 700; }
+    }
+
+    .cards{
+      margin: 12px 0 0;
+      padding: 0 16px;
+      list-style: none;
+
+      &.-stale{
+        opacity: 0.45;
+        pointer-events: none;
+        transition: opacity 200ms;
+      }
+      // [claude comment] stand-ins the size of a suggestion while the first ones are thought of
+      .placeholder{
+        height: 160px;
+        margin-bottom: 10px;
+        border-radius: 5px;
+        background: rgba(247, 247, 253, 0.04);
+        animation: placeholder-pulse 1.4s ease-in-out infinite;
+      }
+
+      .problem-wrapper{
+        @include problemWrapper.problem-wrapper;
+        position: relative;
+        &.-added{
+          cursor: default;
+          &:hover{ opacity: 1; }
+        }
+        .added-label{
+          position: absolute;
+          top: 4px;
+          right: 10px;
+          color: #fff;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+        }
+        &:focus-visible{ outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+        section.problem{ pointer-events: none; }
+        // [claude comment] the same as section.problem .ql-editor inside <main> in index.scss - the reader isn't inside <main>
+        section.problem .ql-editor{ background: #22264ac2; }
+      }
+      @media(max-width: 900px){
+        .problem-wrapper{
+          @include problemWrapper.stacked-problem;
+        }
+      }
+    }
+
+    footer{
+      margin-top: 14px;
+      padding: 0 16px;
+      .footer-buttons{
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      // [claude comment] below the buttons, so a message appearing doesn't move or resize them
+      .footer-status{
+        min-height: 20px;
+        margin-top: 8px;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 14px;
+        line-height: 20px;
+        text-align: right;
+        .error{ color: #ff9a8f; }
+        // [claude comment] the same as the link to a book's web page under its title in the reader (.source in PdfReader/index.scss)
+        .added a{
+          color: rgba(255, 255, 255, 0.45);
+          text-decoration: none;
+          &:hover{ color: rgba(255, 255, 255, 0.8); text-decoration: underline; }
+        }
+      }
+      button{
+        height: 36px;
+        padding: 0 14px;
+        border: none;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        &:disabled{ opacity: 0.45; cursor: default; }
+      }
+      .secondary{ background: transparent; color: rgba(255, 255, 255, 0.75); &:hover:not(:disabled){ color: #fff; } }
+      // [claude comment] wide enough for its longest label ("Add 3 flashcards"), so it keeps its size when it changes to "Adding…" or "Done"
+      .primary{ min-width: 150px; background: rgba(255, 255, 255, 0.16); color: #fff; &:hover:not(:disabled){ background: rgba(255, 255, 255, 0.24); } }
+    }
+  }
+}
+
+@keyframes placeholder-pulse{
+  0%, 100%{ opacity: 1; }
+  50%{ opacity: 0.5; }
+}

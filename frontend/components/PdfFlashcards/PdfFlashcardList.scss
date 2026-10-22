@@ -1,0 +1,107 @@
+:local(.flashcardList){
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 8px;
+  width: min(360px, calc(100vw - 16px));
+  max-height: calc(100dvh - 80px);
+  display: flex;
+  flex-direction: column;
+  background: #1f2340;
+  color: #fff;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  z-index: 20;
+
+  header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 8px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+    h3{
+      margin: 0 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      .count{
+        margin-left: 4px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.5);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+    .header-buttons{
+      display: flex;
+      align-items: center;
+      gap: 4px;
+
+      .course{
+        display: flex;
+        align-items: center;
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.16);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        &:hover{ background: rgba(255, 255, 255, 0.24); }
+      }
+      .close{
+        width: 36px;
+        height: 36px;
+        border: none;
+        background: transparent;
+        font-size: 24px;
+        line-height: 1;
+        color: rgba(255, 255, 255, 0.6);
+        cursor: pointer;
+      }
+    }
+  }
+
+  .list{
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    list-style: none;
+
+    button{
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 10px 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #fff;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      &:hover{ background: rgba(255, 255, 255, 0.08); }
+
+      .word{
+        font-size: 15px;
+        font-weight: 600;
+        .n-of-cards{
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 12px;
+          font-weight: 700;
+        }
+      }
+      .page{
+        flex-shrink: 0;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 12px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+}
