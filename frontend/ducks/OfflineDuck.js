@@ -310,13 +310,12 @@ const getActions = (dispatch, getState) => {
     // [claude comment] another tab may have sent this change already, so temporary ids get replaced by whatever is known by now
     const idMap = await storage.getIdMap().catch(() => ({}));
     const result = outcome ? outcome.result : tempIds.replaceTempIds(prepared.localResult, idMap);
+    const applyContext = { courseId: tempIds.replaceTempIds(context.courseId, idMap), currentUser, onCourseCreated, onCourseUpdated, onFlashcardsMoved };
     if (await fallbacks.getMeta().catch(() => undefined)) {
-      await changeType.applyLocally(
-        tempIds.replaceTempIds(body, idMap),
-        result,
-        { courseId: tempIds.replaceTempIds(context.courseId, idMap), currentUser, onCourseCreated, onCourseUpdated, onFlashcardsMoved }
-      ).catch((error) => console.log(error));
+      await changeType.applyLocally(tempIds.replaceTempIds(body, idMap), result, applyContext).catch((error) => console.log(error));
     }
+    // [claude comment] applyLocally is for the offline download; applyToState for what's in memory, so it happens with or without one
+    if (changeType.applyToState) changeType.applyToState(tempIds.replaceTempIds(body, idMap), result, applyContext);
 
     set({ nOfQueuedChanges: await storage.countQueuedChanges().catch(() => 0) });
     if (dispatchSpe) dispatchSpe(speCreator.success(result));

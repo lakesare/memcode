@@ -162,6 +162,9 @@ const reducer = (state = initialState, action) => {
         )
       };
 
+      // [claude comment] the open course page's numbers - there's none when the course is stopped from its card
+      const payload = state.speCourseForActions.payload;
+      if (!payload || payload.course.id !== courseUserIsLearning.courseId) return stateWithoutCourse;
       return setSpeCourseForActionsPayload(stateWithoutCourse, (payload) => ({
         ...payload,
         courseUserIsLearning,

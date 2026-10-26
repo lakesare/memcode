@@ -4,7 +4,6 @@ import StandardTooltip from '~/components/StandardTooltip';
 import CourseCard from './components/CourseCard';
 
 import MyModel from '~/models/MyModel';
-import MyDuck from '~/ducks/MyDuck';
 
 import css from './index.scss';
 
@@ -13,7 +12,6 @@ class CoursesDropdown extends React.Component {
     location: PropTypes.object.isRequired,
     My: PropTypes.object.isRequired,
     Settings: PropTypes.object.isRequired,
-    MyActions: PropTypes.object.isRequired
   }
 
   state = {
@@ -54,8 +52,11 @@ class CoursesDropdown extends React.Component {
       dto.course.title.toLowerCase().includes(this.state.searchString.toLowerCase())
     )
 
+  // [claude comment] the pinned courses show above the list, so not in it again
   getCourseDtos = () => {
-    let courseDtos = this.props.My.courses.map(MyModel.dtoToCourseCardProps);
+    let courseDtos = this.props.My.courses
+      .filter((dto) => !this.props.Settings.pinnedCourseIds.includes(dto.course.id))
+      .map(MyModel.dtoToCourseCardProps);
 
     courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings.focusedFolderId, this.props.My);
 
@@ -79,7 +80,7 @@ class CoursesDropdown extends React.Component {
   renderDropdown = () => {
     if (!this.props.My.coursesAlreadyFetched) {
       return <div style={{ padding: "5px 10px", fontSize: "12px" }}>Loading courses...</div>;
-    } else if (this.getCourseDtos().length === 0) {
+    } else if (this.getCourseDtos().length === 0 && this.getPinnedCourses().length === 0) {
       return <div style={{ padding: "5px 10px", fontSize: "12px" }}>
         You are not learning any courses at the moment.<br/>
         When you start learning some course, it will appear in this dropdown.
@@ -104,13 +105,6 @@ class CoursesDropdown extends React.Component {
             onChange={(e) => this.setState({ searchString: e.target.value })}
             autoComplete="off"
           />
-          <button
-            type="button"
-            className={`button -white sync-button ${this.props.My.speCourses.status === 'request' ? '-saving' : ''} ${this.props.My.speCourses.status === 'success' ? '-just-saved' : ''}`}
-            onClick={this.props.MyActions.apiGetCourses}
-          >
-            Sync
-          </button>
         </div>
 
         <div className="all-courses">
@@ -174,8 +168,5 @@ export default withRouter(connect(
   (state) => ({
     My: state.global.My,
     Settings: state.global.Settings
-  }),
-  (dispatch) => ({
-    MyActions: dispatch(MyDuck.getActions)
   })
 )(CoursesDropdown));

@@ -1,6 +1,7 @@
 @use '~/css/variables.scss';
 
 :local(.CourseCardLearnReview){
+  position: relative;
   width: 199px;
   height: 213px;
   background: variables.$color-main-3;
@@ -17,6 +18,60 @@
         opacity: 1;
         text-shadow: 0 0 6px rgba(243, 243, 243, 0.5);
       }
+    }
+  }
+
+  // [claude comment] the "⋯" on the left of the top strip
+  > .card-menu-button{
+    position: absolute;
+    top: 1px;
+    left: 4px;
+    height: 22px;
+    // [claude comment] the "⋯" character sits low in its line - the padding below lifts it
+    padding: 0 6px 6px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: white;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: 1px;
+    opacity: 0;
+    cursor: pointer;
+  }
+  // [claude comment] seen only while the top strip (.go, which comes before it) or the "⋯" itself is hovered, or its menu is open
+  > .go:hover ~ .card-menu-button, > .card-menu-button[aria-expanded="true"], > .card-menu-button:focus-visible{ opacity: 0.85; }
+  // [claude comment] the same glow as the arrow on the right
+  > .card-menu-button:hover, > .card-menu-button[aria-expanded="true"]{
+    opacity: 1;
+    text-shadow: 0 0 6px rgba(243, 243, 243, 0.5);
+  }
+  // [claude comment] right under the "⋯", so the pointer goes from one into the other without crossing the learn/review links
+  > .card-menu{
+    position: absolute;
+    top: 20px;
+    left: 4px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    min-width: 150px;
+    padding: 4px;
+    border-radius: 8px;
+    background: #1f2340;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    button{
+      height: 34px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+      &:hover{ background: rgba(255, 255, 255, 0.1); }
     }
   }
 

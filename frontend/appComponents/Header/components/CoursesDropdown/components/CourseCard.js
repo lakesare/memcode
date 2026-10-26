@@ -92,15 +92,14 @@ class CourseCard extends React.Component {
         </div>
       );
     } else {
+      // [claude comment] a course with nothing coming (no flashcards, or all of them ignored) is listed too, with a 0
       const nextDueDateIn = MyModel.getNextDueDateIn(courseDto);
-      if (!nextDueDateIn) return null;
-
       return (
-        <div className="course-li -next-due-date-in">
+        <div className={`course-li -next-due-date-in ${nextDueDateIn ? '' : '-nothing-coming'}`}>
           <Link className="title" to={Urls.courseShow(courseDto.course.id)}>
             {this.renderTitle()}
             <div className="action">
-              {nextDueDateIn.amount} {nextDueDateIn.measure}
+              {nextDueDateIn ? `${nextDueDateIn.amount} ${nextDueDateIn.measure}` : 0}
             </div>
           </Link>
         </div>

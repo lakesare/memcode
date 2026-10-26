@@ -151,7 +151,7 @@ class Courses extends React.Component {
   // ___folders
   createFolder = (name, parentId) => {
     api.post.CourseFolderApi.createFolder(false, { name, parentId })
-      .then((folder) => this.setState((state) => ({ folders: [...state.folders, folder], selectedFolder: folder.id })))
+      .then((folder) => this.setState((state) => ({ folders: [...state.folders, folder] })))
       .catch(this.load);
   }
 
@@ -216,7 +216,9 @@ class Courses extends React.Component {
   }
 
   // ___rendering
+  // [claude comment] the switch shows only when there are such courses to show or hide
   renderGeneralMenuItems = () =>
+    this.props.createdCourses.some((dto) => !this.props.My.courses.some((myDto) => myDto.course.id === dto.course.id)) &&
     <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifShowingNotLearned} className="toggle" onClick={this.toggleNotLearned}>
       Courses I'm not learning
       <span className={`switch ${this.state.ifShowingNotLearned ? '-on' : ''}`}>{this.state.ifShowingNotLearned ? 'On' : 'Off'}</span>
@@ -297,7 +299,7 @@ class Courses extends React.Component {
             (
               selected === 'unsorted' ? <p className="empty">Every course is in a folder.</p> :
               this.coursesInTree(courseDtos, selected).length > 0 ? null :
-              <p className="empty">No courses in this folder yet - drag a course onto its tab.</p>
+              <p className="empty">No courses in this folder yet.<br/>To move a course here, drag it to the tab "{this.state.folders.find((f) => f.id === selected).name}" above.</p>
             ) :
             <ListOfCourseCards className="list-of-courses" courseDtos={visible} wrapCard={this.wrapCard}/>
         }
@@ -314,7 +316,11 @@ class Courses extends React.Component {
     } else {
       return <section className={css.main}>
         <h1>Courses</h1>
-        <ListOfCourseCards className="list-of-courses" courseDtos={courseDtos}/>
+        {
+          courseDtos.length === 0 ?
+            <p className="empty">No public courses yet.</p> :
+            <ListOfCourseCards className="list-of-courses" courseDtos={courseDtos}/>
+        }
       </section>;
     }
   }

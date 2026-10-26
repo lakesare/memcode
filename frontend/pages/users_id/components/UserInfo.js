@@ -218,7 +218,7 @@ class UserInfo extends React.Component {
       {
         this.props.isCurrentUser ?
           (this.props.My.coursesAlreadyFetched && this.renderOwnProgress()) :
-          (this.props.stats && this.renderStats(this.props.stats))
+          (this.props.stats && this.props.stats.nOfProblemsLearned > 0 && this.renderStats(this.props.stats))
       }
       {
         this.props.isCurrentUser && this.props.nOfBooks === 0 &&

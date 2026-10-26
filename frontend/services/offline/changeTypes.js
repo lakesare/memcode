@@ -234,8 +234,11 @@ const changeTypes = {
         courseId
       };
     },
-    applyLocally: async (body, { course, courseCategory }, { courseId, onCourseUpdated }) => {
+    applyLocally: async (body, { course, courseCategory }, { courseId }) => {
       await storage.updateResponse(`getForCourseActions:${courseId}`, (payload) => ({ ...payload, course, courseCategory }));
+    },
+    // [claude comment] the courses in memory (course cards, the header) - also without an offline download
+    applyToState: (body, { course, courseCategory }, { courseId, onCourseUpdated }) => {
       onCourseUpdated({ courseId, course, courseCategory });
     }
   },

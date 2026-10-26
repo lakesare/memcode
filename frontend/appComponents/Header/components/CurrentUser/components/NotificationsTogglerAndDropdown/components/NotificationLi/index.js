@@ -43,7 +43,7 @@ class NotificationLi extends React.Component {
           <i className="fa fa-heart" style={{ fontSize: 21, color: 'rgb(252, 46, 65)' }}/>,
           <span style={{ color: 'rgb(252, 46, 65)' }}>Welcome to Memcode!</span>,
           <div>
-            Create flashcards, review flashcards, move flashcards around - live your life to the fullest!
+            Create flashcards, learn them, and memcode will remind you to review each one just before you’d forget it.
           </div>
         );
       case 'memcode_added_some_feature':

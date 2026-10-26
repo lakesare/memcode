@@ -64,6 +64,11 @@
         background: rgb(66, 69, 98);
         width: 65px;
       }
+      // [claude comment] just a 0 - as narrow as the learn/review numbers
+      &.-nothing-coming{
+        a{ padding-right: 45px; }
+        .action{ width: 45px; }
+      }
       a:hover{
         background: color.scale(rgb(66, 69, 98), $alpha: -30%);
       }
@@ -92,31 +97,6 @@
       }
       a.title:hover{
         background: color.scale(rgb(66, 69, 98), $alpha: -30%);
-      }
-    }
-  }
-  .search-courses{
-    position: relative;
-
-    button.sync-button {
-      position: absolute;
-      font-size: 10px !important;
-      min-width: 58px !important;
-      height: 26px !important;
-      top: 7px;
-      right: 5px;
-      padding: 0;
-      &.-saving {
-        cursor: default;
-        pointer-events: none;
-
-        background: linear-gradient(to right, rgba(0, 0, 0, 0) 33%, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0) 66%), rgb(30, 31, 57);
-        background-size: 400% 100%, cover;
-        animation: change 1s linear infinite;
-      }
-    
-      &.-just-saved {
-        color: rgb(33, 165, 153);
       }
     }
   }

@@ -1,4 +1,5 @@
 import TogglerAndModal from '~/components/TogglerAndModal';
+import OpenModal from '~/components/OpenModal';
 import TabNavigation   from '~/components/TabNavigation';
 
 import TabEditCourseDetails from './components/TabEditCourseDetails';
@@ -12,7 +13,9 @@ class CourseModal extends React.Component {
   static propTypes = {
     course: PropTypes.object.isRequired,
     uiUpdateCourse: PropTypes.func.isRequired,
-    toggler: PropTypes.element.isRequired,
+    // [claude comment] the button that opens the modal - or, without one, the modal is open while it's rendered and onClose closes it (opened from a menu)
+    toggler: PropTypes.element,
+    onClose: PropTypes.func,
     MyActions: PropTypes.object.isRequired,
     author: PropTypes.object,
     coauthors: PropTypes.array
@@ -68,19 +71,25 @@ class CourseModal extends React.Component {
     }[this.state.selectedTab]();
   }
 
-  render = () =>
-    <TogglerAndModal toggler={this.props.toggler} className={css.modal}>{(closeModal) =>
-      <section className={"standard-modal " + css.tab}>
-        <div className="standard-modal__header">
-          <h2 className="standard-modal__title">Edit Course</h2>
-          {this.renderTabNavigation()}
-        </div>
+  renderModal = (closeModal) =>
+    <section className={"standard-modal " + css.tab}>
+      <div className="standard-modal__header">
+        <h2 className="standard-modal__title">Edit Course</h2>
+        {this.renderTabNavigation()}
+      </div>
 
-        <div className="standard-modal__main">
-          {this.renderSelectedTab(closeModal)}
-        </div>
-      </section>
-    }</TogglerAndModal>
+      <div className="standard-modal__main">
+        {this.renderSelectedTab(closeModal)}
+      </div>
+    </section>
+
+  render = () => {
+    if (this.props.toggler) {
+      return <TogglerAndModal toggler={this.props.toggler} className={css.modal}>{this.renderModal}</TogglerAndModal>;
+    } else {
+      return <OpenModal onClose={this.props.onClose} className={css.modal}>{this.renderModal(this.props.onClose)}</OpenModal>;
+    }
+  }
 }
 
 export default CourseModal;

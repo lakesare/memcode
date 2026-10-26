@@ -244,7 +244,7 @@ class Page_pdfs extends React.Component {
 
   createFolder = (name, parentId) => {
     api.post.PdfApi.createFolder(false, { name, parentId })
-      .then((folder) => this.setState((state) => ({ folders: [...state.folders, folder], selectedFolder: folder.id })))
+      .then((folder) => this.setState((state) => ({ folders: [...state.folders, folder] })))
       .catch(this.load);
   }
 

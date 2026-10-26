@@ -79,8 +79,8 @@
       }
     }
 
-    // [claude comment] with no folders, the "⋯" is all the row has - on the right
-    .folder-menu-holder:first-child{ margin-left: auto; }
+    // [claude comment] when there's neither "All" nor a pinned folder to keep it there
+    .folder-menu-holder.-on-the-right{ margin-left: auto; }
 
     .folder-menu-holder, .folder-tab-holder{
       position: relative;

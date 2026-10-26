@@ -70,6 +70,18 @@ class FolderTabs extends React.Component {
     this.setState({ dropFolderId: null, peekFolderId: null });
   }
 
+  // [claude comment] "All" shows only while something is in no folder - and during a drag, so things can be dragged back out of folders
+  ifShowingAll = () =>
+    this.props.folders.length === 0 || this.props.ownCountOf(null) > 0 || this.props.ifDragging
+
+  componentDidUpdate = () => {
+    // [claude comment] "All" emptied while open (its last item moved into a folder) - the leftmost folder opens instead
+    if (this.props.selected === 'unsorted' && !this.ifShowingAll()) {
+      const first = this.childrenOf(null)[0];
+      if (first) this.props.onSelect(folderTree.folderToShow(this.props.folders, first.id, this.props.ownCountOf, this.props.ifPinned));
+    }
+  }
+
   closeMenu = () => {
     if (this.state.menu) this.setState({ menu: null });
   }
@@ -158,7 +170,7 @@ class FolderTabs extends React.Component {
       {
         this.state.menu.ifConfirmingDelete ?
           <>
-            <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : `Its ${items} go to All, its folders to the top row.`}</span>
+            <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : `Its ${items} go to the folder "All".`}</span>
             <button type="button" role="menuitem" className="danger-text" onClick={() => { this.setState({ menu: null }); this.props.onDeleteFolder(folder.id); }}>Delete folder</button>
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: null })}>Cancel</button>
           </> :
@@ -272,21 +284,20 @@ class FolderTabs extends React.Component {
         {this.renderNewFolderInput(null)}
         {topRow.filter(this.props.ifPinned).map(this.renderFolderTab)}
         {
-          // [claude comment] with no folders yet, "All" would be a tab on its own - only the "⋯" (with "New folder") shows
-          this.props.folders.length > 0 &&
+          this.ifShowingAll() &&
           <button
-          type="button"
-          role="tab"
-          aria-selected={selected === 'unsorted'}
-          className={`folder-tab -all ${selected === 'unsorted' ? '-active' : ''} ${this.dropClassOf('unsorted')}`}
-          onClick={() => { this.setState({ menu: null }); this.props.onSelect('unsorted'); }}
-          {...this.dropProps('unsorted')}
-        >
-          All<span className="count">{this.props.ownCountOf(null)}</span>
-          {this.renderSameFolderHint('unsorted')}
-        </button>
+            type="button"
+            role="tab"
+            aria-selected={selected === 'unsorted'}
+            className={`folder-tab -all ${selected === 'unsorted' ? '-active' : ''} ${this.dropClassOf('unsorted')}`}
+            onClick={() => { this.setState({ menu: null }); this.props.onSelect('unsorted'); }}
+            {...this.dropProps('unsorted')}
+          >
+            All<span className="count">{this.props.ownCountOf(null)}</span>
+            {this.renderSameFolderHint('unsorted')}
+          </button>
         }
-        <span className="folder-menu-holder">
+        <span className={`folder-menu-holder ${!this.ifShowingAll() && !topRow.some(this.props.ifPinned) ? '-on-the-right' : ''}`}>
           <button
             type="button"
             className="folder-menu-button"
