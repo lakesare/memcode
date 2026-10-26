@@ -1,4 +1,6 @@
 import folderTree from './folderTree';
+import phoneMedia from '~/services/phoneMedia';
+import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
@@ -29,6 +31,8 @@ class FolderTabs extends React.Component {
     renderGeneralMenuItems: PropTypes.func,
     renderFolderMenuItems: PropTypes.func,
     renderMark: PropTypes.func,
+    // [claude comment] how many items there are in all - given when the picker on a phone offers to show every item (selected 'everything')
+    everythingCount: PropTypes.number,
     // [claude comment] false while ownCountOf can still grow (the user page before its server copy arrives) - an open folder that looks empty then isn't swapped for its nested folder yet
     ifCountsComplete: PropTypes.bool
   }
@@ -48,7 +52,9 @@ class FolderTabs extends React.Component {
     menu: null,
     dropFolderId: null,
     // [claude comment] while dragging: the folder whose nested folders are shown after holding the item over its tab, so it can be dropped into one of them
-    peekFolderId: null
+    peekFolderId: null,
+    // [claude comment] on a phone the tabs are a folder picker, with the open folder's options in the "⋯" menu
+    ifPhone: phoneMedia.ifPhone()
   }
 
   componentDidMount = () => {
@@ -56,9 +62,11 @@ class FolderTabs extends React.Component {
     document.addEventListener('pointerdown', this.onDocumentPointerDown);
     document.addEventListener('dragstart', this.closeMenu);
     document.addEventListener('dragend', this.onDocumentDragEnd);
+    this.unsubscribePhoneMedia = phoneMedia.subscribe(() => this.setState({ ifPhone: phoneMedia.ifPhone(), menu: null }));
   }
 
   componentWillUnmount = () => {
+    this.unsubscribePhoneMedia();
     document.removeEventListener('pointerdown', this.onDocumentPointerDown);
     document.removeEventListener('dragstart', this.closeMenu);
     document.removeEventListener('dragend', this.onDocumentDragEnd);
@@ -66,7 +74,7 @@ class FolderTabs extends React.Component {
   }
 
   onDocumentPointerDown = (event) => {
-    if (this.state.menu && !event.target.closest('.folder-menu, .folder-menu-button, .folder-tab.-menu-tab')) this.closeMenu();
+    if (this.state.menu && !event.target.closest('.folder-menu, .folder-menu-button, .folder-tab.-menu-tab, .folder-picker-button')) this.closeMenu();
   }
 
   onDocumentDragEnd = () => {
@@ -82,13 +90,13 @@ class FolderTabs extends React.Component {
     this.avoidEmptySelection();
   }
 
-  // [claude comment] "All" emptied while open (its last item moved into a folder) - the leftmost folder opens instead; an open folder with nothing of its own but nested folders opens its first nested folder (as clicking its tab does)
+  // [claude comment] "All" emptied while open (its last item moved into a folder) - the leftmost folder opens instead; an open folder with nothing of its own but nested folders opens its first nested folder (as clicking its tab does) - not on a phone, where the nested folders show under it
   avoidEmptySelection = () => {
     const selected = this.props.selected;
     if (selected === 'unsorted' && !this.ifShowingAll()) {
       const first = this.childrenOf(null)[0];
       if (first) this.props.onSelect(folderTree.folderToShow(this.props.folders, first.id, this.props.ownCountOf, this.props.ifPinned));
-    } else if (typeof selected === 'number' && this.props.ifCountsComplete && !this.props.ifDragging && this.ifEmptyWithFolders(selected)) {
+    } else if (typeof selected === 'number' && !this.state.ifPhone && this.props.ifCountsComplete && !this.props.ifDragging && this.ifEmptyWithFolders(selected)) {
       this.props.onSelect(folderTree.folderToShow(this.props.folders, selected, this.props.ownCountOf, this.props.ifPinned));
     }
   }
@@ -167,17 +175,37 @@ class FolderTabs extends React.Component {
     <span className="same-folder-hint" role="status">Same folder {this.props.itemName} is already in</span>
 
   // ___menus
-  renderGeneralMenu = () =>
-    <div className="folder-menu" role="menu">
-      <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })}>New folder</button>
-      {this.props.renderGeneralMenuItems(this.closeMenu)}
-    </div>
+  // [claude comment] on a phone the open folder's options come after the general ones
+  renderGeneralMenu = () => {
+    const folder = this.state.ifPhone ? this.selectedFolder() : null;
+    return <div className="folder-menu" role="menu">
+      {
+        folder && this.state.menu.ifConfirmingDelete ?
+          this.renderFolderOptions(folder) :
+          <>
+            <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })}>New folder</button>
+            {this.props.renderGeneralMenuItems(this.closeMenu)}
+            {
+              folder &&
+              <>
+                <span className="separator"/>
+                <span className="menu-heading">{folder.name}</span>
+                {this.renderFolderOptions(folder)}
+              </>
+            }
+          </>
+      }
+    </div>;
+  }
 
-  renderFolderMenu = (folder) => {
+  renderFolderMenu = (folder) =>
+    <div className="folder-menu" role="menu">{this.renderFolderOptions(folder)}</div>
+
+  renderFolderOptions = (folder) => {
     const parent = folder.parentId ? this.props.folders.find((f) => f.id === folder.parentId) : null;
     const movableFolders = this.childrenOf(parent ? parent.id : null).filter((f) => !this.props.ifPinned(f));
     const items = `${this.props.itemName}s`;
-    return <div className="folder-menu" role="menu">
+    return <>
       {
         this.state.menu.ifConfirmingDelete ?
           <>
@@ -195,14 +223,14 @@ class FolderTabs extends React.Component {
             {
               !this.props.ifPinned(folder) && movableFolders.length > 1 &&
               <span className="move-row">
-                <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, -1)}>← Move left</button>
-                <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, 1)}>Move right →</button>
+                <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, -1)}>{this.state.ifPhone ? '↑ move up' : '← move left'}</button>
+                <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, 1)}>{this.state.ifPhone ? 'move down ↓' : 'move right →'}</button>
               </span>
             }
-            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ menu: { kind: 'folder', folderId: folder.id, ifConfirmingDelete: true } })}>Delete</button>
+            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState((state) => ({ menu: { ...state.menu, ifConfirmingDelete: true } }))}>Delete</button>
           </>
       }
-    </div>;
+    </>;
   }
 
   // ___tabs
@@ -286,7 +314,98 @@ class FolderTabs extends React.Component {
         </div>
       )
 
+  // ___picker (on a phone)
+  selectedFolder = () =>
+    typeof this.props.selected === 'number' ? this.props.folders.find((f) => f.id === this.props.selected) : null
+
+  renderGeneralMenuHolder = (className) =>
+    <span className={`folder-menu-holder ${className}`}>
+      <button
+        type="button"
+        className="folder-menu-button"
+        onClick={() => this.setState((state) => ({ menu: state.menu && state.menu.kind === 'general' ? null : { kind: 'general' } }))}
+        aria-label="Folder options"
+        aria-expanded={!!this.state.menu && this.state.menu.kind === 'general'}
+      >⋯</button>
+      {this.state.menu && this.state.menu.kind === 'general' && this.renderGeneralMenu()}
+    </span>
+
+  renderPickerItem = (key, name, count, depth, mark) =>
+    <button
+      key={key}
+      type="button"
+      role="option"
+      aria-selected={this.props.selected === key}
+      className={`picker-item ${depth > 0 ? '-nested' : ''} ${this.props.selected === key ? '-active' : ''}`}
+      style={{ paddingLeft: 12 + (depth * 18) }}
+      onClick={() => { this.setState({ menu: null }); this.props.onSelect(key); }}
+    >
+      <span className="name">{mark}{name}</span>
+      <span className="count">{count}</span>
+    </button>
+
+  // [claude comment] every folder, the nested ones indented under the folder they are in
+  renderPickerFolders = (parentId, depth) =>
+    this.childrenOf(parentId).flatMap((f) => [
+      this.renderPickerItem(f.id, f.name, this.props.countOf(f.id), depth, this.props.renderMark(f)),
+      ...this.renderPickerFolders(f.id, depth + 1)
+    ])
+
+  renderPickerInput = () =>
+    this.state.folderRename ?
+      <input
+        autoComplete="off"
+        className="folder-input"
+        value={this.state.folderRename.name}
+        onChange={(event) => this.setState({ folderRename: { folderId: this.state.folderRename.folderId, name: event.target.value } })}
+        onKeyDown={this.onEnterEscape(this.saveFolderRename, () => this.setState({ folderRename: null }))}
+        onBlur={this.saveFolderRename}
+        aria-label="Folder name"
+        autoFocus
+      /> :
+      this.renderNewFolderInput(this.state.newFolder.parentId)
+
+  renderPicker = () => {
+    const selected = this.props.selected;
+    const folder = this.selectedFolder();
+    const ifOpen = !!this.state.menu && this.state.menu.kind === 'picker';
+    const everything = `Every ${this.props.itemName}`;
+    return <div className={`${css.folderTabs} -phone`}>
+      <div className="folder-tabs -picker">
+        {
+          this.state.folderRename || this.state.newFolder ?
+            this.renderPickerInput() :
+            <span className="folder-tab-holder picker-holder">
+              <button
+                type="button"
+                className="folder-picker-button"
+                aria-haspopup="listbox"
+                aria-expanded={ifOpen}
+                onClick={() => this.setState({ menu: ifOpen ? null : { kind: 'picker' } })}
+              >
+                <span className="name">
+                  {folder && this.props.renderMark(folder)}
+                  {folder ? folder.name : (selected === 'unsorted' ? 'All' : everything)}
+                </span>
+                <Icon name="expand_more" className="chevron"/>
+              </button>
+              {
+                ifOpen &&
+                <div className="folder-menu picker-list" role="listbox">
+                  {this.renderPickerFolders(null, 0)}
+                  {this.ifShowingAll() && this.renderPickerItem('unsorted', 'All', this.props.ownCountOf(null), 0, null)}
+                  {this.props.everythingCount !== undefined && this.renderPickerItem('everything', everything, this.props.everythingCount, 0, null)}
+                </div>
+              }
+            </span>
+        }
+        {this.renderGeneralMenuHolder('-on-the-right')}
+      </div>
+    </div>;
+  }
+
   render = () => {
+    if (this.state.ifPhone) return this.renderPicker();
     const selected = this.props.selected;
     const topRow = this.childrenOf(null);
     return <div className={css.folderTabs}>
@@ -308,16 +427,7 @@ class FolderTabs extends React.Component {
             {this.renderSameFolderHint('unsorted')}
           </button>
         }
-        <span className={`folder-menu-holder ${!this.ifShowingAll() && !topRow.some(this.props.ifPinned) ? '-on-the-right' : ''}`}>
-          <button
-            type="button"
-            className="folder-menu-button"
-            onClick={() => this.setState((state) => ({ menu: state.menu && state.menu.kind === 'general' ? null : { kind: 'general' } }))}
-            aria-label="Folder options"
-            aria-expanded={!!this.state.menu && this.state.menu.kind === 'general'}
-          >⋯</button>
-          {this.state.menu && this.state.menu.kind === 'general' && this.renderGeneralMenu()}
-        </span>
+        {this.renderGeneralMenuHolder(!this.ifShowingAll() && !topRow.some(this.props.ifPinned) ? '-on-the-right' : '')}
       </div>
       {this.renderNestedRows()}
     </div>;

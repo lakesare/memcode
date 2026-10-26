@@ -90,7 +90,15 @@ const getUserPage = async (request, response) => {
     parseInt((await knex('pdf').count().where({ userId }))[0].count) :
     null;
 
-  response.success({ user, createdCourses, skills: folderSkills.length > 0 ? folderSkills : skillsOnly5, stats, nOfBooks });
+  // [claude comment] only for the user's own page, once there are books - what the Books section of the page counts
+  const bookStats = nOfBooks ?
+    {
+      nOfBookmarks: parseInt((await knex('pdfBookmark').count().join('pdf', 'pdf.id', 'pdfBookmark.pdfId').where({ 'pdf.userId': userId }))[0].count),
+      nOfFlashcards: parseInt((await knex('pdfFlashcard').count().join('pdf', 'pdf.id', 'pdfFlashcard.pdfId').where({ 'pdf.userId': userId }))[0].count)
+    } :
+    null;
+
+  response.success({ user, createdCourses, skills: folderSkills.length > 0 ? folderSkills : skillsOnly5, stats, nOfBooks, bookStats });
 };
 
 export default getUserPage;

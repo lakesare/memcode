@@ -50,7 +50,7 @@ class Page_users_id extends React.Component {
     !!(this.props.currentUser && this.props.currentUser.id.toString() === this.props.match.params.id)
 
   // [claude comment] on the viewer's own page the username and avatar come from the login, which saving the profile settings updates - the page's server copy can be older (the service worker serves it from its cache first)
-  renderPage = ({ user: pageUser, createdCourses, skills, stats, nOfBooks }, ifCreatedCoursesLoaded = true) => {
+  renderPage = ({ user: pageUser, createdCourses, skills, stats, nOfBooks, bookStats }, ifCreatedCoursesLoaded = true) => {
     const user = this.ifCurrentUser() ? { ...pageUser, ...this.props.currentUser } : pageUser;
     return <div className="container page-layout">
       <aside className="aside">
@@ -59,6 +59,7 @@ class Page_users_id extends React.Component {
           skills={skills}
           stats={stats}
           nOfBooks={nOfBooks}
+          bookStats={bookStats}
           isCurrentUser={this.ifCurrentUser()}
           onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
         />
@@ -85,7 +86,7 @@ class Page_users_id extends React.Component {
     return <Main className={css.main}>
       {
         payload ? this.renderPage(payload) :
-        this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, stats: null, nOfBooks: null }, false) :
+        this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, stats: null, nOfBooks: null, bookStats: null }, false) :
         <Loading spe={this.state.speGetPage}/>
       }
     </Main>;

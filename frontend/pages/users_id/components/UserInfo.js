@@ -18,6 +18,8 @@ class UserInfo extends React.Component {
     stats: PropTypes.object,
     // [claude comment] how many books the user has on /books - null while unknown (and on other users' pages)
     nOfBooks: PropTypes.number,
+    // [claude comment] { nOfBookmarks, nOfFlashcards } - on the user's own page once there are books
+    bookStats: PropTypes.object,
     isCurrentUser: PropTypes.bool.isRequired,
     My: PropTypes.object.isRequired,
     Settings: PropTypes.object.isRequired,
@@ -236,6 +238,17 @@ class UserInfo extends React.Component {
     </div>;
   }
 
+  renderBooks = () =>
+    <div className="books">
+      <h1>Books</h1>
+      <ul className="book-stats">
+        <li><span className="n">{this.props.nOfBooks}</span> {this.props.nOfBooks === 1 ? 'book' : 'books'}</li>
+        <li><span className="n">{this.props.bookStats.nOfBookmarks}</span> {this.props.bookStats.nOfBookmarks === 1 ? 'bookmark' : 'bookmarks'}</li>
+        <li><span className="n">{this.props.bookStats.nOfFlashcards}</span> {this.props.bookStats.nOfFlashcards === 1 ? 'flashcard' : 'flashcards'}</li>
+      </ul>
+      <Link to="/books" className="open-books">Open books page →</Link>
+    </div>
+
   render = () => {
     const ownSkills = this.props.isCurrentUser ? (this.ownFolderSkills() ? this.ownFolderSkills() : this.ownCategorySkills()) : null;
     const skills = ownSkills ? ownSkills : this.props.skills;
@@ -247,6 +260,7 @@ class UserInfo extends React.Component {
           (this.props.My.coursesAlreadyFetched && this.renderOwnProgress()) :
           (this.props.stats && this.props.stats.nOfProblemsLearned > 0 && this.renderStats(this.props.stats))
       }
+      {this.props.isCurrentUser && this.props.nOfBooks > 0 && this.props.bookStats && this.renderBooks()}
       {
         this.props.isCurrentUser && this.props.nOfBooks === 0 &&
         <div className="books-hint">

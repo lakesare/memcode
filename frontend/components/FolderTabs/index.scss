@@ -67,9 +67,12 @@
           color: #fff;
         }
       }
-      &.-menu-tab:hover, &.-menu-tab[aria-expanded="true"]{
-        .count{ color: transparent; }
-        .menu-arrow{ display: flex; }
+      // [claude comment] only with a mouse - on a touch screen the count stays, and a tap on the open folder (the second of a double tap) opens its menu without it
+      @media(hover: hover){
+        &.-menu-tab:hover, &.-menu-tab[aria-expanded="true"]{
+          .count{ color: transparent; }
+          .menu-arrow{ display: flex; }
+        }
       }
       .count{
         margin-left: 7px;
@@ -115,6 +118,17 @@
           color: rgba(255, 255, 255, 0.6);
           font-size: 13px;
           line-height: 1.4;
+        }
+        .menu-heading{
+          padding: 8px 12px 4px;
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .separator{
           height: 1px;
@@ -167,7 +181,11 @@
         .move-row{
           display: flex;
           gap: 2px;
-          button{ flex: 1; text-align: center; }
+          button{
+            flex: 1;
+            text-align: left;
+            & + button{ text-align: right; }
+          }
         }
       }
     }
@@ -196,6 +214,102 @@
       font-family: inherit;
       font-size: 14px;
       &:focus{ outline: none; border-color: #fff; }
+    }
+  }
+
+  // [claude comment] on a phone the tabs wrap onto several lines, so the ones kept on the right would leave gaps
+  @media(max-width: 1000px){
+    .folder-tabs{
+      .folder-tab.-all, .folder-tab-holder.-pinned, .folder-menu-holder.-on-the-right{ margin-left: 0; }
+    }
+  }
+
+  // [claude comment] on a phone: the open folder's name as the title of the courses, which opens a list of every folder; the "⋯" on the right
+  &.-phone{
+    margin-bottom: 22px;
+    .focus-dot{
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 9px;
+      border-radius: 50%;
+      background: #4ade80;
+      vertical-align: middle;
+      position: relative;
+      top: -2px;
+    }
+    .folder-tabs.-picker{
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 8px;
+      .picker-holder{
+        flex: 0 1 auto;
+        min-width: 0;
+        .folder-menu{ left: 0; right: auto; }
+      }
+      .folder-picker-button{
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        max-width: 100%;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: #fff;
+        font-family: inherit;
+        font-size: 26px;
+        font-weight: 400;
+        line-height: 1.3;
+        text-align: left;
+        cursor: pointer;
+        .name{
+          min-width: 0;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+        .chevron{
+          flex-shrink: 0;
+          font-size: 26px;
+          opacity: 0.5;
+          transition: transform 150ms, opacity 150ms;
+        }
+        &:hover .chevron{ opacity: 0.85; }
+        &[aria-expanded="true"] .chevron{ transform: rotate(180deg); opacity: 0.85; }
+      }
+      .picker-list{
+        min-width: 250px;
+        max-height: 70vh;
+        overflow-y: auto;
+        .picker-item{
+          display: flex;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          &.-active{ background: rgba(255, 255, 255, 0.12); }
+          &.-nested{
+            height: 34px;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 13px;
+            font-weight: 500;
+          }
+          .name{
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .count{
+            color: rgba(255, 255, 255, 0.45);
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+          }
+        }
+      }
+      .folder-input{
+        flex: 1;
+        width: auto;
+        min-width: 0;
+      }
     }
   }
 }

@@ -22,6 +22,33 @@
     }
   }
 
+  // [claude comment] on a phone the folder picker under it names what is shown
+  &.-with-picker > h1{
+    .every-course{ display: none; }
+    &:not(:has(.offline-message)){ display: none; }
+    .offline-message{ margin-left: 0; }
+  }
+
+  .nested-folder{
+    h2{
+      margin: 6px 0 14px;
+      button{
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.5);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        &:hover{ color: #fff; }
+        .count{ margin-left: 8px; font-weight: 500; color: rgba(255, 255, 255, 0.35); }
+      }
+    }
+  }
+
   .empty{ opacity: 0.6; }
 
   .no-courses{
@@ -40,12 +67,19 @@
     }
   }
 
+  // [claude comment] a grid of cards as wide as the columns, so the gaps between them stay the same at any width
   .list-of-courses{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(199px, 1fr));
+    column-gap: 20px;
+    margin: 0;
+    > .layout-div{ display: none; }
+    > .course-slot > .standard-course-card{ width: 100%; }
     > .course-slot{
       position: relative;
       // [claude comment] a flex container, so a card that is a link lays out as a block, as it does directly inside the list
       display: flex;
-      margin: 0 10px 40px;
+      margin: 0 0 40px;
       border-radius: 4px;
       > .standard-course-card{ margin: 0; }
       &.-dragged{ opacity: 0.2; }
@@ -54,5 +88,36 @@
 
   @media(max-width: 470px){
     .list-of-courses > .course-slot{ width: 100%; }
+  }
+
+  // [claude comment] where the folder tabs wrap onto several lines, their "⋯" sits at the right end of the "Courses" heading
+  @media(min-width: 601px) and (max-width: 1000px){
+    position: relative;
+    .folder-tabs:not(.-picker) > .folder-menu-holder{
+      position: absolute;
+      top: -5px;
+      right: 15px;
+    }
+  }
+  // [claude comment] in one column the cards are full width and as short as on a phone (css/standard-course-card.scss), taller only when the title needs more lines
+  @media(max-width: 720px){
+    padding: 0;
+    .folder-tabs:not(.-picker) > .folder-menu-holder{ right: 0; }
+    .list-of-courses{
+      grid-template-columns: minmax(0, 1fr);
+      > .course-slot{
+        margin-bottom: 14px;
+        > .standard-course-card{
+          height: auto !important;
+          min-height: 112px;
+          h2.title{
+            margin: 5px 0 14px !important;
+            min-height: auto;
+          }
+          // [claude comment] room for the footer ("2 to review"), which sits over the bottom of .main
+          > div.main{ padding-bottom: 22px; }
+        }
+      }
+    }
   }
 }

@@ -10,6 +10,7 @@ import AnkiImportModal from '~/appComponents/AnkiImportModal';
 import FolderTabs from '~/components/FolderTabs';
 import folderTree from '~/components/FolderTabs/folderTree';
 import ImportCoursesModal from './components/ImportCoursesModal';
+import phoneMedia from '~/services/phoneMedia';
 
 import css from './index.scss';
 
@@ -56,12 +57,15 @@ class Courses extends React.Component {
     // [claude comment] whether the courses the user made but isn't learning are shown - switched in the folders "⋯" menu
     ifShowingNotLearned: readIfShowingNotLearned(),
     // [claude comment] a folder change just failed because the server can't be reached - folders are read-only offline
-    ifChangeFailedOffline: false
+    ifChangeFailedOffline: false,
+    // [claude comment] on a phone the folder picker is the heading, and the folders nested in the open one show as sections under its courses
+    ifPhone: phoneMedia.ifPhone()
   }
 
   componentDidMount = () => {
     // [claude comment] a card dropped into another folder leaves the page before its own dragend - this one still comes
     document.addEventListener('dragend', this.onCardDragEnd);
+    this.unsubscribePhoneMedia = phoneMedia.subscribe(() => this.setState({ ifPhone: phoneMedia.ifPhone() }));
     if (this.props.isCurrentUser) {
       // [claude comment] the folders loaded with the courses (MyDuck) show at once; load() brings a fresh copy
       if (this.props.My.courseFolders) this.showFolders(this.props.My.courseFolders, this.props.My.coursePlacements);
@@ -89,6 +93,7 @@ class Courses extends React.Component {
     this.unmounted = true;
     clearTimeout(this.offlineMessageTimeout);
     document.removeEventListener('dragend', this.onCardDragEnd);
+    this.unsubscribePhoneMedia();
   }
 
   // [claude comment] placements is { [courseId]: folderId }; the open folder stays open if it still exists
@@ -276,6 +281,7 @@ class Courses extends React.Component {
       onRenameFolder={this.renameFolder}
       onMoveFolder={this.moveFolder}
       onDeleteFolder={this.deleteFolder}
+      everythingCount={this.everyCourse(courseDtos).length}
       ifCountsComplete={this.props.ifCreatedCoursesLoaded !== false}
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
@@ -292,6 +298,22 @@ class Courses extends React.Component {
       onDragEnd={this.onCardDragEnd}
     >{card}</div>;
   }
+
+  // [claude comment] on a phone: the folder's own courses, then a section for each folder nested in it that has courses
+  renderSections = (courseDtos, folderId) =>
+    <>
+      {this.coursesIn(courseDtos, folderId).length > 0 && <ListOfCourseCards className="list-of-courses" courseDtos={this.coursesIn(courseDtos, folderId)} wrapCard={this.wrapCard}/>}
+      {this.childrenOf(folderId).filter((f) => this.coursesInTree(courseDtos, f.id).length > 0).map((f) =>
+        <section key={f.id} className="nested-folder">
+          <h2>
+            <button type="button" onClick={() => this.setState({ selectedFolder: f.id })}>
+              {f.name}<span className="count">{this.coursesInTree(courseDtos, f.id).length}</span>
+            </button>
+          </h2>
+          <ListOfCourseCards className="list-of-courses" courseDtos={this.coursesInTree(courseDtos, f.id)} wrapCard={this.wrapCard}/>
+        </section>
+      )}
+    </>
 
   ifOnlyWelcomeCourse = (courseDtos) =>
     courseDtos.length === 1 && courseDtos[0].course.id === welcomeCourseId
@@ -315,7 +337,8 @@ class Courses extends React.Component {
         selected === 'everything' ? this.everyCourse(courseDtos) :
         this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
       const importFolder = this.state.folders.find((f) => f.id === this.state.importIntoFolderId);
-      return <section className={css.main}>
+      const ifShowingFolders = (this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos);
+      return <section className={`${css.main} ${this.state.ifPhone && ifShowingFolders ? '-with-picker' : ''}`}>
         <h1>
           <button
             type="button"
@@ -325,10 +348,12 @@ class Courses extends React.Component {
           >Courses</button>
           {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
         </h1>
-        {(this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos) && this.renderFolders(courseDtos)}
+        {ifShowingFolders && this.renderFolders(courseDtos)}
         {
           courseDtos.length === 0 ?
             this.renderGetStarted('No courses yet. Make your own, or start learning one of the courses other people made.') :
+          this.state.ifPhone && typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.coursesInTree(courseDtos, selected).length > 0 ?
+            this.renderSections(courseDtos, selected) :
           visible.length === 0 ?
             (
               selected === 'unsorted' ? <p className="empty">Every course is in a folder.</p> :

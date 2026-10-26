@@ -19,7 +19,7 @@
       flex-direction: column;
     }
 
-    .user, .skills, .stats, .books-hint{
+    .user, .skills, .stats, .books, .books-hint{
       padding: 22px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.07);
       &:first-child{ padding-top: 0; border-top: none; }
@@ -44,6 +44,31 @@
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
+      }
+    }
+
+    .books{
+      ul.book-stats{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin: 0 0 16px;
+        padding: 0;
+        list-style: none;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 13px;
+        .n{
+          margin-right: 2px;
+          color: #fff;
+          font-size: 17px;
+          font-variant-numeric: tabular-nums;
+        }
+      }
+      .open-books{
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 13px;
+        text-decoration: none;
+        &:hover{ color: #fff; }
       }
     }
 
@@ -196,19 +221,67 @@
     }
   }
 
-  // [claude comment] on a narrow screen the courses come first, the profile and stats under them
-  @media(max-width: 800px){
+  @media(max-width: 1000px){
+    .container.page-layout{ gap: 32px; }
+    .aside{
+      flex-basis: 220px;
+      width: 220px;
+    }
+  }
+  @media(min-width: 721px) and (max-width: 1000px){
+    .aside .stats .pie_and_legend{
+      gap: 14px;
+      .pie{ flex-basis: 76px; width: 76px; }
+    }
+  }
+
+  // [claude comment] on a phone the profile is a row at the top (avatar, name, settings), then the courses, then skills and progress
+  @media(max-width: 720px){
     .container.page-layout{
       flex-direction: column;
       align-items: stretch;
-      padding-top: 30px;
+      gap: 0;
+      padding-top: 24px;
     }
-    .aside{
-      order: 2;
-      flex: none;
-      width: auto;
-      margin-top: 20px;
-      .user .avatar{ width: 160px; }
+    .aside, .aside > .wrapper{ display: contents; }
+    .aside .user{
+      order: 1;
+      padding-bottom: 26px;
+      .user-details{
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        grid-template-areas: "avatar name" "avatar settings";
+        align-items: center;
+        gap: 4px 16px;
+      }
+      .username{
+        grid-area: name;
+        align-self: end;
+        font-size: 24px;
+      }
+      .avatar{
+        grid-area: avatar;
+        width: 64px;
+      }
+      nav{
+        grid-area: settings;
+        align-self: start;
+        justify-content: flex-start;
+      }
     }
+    .created-courses{ order: 2; }
+    .aside .skills, .aside .stats, .aside .books, .aside .books-hint{ order: 3; }
+    .aside .skills{ margin-top: 10px; }
+  }
+
+  // [claude comment] wide enough for skills and progress next to each other under the courses
+  @media(min-width: 561px) and (max-width: 720px){
+    .container.page-layout{
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 40px;
+    }
+    .aside .user, .created-courses, .aside .books, .aside .books-hint{ grid-column: 1 / -1; }
+    .aside .stats{ margin-top: 10px; }
   }
 }
