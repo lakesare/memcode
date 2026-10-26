@@ -48,21 +48,17 @@
     }
 
     .books{
-      ul.book-stats{
+      // [claude comment] the same look as the Settings · Offline · Theme row
+      .book-stats{
         display: flex;
         flex-wrap: wrap;
-        gap: 6px 18px;
-        margin: 0 0 16px;
-        padding: 0;
-        list-style: none;
-        color: rgba(255, 255, 255, 0.5);
+        align-items: center;
+        gap: 2px 8px;
+        margin: 0 0 14px;
+        color: rgba(255, 255, 255, 0.6);
         font-size: 13px;
-        .n{
-          margin-right: 2px;
-          color: #fff;
-          font-size: 17px;
-          font-variant-numeric: tabular-nums;
-        }
+        font-variant-numeric: tabular-nums;
+        .separator{ color: rgba(255, 255, 255, 0.3); }
       }
       .open-books{
         color: rgba(255, 255, 255, 0.7);

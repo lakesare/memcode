@@ -241,11 +241,13 @@ class UserInfo extends React.Component {
   renderBooks = () =>
     <div className="books">
       <h1>Books</h1>
-      <ul className="book-stats">
-        <li><span className="n">{this.props.nOfBooks}</span> {this.props.nOfBooks === 1 ? 'book' : 'books'}</li>
-        <li><span className="n">{this.props.bookStats.nOfBookmarks}</span> {this.props.bookStats.nOfBookmarks === 1 ? 'bookmark' : 'bookmarks'}</li>
-        <li><span className="n">{this.props.bookStats.nOfFlashcards}</span> {this.props.bookStats.nOfFlashcards === 1 ? 'flashcard' : 'flashcards'}</li>
-      </ul>
+      <div className="book-stats">
+        <span>{this.props.nOfBooks} {this.props.nOfBooks === 1 ? 'book' : 'books'}</span>
+        <span className="separator" aria-hidden="true">·</span>
+        <span>{this.props.bookStats.nOfBookmarks} {this.props.bookStats.nOfBookmarks === 1 ? 'bookmark' : 'bookmarks'}</span>
+        <span className="separator" aria-hidden="true">·</span>
+        <span>{this.props.bookStats.nOfFlashcards} {this.props.bookStats.nOfFlashcards === 1 ? 'flashcard' : 'flashcards'}</span>
+      </div>
       <Link to="/books" className="open-books">Open books page →</Link>
     </div>
 
