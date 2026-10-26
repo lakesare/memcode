@@ -52,6 +52,8 @@ class Courses extends React.Component {
   }
 
   componentDidMount = () => {
+    // [claude comment] a card dropped into another folder leaves the page before its own dragend - this one still comes
+    document.addEventListener('dragend', this.onCardDragEnd);
     if (this.props.isCurrentUser) {
       // [claude comment] the folders loaded with the courses (MyDuck) show at once; load() brings a fresh copy
       if (this.props.My.courseFolders) this.showFolders(this.props.My.courseFolders, this.props.My.coursePlacements);
@@ -77,6 +79,7 @@ class Courses extends React.Component {
 
   componentWillUnmount = () => {
     this.unmounted = true;
+    document.removeEventListener('dragend', this.onCardDragEnd);
   }
 
   // [claude comment] placements is { [courseId]: folderId }; the open folder stays open if it still exists
@@ -245,7 +248,7 @@ class Courses extends React.Component {
       ownCountOf={(folderId) => this.coursesIn(courseDtos, folderId).length}
       ifDragging={!!this.state.draggedCourseId}
       draggedFromFolderId={this.state.draggedCourseId ? this.folderIdOf(this.state.draggedCourseId) : undefined}
-      onDrop={(folderId) => this.state.draggedCourseId && this.placeCourses([this.state.draggedCourseId], folderId)}
+      onDrop={(folderId) => { if (this.state.draggedCourseId) { this.placeCourses([this.state.draggedCourseId], folderId); this.setState({ draggedCourseId: null }); } }}
       itemName="course"
       onCreateFolder={this.createFolder}
       onRenameFolder={this.renameFolder}
