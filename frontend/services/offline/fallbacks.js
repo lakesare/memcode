@@ -16,6 +16,7 @@ const getMyEverything = () => getSaved('getMyEverything');
 const getAllCategories = () => getSaved('getAllCategories');
 const getForCourseActions = (courseId) => getSaved(`getForCourseActions:${courseId}`);
 const getLearnPage = (courseId) => getSaved(`getLearnPage:${courseId}`);
+const getMyCourseFolders = () => getSaved('getMyCourseFolders');
 
 const getUserPage = async (userId) => {
   const meta = await getMeta();
@@ -65,7 +66,7 @@ const getReviewFailedPage = (courseId, problemIds) =>
 
 export default {
   getMeta,
-  getMyEverything, getAllCategories, getForCourseActions, getUserPage,
+  getMyEverything, getAllCategories, getForCourseActions, getUserPage, getMyCourseFolders,
   getCoursePage, getLearnPage,
   getReviewPage, getReviewSimulatedPage, getReviewPersistentPage, getReviewFailedPage
 };

@@ -1,4 +1,3 @@
-import dayjs from 'dayjs';
 import { Link } from 'react-router';
 import TogglerAndModal from '~/components/TogglerAndModal';
 import ProgressBar from '~/components/ProgressBar';
@@ -6,6 +5,26 @@ import OfflineDuck from '~/ducks/OfflineDuck';
 import pluralize from '~/services/pluralize';
 
 import css from './index.scss';
+
+const flashcardsIgnored = ['flashcard ignored', 'flashcards ignored'];
+const flashcardsUnlearned = ['flashcard unlearned', 'flashcards unlearned'];
+// [claude comment] by the kinds in Offline.queuedChangeCounts - kinds with the same name add up
+const queuedChangeNames = {
+  'CourseApi.createCourse':                               ['course created', 'courses created'],
+  'CourseApi.updateCourse':                               ['course edited', 'courses edited'],
+  'ProblemApi.create':                                    ['flashcard created', 'flashcards created'],
+  'ProblemApi.update':                                    ['flashcard edited', 'flashcards edited'],
+  'ProblemApi.deleteMany':                                ['flashcard deleted', 'flashcards deleted'],
+  'ProblemApi.moveToCourseMany':                          ['flashcard moved', 'flashcards moved'],
+  'ProblemApi.reorder':                                   ['course reordered', 'courses reordered'],
+  'ProblemUserIsLearningApi.reviewProblem':               ['review', 'reviews'],
+  'ProblemUserIsLearningApi.learnProblem':                ['flashcard learned', 'flashcards learned'],
+  'ProblemUserIsLearningApi.ignoreProblem':               flashcardsIgnored,
+  'ProblemUserIsLearningApi.ignoreAlreadyLearnedProblem': flashcardsIgnored,
+  'ProblemUserIsLearningApi.unlearnAlreadyLearnedProblem': flashcardsUnlearned,
+  'ProblemUserIsLearningApi.unlearnUnignoreProblem':      flashcardsUnlearned
+};
+const otherChanges = ['other change', 'other changes'];
 
 class OfflineModal extends React.Component {
   static propTypes = {
@@ -19,18 +38,8 @@ class OfflineModal extends React.Component {
     ifWithImages: true
   }
 
-  componentWillUnmount = () => {
-    clearInterval(this.tickInterval);
-  }
-
-  // [claude comment] re-renders every few seconds while open, so "Last synced a minute ago" stays true
   onOpen = () => {
     this.props.OfflineActions.loadState();
-    this.tickInterval = setInterval(() => this.forceUpdate(), 5000);
-  }
-
-  onClose = () => {
-    clearInterval(this.tickInterval);
   }
 
   // [claude comment] on while the first download runs too, before anything is saved
@@ -64,20 +73,30 @@ class OfflineModal extends React.Component {
       (status === 'downloadingImages' || nOfImagesDownloaded < meta.imageUrls.length);
   }
 
+  // [claude comment] only the images saved so far - the progress bar shows how many are still coming
   renderWhatIsOffline = () => {
-    const meta = this.props.Offline.meta;
+    const { meta, nOfImagesDownloaded } = this.props.Offline;
     const courses = `${meta.courseIds.length} ${pluralize(meta.courseIds.length, 'course', 'courses')}`;
     const flashcards = `${meta.nOfFlashcards} ${pluralize(meta.nOfFlashcards, 'flashcard', 'flashcards')}`;
     return <div className="what-is-offline">
       {
-        meta.ifWithImages ?
-          `${courses}, ${flashcards} and ${meta.imageUrls.length} ${pluralize(meta.imageUrls.length, 'image', 'images')} are available offline.` :
+        meta.ifWithImages && nOfImagesDownloaded > 0 ?
+          `${courses}, ${flashcards} and ${nOfImagesDownloaded} ${pluralize(nOfImagesDownloaded, 'image', 'images')} are available offline.` :
           `${courses} and ${flashcards} are available offline.`
       }
-      {
-        this.props.Offline.status !== 'downloadingImages' &&
-        <div className="last-synced">Last synced {dayjs(meta.lastSyncedAt).fromNow()}</div>
-      }
+    </div>;
+  }
+
+  renderQueuedChanges = () => {
+    const nByNames = new Map();
+    Object.entries(this.props.Offline.queuedChangeCounts).forEach(([kind, n]) => {
+      const names = queuedChangeNames[kind] ? queuedChangeNames[kind] : otherChanges;
+      nByNames.set(names, (nByNames.has(names) ? nByNames.get(names) : 0) + n);
+    });
+    const parts = [...nByNames].map(([[one, many], n]) => `${n} ${pluralize(n, one, many)}`);
+    const total = [...nByNames.values()].reduce((sum, n) => sum + n, 0);
+    return <div className="queued-changes">
+      {total} local {pluralize(total, 'change', 'changes')} ({parts.join(', ')}) {pluralize(total, 'is', 'are')} waiting to be sent.
     </div>;
   }
 
@@ -142,7 +161,7 @@ class OfflineModal extends React.Component {
     </div>
 
   render = () =>
-    <TogglerAndModal toggler={this.props.toggler} afterOpen={this.onOpen} afterClose={this.onClose}>{(closeModal) =>
+    <TogglerAndModal toggler={this.props.toggler} afterOpen={this.onOpen}>{(closeModal) =>
       <section className={`standard-modal standard-modal--sm ${css.local}`}>
         <div className="standard-modal__header">
           <h2 className="standard-modal__title">Offline</h2>
@@ -171,13 +190,12 @@ class OfflineModal extends React.Component {
 
           {this.props.Offline.status === 'downloadingCourses' && this.renderCoursesProgress()}
           {this.ifShowImagesProgress() && this.renderImagesProgress()}
-
           {
-            this.props.Offline.nOfQueuedChanges > 0 &&
-            <div className="queued-changes">
-              {this.props.Offline.nOfQueuedChanges} {pluralize(this.props.Offline.nOfQueuedChanges, 'change is', 'changes are')} waiting to be sent.
-            </div>
+            (this.props.Offline.status === 'downloadingCourses' || this.props.Offline.status === 'downloadingImages') &&
+            <div className="background-hint">You can close this - it keeps downloading in the background.</div>
           }
+
+          {this.props.Offline.nOfQueuedChanges > 0 && this.renderQueuedChanges()}
 
           {this.props.Offline.notices.length > 0 && this.renderNotices(closeModal)}
 

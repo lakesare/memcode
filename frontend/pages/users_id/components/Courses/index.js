@@ -50,7 +50,9 @@ class Courses extends React.Component {
     // [claude comment] the folder "Import courses" moves courses into
     importIntoFolderId: null,
     // [claude comment] whether the courses the user made but isn't learning are shown - switched in the folders "⋯" menu
-    ifShowingNotLearned: readIfShowingNotLearned()
+    ifShowingNotLearned: readIfShowingNotLearned(),
+    // [claude comment] a folder change just failed because the server can't be reached - folders are read-only offline
+    ifChangeFailedOffline: false
   }
 
   componentDidMount = () => {
@@ -81,6 +83,7 @@ class Courses extends React.Component {
 
   componentWillUnmount = () => {
     this.unmounted = true;
+    clearTimeout(this.offlineMessageTimeout);
     document.removeEventListener('dragend', this.onCardDragEnd);
   }
 
@@ -96,9 +99,22 @@ class Courses extends React.Component {
     })
 
   load = () =>
-    api.get.CourseFolderApi.getMyCourseFolders(false, {})
-      .then(({ folders, placements }) => !this.unmounted && this.showFolders(folders, Object.fromEntries(placements.map((p) => [p.courseId, p.folderId]))))
+    this.props.MyActions.apiGetCourseFolders()
+      .then(({ folders, placements }) => !this.unmounted && this.showFolders(folders, placements))
       .catch(() => {})
+
+  saveFoldersOffline = () =>
+    this.props.MyActions.saveCourseFoldersOffline(this.state.folders, this.state.placements)
+
+  // [claude comment] load() puts back the folders as the server (or, offline, the offline download) has them
+  onChangeFailed = (error) => {
+    if (error instanceof TypeError && !this.unmounted) {
+      this.setState({ ifChangeFailedOffline: true });
+      clearTimeout(this.offlineMessageTimeout);
+      this.offlineMessageTimeout = setTimeout(() => this.setState({ ifChangeFailedOffline: false }), 5000);
+    }
+    this.load();
+  }
 
   // [claude comment] the page opens on the focused folder, otherwise on the leftmost one
   defaultFolderIdOf = (folders) => {
@@ -150,19 +166,19 @@ class Courses extends React.Component {
 
   placeCourses = (courseIds, folderId) => {
     this.setState((state) => ({ placements: { ...state.placements, ...Object.fromEntries(courseIds.map((courseId) => [courseId, folderId])) } }));
-    api.post.CourseFolderApi.placeCourses(false, { placements: courseIds.map((courseId) => ({ courseId, folderId })) }).catch(this.load);
+    api.post.CourseFolderApi.placeCourses(false, { placements: courseIds.map((courseId) => ({ courseId, folderId })) }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
   // ___folders
   createFolder = (name, parentId) => {
     api.post.CourseFolderApi.createFolder(false, { name, parentId })
-      .then((folder) => this.setState((state) => ({ folders: [...state.folders, folder] })))
-      .catch(this.load);
+      .then((folder) => this.setState((state) => ({ folders: [...state.folders, folder] }), this.saveFoldersOffline))
+      .catch(this.onChangeFailed);
   }
 
   renameFolder = (folderId, name) => {
     this.setState((state) => ({ folders: state.folders.map((f) => (f.id === folderId ? { ...f, name } : f)) }));
-    api.post.CourseFolderApi.renameFolder(false, { folderId, name }).catch(this.load);
+    api.post.CourseFolderApi.renameFolder(false, { folderId, name }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
   // [claude comment] swaps the folder with its neighbour in its row of tabs
@@ -178,7 +194,7 @@ class Courses extends React.Component {
       [folders[index], folders[otherIndex]] = [folders[otherIndex], folders[index]];
       return { folders };
     });
-    api.post.CourseFolderApi.moveFolder(false, { folderId, direction }).catch(this.load);
+    api.post.CourseFolderApi.moveFolder(false, { folderId, direction }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
   // [claude comment] the courses and folders inside move up into the folder it was in (as deleteFolder on the server does)
@@ -192,7 +208,7 @@ class Courses extends React.Component {
         selectedFolder: parentId ? parentId : 'unsorted'
       };
     });
-    api.post.CourseFolderApi.deleteFolder(false, { folderId }).catch(this.load);
+    api.post.CourseFolderApi.deleteFolder(false, { folderId }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
   toggleFocus = (folderId) => {
@@ -290,6 +306,7 @@ class Courses extends React.Component {
             onClick={() => this.setState({ selectedFolder: 'everything' })}
             title="Show every course"
           >Courses</button>
+          {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
         </h1>
         {(this.state.folders.length > 0 || courseDtos.length > 0) && this.renderFolders(courseDtos)}
         {

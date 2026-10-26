@@ -326,6 +326,30 @@ const reducer = (state = initialState, action) => {
 };
 
 import api from '~/api';
+import offlineStorage from '~/services/offline/storage';
+
+// [claude comment] folders are read-only offline - the offline download only gets them as the server has them, after a load or after a change the server accepted
+const putCourseFoldersOffline = async (payload) => {
+  if (await offlineFallbacks.getMeta().catch(() => undefined)) {
+    await offlineStorage.putResponse('getMyCourseFolders', payload).catch(() => {});
+  }
+};
+
+// [claude comment] answers { folders, placements: { [courseId]: folderId } }
+const fetchCourseFolders = (dispatch) =>
+  withOfflineFallback(
+    () => {},
+    (dispatchSpe) => api.get.CourseFolderApi.getMyCourseFolders(dispatchSpe, {})
+      .then((payload) => {
+        putCourseFoldersOffline(payload);
+        return payload;
+      }),
+    offlineFallbacks.getMyCourseFolders
+  ).then(({ folders, placements }) => {
+    const payload = { folders, placements: Object.fromEntries(placements.map((p) => [p.courseId, p.folderId])) };
+    dispatch({ type: `${namespace}.SET_COURSE_FOLDERS`, payload });
+    return payload;
+  });
 
 const getActions = (dispatch, getState) => ({
   apiGetCourses: () => {
@@ -352,16 +376,17 @@ const getActions = (dispatch, getState) => ({
           dispatch({ type: `${namespace}.RESET_SPE_COURSES` });
         }, 200);
       });
-    api.get.CourseFolderApi.getMyCourseFolders(false, {})
-      .then(({ folders, placements }) => dispatch({
-        type: `${namespace}.SET_COURSE_FOLDERS`,
-        payload: { folders, placements: Object.fromEntries(placements.map((p) => [p.courseId, p.folderId])) }
-      }))
-      .catch(() => {});
+    fetchCourseFolders(dispatch).catch(() => {});
   },
+  apiGetCourseFolders: () => fetchCourseFolders(dispatch),
   setCourseFolders: (folders, placements) => {
     dispatch({ type: `${namespace}.SET_COURSE_FOLDERS`, payload: { folders, placements } });
   },
+  saveCourseFoldersOffline: (folders, placements) =>
+    putCourseFoldersOffline({
+      folders,
+      placements: Object.entries(placements).map(([courseId, folderId]) => ({ courseId: parseInt(courseId), folderId }))
+    }),
   apiGetCategories: () => {
     withOfflineFallback(
       (spe) => dispatch({ type: SPE_CATEGORIES, spe }),

@@ -29,6 +29,8 @@ const initialState = {
   nOfImagesDownloaded:  0,
   nOfImagesFailed:      0,
   nOfQueuedChanges:     0,
+  // [claude comment] { 'ProblemApi.update': 2, ... } - see countByKind()
+  queuedChangeCounts:   {},
   notices:              [],
   error:                null
 };
@@ -83,6 +85,19 @@ const getImageUrls = (problems) => {
   return [...urls];
 };
 
+// [claude comment] how many things each kind of waiting change stands for - a flashcard saved three times offline is one edited flashcard
+const countByKind = (changes) =>
+  _.mapValues(_.groupBy(changes, (change) => `${change.controller}.${change.method}`), (changesOfKind, kind) => {
+    switch (kind) {
+      case 'ProblemApi.update':           return _.uniqBy(changesOfKind, (change) => change.body.id).length;
+      case 'CourseApi.updateCourse':      return _.uniqBy(changesOfKind, (change) => change.body.courseId).length;
+      case 'ProblemApi.reorder':          return _.uniqBy(changesOfKind, (change) => change.context.courseId).length;
+      case 'ProblemApi.deleteMany':       return _.sumBy(changesOfKind, (change) => change.body.ids.length);
+      case 'ProblemApi.moveToCourseMany': return _.sumBy(changesOfKind, (change) => change.body.problemIds.length);
+      default:                            return changesOfKind.length;
+    }
+  });
+
 // [claude comment] Web Locks make tabs take turns, so two tabs never send the same queued change twice
 const withQueueLock = (fn) =>
   navigator.locks ? navigator.locks.request('memcode-change-queue', fn) : fn();
@@ -115,17 +130,32 @@ const getActions = (dispatch, getState) => {
   const set = (payload) => dispatch({ type: SET, payload });
   const getOffline = () => getState().global.Offline;
 
+  const getQueueState = async () => {
+    const changes = await storage.getQueuedChanges();
+    return { nOfQueuedChanges: changes.length, queuedChangeCounts: countByKind(changes) };
+  };
+
   const loadState = async () => {
     const meta = await fallbacks.getMeta();
-    const nOfQueuedChanges = await storage.countQueuedChanges();
+    const queueState = await getQueueState();
     const notices = await storage.getNotices();
 
     if (meta && getOffline().status !== 'downloadingImages') {
       const downloadedUrls = await storage.getDownloadedImageUrls(await storage.openImagesCache());
       const nOfImagesDownloaded = meta.imageUrls.filter((url) => downloadedUrls.has(url)).length;
-      set({ meta, nOfQueuedChanges, notices, nOfImagesDownloaded, nOfImagesFailed: 0 });
+      set({ meta, ...queueState, notices, nOfImagesDownloaded, nOfImagesFailed: 0 });
     } else {
-      set({ meta: meta ? meta : null, nOfQueuedChanges, notices });
+      set({ meta: meta ? meta : null, ...queueState, notices });
+    }
+  };
+
+  // [claude comment] meta.ifImagesPaused keeps a pause over reloads, so resumeImages() doesn't undo it
+  const setIfImagesPaused = async (ifPaused) => {
+    const meta = getOffline().meta;
+    if (meta && Boolean(meta.ifImagesPaused) !== ifPaused) {
+      const newMeta = { ...meta, ifImagesPaused: ifPaused };
+      await storage.putResponse('meta', newMeta);
+      set({ meta: newMeta });
     }
   };
 
@@ -133,6 +163,7 @@ const getActions = (dispatch, getState) => {
     imagesRunId += 1;
     ifImagesPaused = false;
     const runId = imagesRunId;
+    await setIfImagesPaused(false);
     const imageUrls = getOffline().meta.imageUrls;
     set({ status: 'downloadingImages', error: null });
 
@@ -160,6 +191,19 @@ const getActions = (dispatch, getState) => {
   const pauseImages = () => {
     ifImagesPaused = true;
     set({ status: 'idle' });
+    setIfImagesPaused(true);
+  };
+
+  // [claude comment] images keep downloading after a reload or on the next visit, unless they were paused - one tab at a time
+  const resumeImages = () => {
+    const { meta, status, nOfImagesDownloaded } = getOffline();
+    if (!meta || !meta.ifWithImages || meta.ifImagesPaused || status !== 'idle' || !navigator.onLine) return;
+    if (nOfImagesDownloaded >= meta.imageUrls.length) return;
+    if (navigator.locks) {
+      navigator.locks.request('memcode-offline-images', { ifAvailable: true }, (lock) => (lock ? downloadImages() : null));
+    } else {
+      downloadImages();
+    }
   };
 
   // [claude comment] a flashcard saved twice in a row (e.g. on Escape and on the blur after it) would otherwise be reported twice
@@ -251,7 +295,7 @@ const getActions = (dispatch, getState) => {
     if (!_.isEmpty(assignedIdMap)) {
       await replaceTempIdsEverywhere(assignedIdMap, [...courseIdsWithAssignedIds]);
     }
-    set({ nOfQueuedChanges: await storage.countQueuedChanges(), notices: await storage.getNotices() });
+    set({ ...(await getQueueState()), notices: await storage.getNotices() });
   });
 
   // [claude comment] false when sending is still going after serverTimeoutMs - the changes stay queued and get sent once that request finishes
@@ -317,7 +361,7 @@ const getActions = (dispatch, getState) => {
     // [claude comment] applyLocally is for the offline download; applyToState for what's in memory, so it happens with or without one
     if (changeType.applyToState) changeType.applyToState(tempIds.replaceTempIds(body, idMap), result, applyContext);
 
-    set({ nOfQueuedChanges: await storage.countQueuedChanges().catch(() => 0) });
+    set(await getQueueState().catch(() => ({ nOfQueuedChanges: 0, queuedChangeCounts: {} })));
     if (dispatchSpe) dispatchSpe(speCreator.success(result));
     return result;
   };
@@ -378,6 +422,7 @@ const getActions = (dispatch, getState) => {
       const myEverything = await api.get.CourseApi.getMyEverything(false, {});
       const getAllCategories = await api.get.CourseCategoryApi.getAll(false, {});
       const getUserPage = await api.get.PageApi.getUserPage(false, { userId: currentUser.id });
+      const getMyCourseFolders = await api.get.CourseFolderApi.getMyCourseFolders(false, {});
       set({ nOfCoursesToDownload: myEverything.length });
 
       const { responses, fetchedCourseIds, nOfFlashcardsPerCourse, imageUrls } = await fetchCourses(
@@ -388,7 +433,6 @@ const getActions = (dispatch, getState) => {
       const meta = {
         userId:         currentUser.id,
         downloadedAt:   new Date().toISOString(),
-        lastSyncedAt:   new Date().toISOString(),
         ifWithImages,
         courseIds:      fetchedCourseIds,
         courseVersions: toVersionByCourseId(versions),
@@ -403,6 +447,7 @@ const getActions = (dispatch, getState) => {
         getMyEverything: myEverything.filter((dto) => fetchedCourseIds.includes(dto.course.id)),
         getAllCategories,
         getUserPage,
+        getMyCourseFolders,
         meta
       });
       set({ meta, status: 'idle', nOfImagesDownloaded: 0, nOfImagesFailed: 0 });
@@ -460,13 +505,7 @@ const getActions = (dispatch, getState) => {
       const changedVersions = versions.filter(({ courseId, version }) => meta.courseVersions[courseId] !== version);
       const changedCourseIds = changedVersions.map(({ courseId }) => courseId);
       const removedCourseIds = meta.courseIds.filter((courseId) => !versions.some((one) => one.courseId === courseId));
-      if (changedCourseIds.length === 0 && removedCourseIds.length === 0) {
-        if (runId !== downloadRunId) return;
-        const syncedMeta = { ...getOffline().meta, lastSyncedAt: new Date().toISOString() };
-        await storage.putResponse('meta', syncedMeta);
-        set({ meta: syncedMeta });
-        return;
-      }
+      if (changedCourseIds.length === 0 && removedCourseIds.length === 0) return;
 
       const changedDtos = changedCourseIds.length > 0 ?
         await api.post.CourseApi.getMyEverything(false, { courseIds: changedCourseIds }) :
@@ -481,7 +520,6 @@ const getActions = (dispatch, getState) => {
       const newNOfFlashcardsPerCourse = { ..._.omit(latestMeta.nOfFlashcardsPerCourse, removedCourseIds), ...nOfFlashcardsPerCourse };
       const newMeta = {
         ...latestMeta,
-        lastSyncedAt:           new Date().toISOString(),
         courseIds:              [...latestMeta.courseIds.filter(ifKept), ...fetchedCourseIds],
         courseVersions:         { ..._.omit(latestMeta.courseVersions, removedCourseIds), ...toVersionByCourseId(changedVersions) },
         nOfFlashcardsPerCourse: newNOfFlashcardsPerCourse,
@@ -508,7 +546,7 @@ const getActions = (dispatch, getState) => {
   };
 
   return {
-    loadState, download, turnOff, setIfWithImages, updateChangedCourses, downloadImages, pauseImages,
+    loadState, download, turnOff, setIfWithImages, updateChangedCourses, downloadImages, pauseImages, resumeImages,
     sendQueuedChanges, sendQueuedChangesInTime, runChange, runChangeOnPageHide, dismissNotice,
     replaceTempIdsInThisTab
   };
@@ -533,7 +571,10 @@ const initializeSideEffects = (store) => {
     }
   });
 
-  window.addEventListener('online', () => actions.updateChangedCourses());
+  window.addEventListener('online', () => {
+    actions.updateChangedCourses();
+    actions.resumeImages();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') actions.updateChangedCourses();
   });
@@ -552,7 +593,10 @@ const initializeSideEffects = (store) => {
   storage.getIdMap()
     .then(replaceTempIdsInUrl)
     .then(() => actions.loadState())
-    .then(() => actions.sendQueuedChanges())
+    .then(() => {
+      actions.resumeImages();
+      return actions.sendQueuedChanges();
+    })
     .then(() => actions.updateChangedCourses())
     .catch(() => {});
 };

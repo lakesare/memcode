@@ -12,6 +12,14 @@
       cursor: pointer;
       &:hover{ opacity: 0.8; }
     }
+    // [claude comment] next to the heading, so the folder menu (open below the tabs) doesn't cover it
+    .offline-message{
+      margin-left: 16px;
+      font-size: 14px;
+      font-weight: normal;
+      letter-spacing: normal;
+      opacity: 0.6;
+    }
   }
 
   .empty{ opacity: 0.6; }

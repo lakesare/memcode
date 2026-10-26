@@ -49,8 +49,10 @@ class Page_users_id extends React.Component {
   ifCurrentUser = () =>
     !!(this.props.currentUser && this.props.currentUser.id.toString() === this.props.match.params.id)
 
-  renderPage = ({ user, createdCourses, skills, stats, nOfBooks }, ifCreatedCoursesLoaded = true) =>
-    <div className="container page-layout">
+  // [claude comment] on the viewer's own page the username and avatar come from the login, which saving the profile settings updates - the page's server copy can be older (the service worker serves it from its cache first)
+  renderPage = ({ user: pageUser, createdCourses, skills, stats, nOfBooks }, ifCreatedCoursesLoaded = true) => {
+    const user = this.ifCurrentUser() ? { ...pageUser, ...this.props.currentUser } : pageUser;
+    return <div className="container page-layout">
       <aside className="aside">
         <UserInfo
           user={user}
@@ -74,7 +76,8 @@ class Page_users_id extends React.Component {
       <Helmet>
         <title>{capitalize(user.username)}</title>
       </Helmet>
-    </div>
+    </div>;
+  }
 
   // [claude comment] the viewer's own page shows at once - the user from the login, the courses, folders, Skills and Progress from the app's state; what only the server knows (the courses they made but aren't learning) joins when the page arrives
   render = () => {
