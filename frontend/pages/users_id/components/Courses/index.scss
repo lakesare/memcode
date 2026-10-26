@@ -1,47 +1,201 @@
-@use '~/css/variables.scss';
-
 :local(.main){
-  section.for-beginners{
-    text-align: center;
-    article.welcome{
-      > h1.title{
-        margin-top: 40px;
-        font-size: 40px;
-        color: variables.$purple;
-      }
-      > div.description{
-        h2{
-          margin-top: 30px;
-          margin-bottom: 30px;
-        }
-        a{ color: variables.$purple; }
-      }
-    }
-    hr{
-      margin: 40px auto;
+  padding: 0 15px;
+
+  h1{
+    .every-course{
+      padding: 0;
       border: none;
-      border-bottom: 1px solid rgba(94, 140, 245, 0.07);
-      max-width: 551px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+      &:hover{ opacity: 0.8; }
     }
   }
 
-  > .loading.-request{
-    margin-top: 100px;
-  }
-  > .container.standard-navigation_and_courses{
-    > div.right{
-      > section.list-of-courses{
-        // margin-top: 70px;
+  .folders{
+    margin-bottom: 30px;
+
+    .folder-tabs{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+
+      .folder-tab{
+        height: 34px;
+        padding: 0 14px;
+        border: none;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        &:hover{ background: rgba(255, 255, 255, 0.1); }
+        &.-active{ background: rgba(255, 255, 255, 0.22); }
+        // [claude comment] a folder whose nested folder is the one shown
+        &.-open{ background: rgba(255, 255, 255, 0.14); }
+        &.-all{ margin-left: auto; }
+        &.-books{ margin-left: auto; }
+        &.-books + .-all{ margin-left: 0; }
+        &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
+        &.-same-folder{ box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
+        position: relative;
+        .same-folder-hint{
+          position: absolute;
+          top: calc(100% + 8px);
+          left: 0;
+          z-index: 20;
+          padding: 6px 10px;
+          border-radius: 7px;
+          background: rgba(220, 70, 70, 0.85);
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+          color: #fff;
+          font-size: 13px;
+          font-weight: 500;
+          white-space: nowrap;
+          pointer-events: none;
+        }
+        &.-all, &.-books{
+          .same-folder-hint{ left: auto; right: 0; }
+        }
+        .focus-dot{
+          display: inline-block;
+          width: 7px;
+          height: 7px;
+          margin-right: 7px;
+          border-radius: 50%;
+          background: #4ade80;
+          vertical-align: middle;
+          position: relative;
+          top: -1px;
+        }
+        .count{
+          margin-left: 7px;
+          font-weight: 500;
+          color: rgba(255, 255, 255, 0.5);
+          font-variant-numeric: tabular-nums;
+        }
+      }
+
+      .folder-menu-holder{
+        position: relative;
+        .folder-menu-button{
+          width: 36px;
+          height: 34px;
+          padding: 0;
+          border: none;
+          border-radius: 999px;
+          background: transparent;
+          color: #fff;
+          font-size: 18px;
+          line-height: 1;
+          opacity: 0.55;
+          cursor: pointer;
+          &:hover, &[aria-expanded="true"]{ opacity: 1; background: rgba(255, 255, 255, 0.08); }
+        }
+        .folder-menu{
+          position: absolute;
+          top: calc(100% + 6px);
+          right: 0;
+          z-index: 30;
+          display: flex;
+          flex-direction: column;
+          min-width: 220px;
+          padding: 4px;
+          border-radius: 10px;
+          background: #1f2340;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+          .question{
+            padding: 8px 12px 4px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 13px;
+            line-height: 1.4;
+          }
+          .separator{
+            height: 1px;
+            margin: 4px 6px;
+            background: rgba(255, 255, 255, 0.08);
+          }
+          button{
+            height: 38px;
+            padding: 0 12px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: left;
+            white-space: nowrap;
+            cursor: pointer;
+            &:hover{ background: rgba(255, 255, 255, 0.1); }
+            &:disabled{ opacity: 0.35; cursor: default; background: transparent; }
+            &.danger-text{ color: #ff9a8f; }
+            &.toggle{
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 16px;
+              .switch{
+                min-width: 40px;
+                padding: 3px 8px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.1);
+                color: rgba(255, 255, 255, 0.6);
+                font-size: 12px;
+                font-weight: 700;
+                text-align: center;
+                &.-on{ background: rgba(106, 174, 255, 0.35); color: #fff; }
+              }
+            }
+          }
+          .move-row{
+            display: flex;
+            gap: 2px;
+            button{ flex: 1; text-align: center; }
+          }
+        }
+      }
+      &.-nested{
+        margin-top: 8px;
+        .folder-tab, .folder-input{ height: 30px; font-size: 13px; }
+      }
+
+      .folder-input{
+        height: 34px;
+        width: 170px;
+        padding: 0 14px;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        &:focus{ outline: none; border-color: #fff; }
       }
     }
   }
 
-  @media(max-width: 430px) {
-    .sort-by-dropdown-wrapper{
-      display: none;
+  .empty{ opacity: 0.6; }
+
+  .list-of-courses{
+    > .course-slot{
+      position: relative;
+      // [claude comment] a flex container, so a card that is a link lays out as a block, as it does directly inside the list
+      display: flex;
+      margin: 0 10px 40px;
+      border-radius: 4px;
+      > .standard-course-card{ margin: 0; }
+      &.-dragged{ opacity: 0.2; }
     }
-    .list-of-courses{
-      margin-top: 20px !important;
-    }
+  }
+
+  @media(max-width: 470px){
+    .list-of-courses > .course-slot{ width: 100%; }
   }
 }

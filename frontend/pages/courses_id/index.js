@@ -209,7 +209,7 @@ class Page_courses_id extends React.Component {
         const ifCurrentCourse = courseDto.course.id === this.props.courseId;
         return ifAuthor && !ifCurrentCourse;
       });
-    const focusedCourseDtos = MyModel.filterCoursesByFocus(createdCourseDtos, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
+    const focusedCourseDtos = MyModel.filterCoursesByFocus(createdCourseDtos, this.props.Settings.focusedFolderId, this.props.My);
     const unfocusedCourseDtos = createdCourseDtos.filter((courseDto) => !focusedCourseDtos.includes(courseDto));
     const createdCoursesForSelect = [...focusedCourseDtos, ...unfocusedCourseDtos]
       .map((courseDto) => ({ value: courseDto.course.id, label: courseDto.course.title }));

@@ -151,25 +151,15 @@ const dtoToCourseCardProps = (dto) => {
   };
 };
 
-const filterCoursesByFocus = (courses, focusedCategoryId, focusedSubstring) => {
-  // If substring is active, only apply substring filter (categories disabled)
-  if (focusedSubstring && focusedSubstring.trim() !== '') {
-    return courses.filter((course) => {
-      const courseTitle = course.course ? course.course.title : course.title;
-      return courseTitle.toLowerCase().startsWith(focusedSubstring.toLowerCase());
-    });
+// [claude comment] the courses in the focused folder and the folders nested in it; all courses when nothing is focused, or the folders aren't loaded, or the folder is gone
+const filterCoursesByFocus = (courses, focusedFolderId, My) => {
+  const folders = My.courseFolders;
+  if (!focusedFolderId || !folders || !folders.some((f) => f.id === focusedFolderId)) return courses;
+  const folderIds = [focusedFolderId];
+  for (let i = 0; i < folderIds.length; i++) {
+    folders.forEach((f) => { if (f.parentId === folderIds[i] && !folderIds.includes(f.id)) folderIds.push(f.id); });
   }
-
-  // Otherwise apply category filter
-  if (focusedCategoryId) {
-    return courses.filter((course) => {
-      const categoryId = course.courseCategory ? course.courseCategory.id : null;
-      return categoryId === focusedCategoryId;
-    });
-  }
-
-  // No filtering active
-  return courses;
+  return courses.filter((dto) => folderIds.includes(My.coursePlacements[dto.course.id]));
 };
 
 export default {

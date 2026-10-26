@@ -2,7 +2,6 @@ import { Link } from 'react-router';
 import StandardTooltip from '~/components/StandardTooltip';
 import NotificationsTogglerAndDropdown from './components/NotificationsTogglerAndDropdown';
 import SettingsModal from '~/appComponents/SettingsModal';
-import FocusModeModal from '~/appComponents/FocusModeModal';
 import OfflineModal from '~/appComponents/OfflineModal';
 import getUserAvatar from '~/services/getUserAvatar';
 import ThemeToggleButton from '~/appComponents/ThemeToggleButton';
@@ -26,16 +25,6 @@ class CurrentUser extends React.Component {
       </li>
       <li>
         <SettingsModal toggler={<button type="button" className="dropdown-item">Settings</button>}/>
-      </li>
-      <li>
-        <FocusModeModal toggler={
-          <button type="button" className="dropdown-item focus-item">
-            {(this.props.Settings.focusedCategoryId || (this.props.Settings.focusedSubstring && this.props.Settings.focusedSubstring.trim() !== '')) && (
-              <span className="focus-indicator" aria-hidden="true">•</span>
-            )}
-            Focus
-          </button>
-        }/>
       </li>
       <li>
         <OfflineModal toggler={

@@ -55,15 +55,11 @@ const initialState = {
   theme: localStorage.getItem('theme') || 'dark',
   editorTheme: localStorage.getItem('editorTheme') || 'followTheme',
   hideSocialButtons: localStorage.getItem('hideSocialButtons') === 'true' ? true : false,
-  focusedCategoryId: (() => {
-    const stored = localStorage.getItem('focusedCategoryId');
-    if (!stored || stored === 'null' || stored === 'undefined') {
-      return null;
-    }
-    const parsed = parseInt(stored, 10);
+  // [claude comment] the course folder reviews and the header's course list are narrowed to - set with "Focus on" in the folders menu of the user page
+  focusedFolderId: (() => {
+    const parsed = parseInt(localStorage.getItem('focusedFolderId'), 10);
     return isNaN(parsed) ? null : parsed;
-  })(),
-  focusedSubstring: localStorage.getItem('focusedSubstring') || ''
+  })()
 };
 
 // Reducer

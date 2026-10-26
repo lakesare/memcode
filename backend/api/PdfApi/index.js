@@ -5,6 +5,7 @@ import { mustBeAuthenticated } from '#~/services/auth.js';
 import bookCluesOf from '#~/services/bookClues.js';
 import nameBooks, { bookNameFormatOf } from '#~/services/nameBooks.js';
 import suggestFlashcards from '#~/services/suggestFlashcards.js';
+import { placeInBooksFolder } from '#~/api/CourseFolderApi/index.js';
 import createPuil from '#~/api/ProblemUserIsLearningApi/services/createPuil.js';
 import { mustOwnPdf, mustOwnBookmark } from './mustOwnPdf.js';
 
@@ -222,6 +223,7 @@ const courseOfPdf = async (trx, pdf) => {
       .returning('*'))[0];
     await trx('courseUserIsLearning').insert({ courseId: course.id, userId: pdf.userId, active: true });
     await trx('pdf').where({ id: pdf.id }).update({ courseId: course.id });
+    await placeInBooksFolder(trx, pdf.userId, course.id);
     return course;
   }
 };

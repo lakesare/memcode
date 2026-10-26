@@ -41,6 +41,9 @@ const initialState = {
   courses: [],
   speCategories: {},
   speCourseForActions: {},
+  // [claude comment] the folders of the user page (CourseFolderApi) - null until loaded; coursePlacements is { [courseId]: folderId }; used for focusing on a folder
+  courseFolders: null,
+  coursePlacements: {},
 };
 const reducer = (state = initialState, action) => {
   switch (action.type) {
@@ -122,6 +125,9 @@ const reducer = (state = initialState, action) => {
         courses: tempIds.replaceTempIds(state.courses, idMap),
         speCourseForActions: tempIds.replaceTempIds(state.speCourseForActions, idMap)
       };
+    }
+    case `${namespace}.SET_COURSE_FOLDERS`: {
+      return { ...state, courseFolders: action.payload.folders, coursePlacements: action.payload.placements };
     }
     case `${namespace}.SET_SPE_GET_COURSE`: {
       return { ...state, speCourseForActions: action.payload };
@@ -343,6 +349,15 @@ const getActions = (dispatch, getState) => ({
           dispatch({ type: `${namespace}.RESET_SPE_COURSES` });
         }, 200);
       });
+    api.get.CourseFolderApi.getMyCourseFolders(false, {})
+      .then(({ folders, placements }) => dispatch({
+        type: `${namespace}.SET_COURSE_FOLDERS`,
+        payload: { folders, placements: Object.fromEntries(placements.map((p) => [p.courseId, p.folderId])) }
+      }))
+      .catch(() => {});
+  },
+  setCourseFolders: (folders, placements) => {
+    dispatch({ type: `${namespace}.SET_COURSE_FOLDERS`, payload: { folders, placements } });
   },
   apiGetCategories: () => {
     withOfflineFallback(

@@ -57,8 +57,7 @@ class CoursesDropdown extends React.Component {
   getCourseDtos = () => {
     let courseDtos = this.props.My.courses.map(MyModel.dtoToCourseCardProps);
 
-    // Apply focus filtering (category or substring)
-    courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
+    courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings.focusedFolderId, this.props.My);
 
     MyModel.sortByHowMuchToDo(courseDtos);
     return courseDtos;
@@ -69,8 +68,7 @@ class CoursesDropdown extends React.Component {
       this.props.Settings.pinnedCourseIds.includes(dto.course.id)
     );
 
-    // Apply focus filtering (category or substring)
-    pinned = MyModel.filterCoursesByFocus(pinned, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
+    pinned = MyModel.filterCoursesByFocus(pinned, this.props.Settings.focusedFolderId, this.props.My);
 
     pinned = pinned
       .map(MyModel.dtoToCourseCardProps)
@@ -131,8 +129,7 @@ class CoursesDropdown extends React.Component {
   renderNOfProblemsToReview = () => {
     let courses = this.props.My.courses;
 
-    // Apply focus filtering (category or substring)
-    courses = MyModel.filterCoursesByFocus(courses, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
+    courses = MyModel.filterCoursesByFocus(courses, this.props.Settings.focusedFolderId, this.props.My);
 
     const dtosToReview = MyModel.getDtosToReview(courses);
     const nOfProblems = MyModel.countAllProblemsToReview(dtosToReview);

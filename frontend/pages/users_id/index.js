@@ -53,9 +53,7 @@ class Page_users_id extends React.Component {
           <UserInfo speGetPage={this.state.speGetPage}/>
 
           <section className="created-courses">
-            <h1 style={{ paddingLeft: 15 }}>Courses</h1>
             <Courses
-              location={this.props.location}
               isCurrentUser={this.props.currentUser && this.props.currentUser.id.toString() === this.props.match.params.id}
               createdCourses={createdCourses}
             />
