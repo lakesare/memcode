@@ -13,6 +13,9 @@ import css from './index.scss';
 // [claude comment] the folder "Add as flashcard" in the reader puts book courses into (placeInBooksFolder in CourseFolderApi) - shown on the right, next to "All"
 const ifBooksFolder = (folder) => !folder.parentId && folder.name.trim().toLowerCase() === 'books';
 
+// [claude comment] the folder open when the page was left, so coming back to the page shows the same folder
+let lastSelectedFolder = null;
+
 const readIfShowingNotLearned = () => {
   try {
     return localStorage.getItem('courses.ifShowingNotLearned') !== 'false';
@@ -38,7 +41,7 @@ class Courses extends React.Component {
     // [claude comment] { [courseId]: folderId } - a course with none (or null) is in "All"
     placements: {},
     // [claude comment] 'everything' (every course, by clicking the "Courses" heading), 'unsorted' (courses in no folder) or a folder id - starts on the leftmost folder
-    selectedFolder: null,
+    selectedFolder: lastSelectedFolder,
     draggedCourseId: null,
     // [claude comment] the folder "Import courses" moves courses into
     importIntoFolderId: null,
@@ -55,6 +58,7 @@ class Courses extends React.Component {
   }
 
   componentDidUpdate = (prevProps, prevState) => {
+    lastSelectedFolder = this.state.selectedFolder;
     if (this.props.isCurrentUser && !prevProps.isCurrentUser) this.load();
     const folderToOpen = this.props.folderToOpen;
     if (folderToOpen && folderToOpen !== prevProps.folderToOpen && this.state.folders && this.state.folders.some((f) => f.id === folderToOpen.folderId)) {

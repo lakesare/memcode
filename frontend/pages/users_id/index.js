@@ -49,32 +49,42 @@ class Page_users_id extends React.Component {
   ifCurrentUser = () =>
     !!(this.props.currentUser && this.props.currentUser.id.toString() === this.props.match.params.id)
 
-  render = () =>
-    <Main className={css.main}>
-      <Loading spe={this.state.speGetPage}>{({ user, createdCourses }) =>
-        <div className="container page-layout">
-          <aside className="aside">
-            <UserInfo
-              speGetPage={this.state.speGetPage}
-              isCurrentUser={this.ifCurrentUser()}
-              onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
-            />
-          </aside>
+  renderPage = ({ user, createdCourses, skills, stats }) =>
+    <div className="container page-layout">
+      <aside className="aside">
+        <UserInfo
+          user={user}
+          skills={skills}
+          stats={stats}
+          isCurrentUser={this.ifCurrentUser()}
+          onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
+        />
+      </aside>
 
-          <section className="created-courses">
-            <Courses
-              folderToOpen={this.state.folderToOpen}
-              isCurrentUser={this.ifCurrentUser()}
-              createdCourses={createdCourses}
-            />
-          </section>
+      <section className="created-courses">
+        <Courses
+          folderToOpen={this.state.folderToOpen}
+          isCurrentUser={this.ifCurrentUser()}
+          createdCourses={createdCourses}
+        />
+      </section>
 
-          <Helmet>
-            <title>{capitalize(user.username)}</title>
-          </Helmet>
-        </div>
-      }</Loading>
-    </Main>
+      <Helmet>
+        <title>{capitalize(user.username)}</title>
+      </Helmet>
+    </div>
+
+  // [claude comment] the viewer's own page shows at once - the user from the login, the courses, folders, Skills and Progress from the app's state; what only the server knows (the courses they made but aren't learning) joins when the page arrives
+  render = () => {
+    const payload = this.state.speGetPage.status === 'success' ? this.state.speGetPage.payload : null;
+    return <Main className={css.main}>
+      {
+        payload ? this.renderPage(payload) :
+        this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, stats: null }) :
+        <Loading spe={this.state.speGetPage}/>
+      }
+    </Main>;
+  }
 }
 
 export default withRouter(connect(

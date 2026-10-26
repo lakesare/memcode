@@ -3,14 +3,16 @@ import getUserAvatar from '~/services/getUserAvatar';
 import MyModel from '~/models/MyModel';
 
 import { Pie } from 'react-chartjs-2';
-import Loading from '~/components/Loading';
 
 import { Chart, ArcElement, Tooltip } from "chart.js";
 Chart.register(ArcElement, Tooltip);
 
 class UserInfo extends React.Component {
   static propTypes = {
-    speGetPage: PropTypes.object.isRequired,
+    user: PropTypes.object.isRequired,
+    // [claude comment] skills and stats come with the page from the server - null while it loads
+    skills: PropTypes.array,
+    stats: PropTypes.object,
     isCurrentUser: PropTypes.bool.isRequired,
     My: PropTypes.object.isRequired,
     Settings: PropTypes.object.isRequired,
@@ -216,18 +218,18 @@ class UserInfo extends React.Component {
     </div>;
   }
 
-  render = () =>
-    <Loading spe={this.props.speGetPage}>{({ user, skills, stats }) =>
-      <div className="wrapper">
-        {this.renderUser(user)}
-        {this.renderSkills(this.props.isCurrentUser && this.ownFolderSkills() ? this.ownFolderSkills() : skills)}
-        {
-          this.props.isCurrentUser ?
-            (this.props.My.coursesAlreadyFetched && this.renderOwnProgress()) :
-            this.renderStats(stats)
-        }
-      </div>
-    }</Loading>
+  render = () => {
+    const skills = this.props.isCurrentUser && this.ownFolderSkills() ? this.ownFolderSkills() : this.props.skills;
+    return <div className="wrapper">
+      {this.renderUser(this.props.user)}
+      {skills && this.renderSkills(skills)}
+      {
+        this.props.isCurrentUser ?
+          (this.props.My.coursesAlreadyFetched && this.renderOwnProgress()) :
+          (this.props.stats && this.renderStats(this.props.stats))
+      }
+    </div>;
+  }
 }
 
 export default connect(
