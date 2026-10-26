@@ -8,7 +8,10 @@ class PdfFlashcardList extends React.Component {
     flashcards: PropTypes.array.isRequired,
     courseId:   PropTypes.number,
     onSelect:   PropTypes.func.isRequired,
-    onClose:    PropTypes.func.isRequired
+    onClose:    PropTypes.func.isRequired,
+    // [claude comment] shown in the middle of the screen over a dimmed page (the library) instead of under the reader's toolbar button
+    ifModal:    PropTypes.bool,
+    title:      PropTypes.string
   }
 
   componentDidMount = () => {
@@ -30,11 +33,11 @@ class PdfFlashcardList extends React.Component {
       const group = groups.find((one) => one.marked === flashcard.marked && one.page === flashcard.page && Math.abs(one.y - flashcard.y) < 0.001);
       if (group) { group.nOfCards++; } else { groups.push({ ...flashcard, nOfCards: 1 }); }
     });
-    return <div className={css.flashcardList} role="dialog" aria-label="Flashcards">
+    const list = <div className={`${css.flashcardList} ${this.props.ifModal ? '-modal' : ''}`} role="dialog" aria-label="Flashcards" onClick={(event) => event.stopPropagation()}>
       <header>
-        <h3>Flashcards <span className="count">{this.props.flashcards.length}</span></h3>
+        <h3>{this.props.title ? this.props.title : <>Flashcards <span className="count">{this.props.flashcards.length}</span></>}</h3>
         <div className="header-buttons">
-          {this.props.courseId && <Link to={`/courses/${this.props.courseId}`} className="course">Open course</Link>}
+          {this.props.courseId && !this.props.ifModal && <Link to={`/courses/${this.props.courseId}`} className="course">Open course</Link>}
           <button type="button" className="close" onClick={this.props.onClose} aria-label="Close">×</button>
         </div>
       </header>
@@ -48,7 +51,16 @@ class PdfFlashcardList extends React.Component {
           </li>
         )}
       </ul>
+      {
+        this.props.courseId && this.props.ifModal &&
+        <footer><Link to={`/courses/${this.props.courseId}`} className="course">Open course</Link></footer>
+      }
     </div>;
+    if (this.props.ifModal) {
+      return <div className={css.overlay} onClick={this.props.onClose}>{list}</div>;
+    } else {
+      return list;
+    }
   }
 }
 

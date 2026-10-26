@@ -230,7 +230,7 @@ class PdfPlaces extends React.Component {
     const ifReviewing = this.state.ifReviewing;
     return <div className={`${css.places} ${ifReviewing ? '-reviewing' : ''}`} role="dialog" aria-label="Bookmarks">
       <header>
-        <h3>{this.props.title ? this.props.title : 'Bookmarks'} <span className="count">{places.length}</span></h3>
+        <h3>{this.props.title ? this.props.title : <>Bookmarks <span className="count">{places.length}</span></>}</h3>
         <div className="header-buttons">
           {
             places.length > 0 && !this.props.ifAlwaysBig &&

@@ -4,6 +4,7 @@ import api from '~/api';
 import withRouter from '~/services/withRouter';
 import { uploadPdf, forgetPdfBytes, addLink } from '~/services/pdf/loadPdf';
 import BookmarksModal from './BookmarksModal';
+import PdfFlashcardList from '~/components/PdfFlashcards/PdfFlashcardList';
 import BookNameFormatModal from './BookNameFormatModal';
 
 import css from './index.scss';
@@ -37,6 +38,8 @@ class Page_pdfs extends React.Component {
     renamingId: null,
     renameValue: '',
     bookmarksPdf: null,
+    // [claude comment] { pdf, flashcards } - the words flashcards were made from in a book, opened from its "n flashcards"
+    flashcardsOf: null,
     // [claude comment] the book whose "⋯" menu is open, and which part of the menu shows ('main' or 'move')
     menu: null,
     newFolderName: null,
@@ -187,6 +190,12 @@ class Page_pdfs extends React.Component {
     }
     this.setState({ upload: null });
     this.load();
+  }
+
+  openFlashcards = (pdf) => {
+    api.get.PdfApi.getPdf(false, { pdfId: pdf.id })
+      .then(({ flashcards }) => !this.unmounted && this.setState({ flashcardsOf: { pdf, flashcards } }))
+      .catch(() => this.setState({ uploadError: `${pdf.title}: couldn't load its flashcards - check your connection.` }));
   }
 
   // ___books
@@ -550,16 +559,28 @@ class Page_pdfs extends React.Component {
           }
           <div className="stats">
             <span>{pdf.nOfPages ? `p. ${pdf.viewedPage} of ${pdf.nOfPages}` : 'Not opened yet'}</span>
-            {
-              pdf.nOfBookmarks > 0 &&
-              <button
-                type="button"
-                className="bookmarks"
-                onClick={(event) => { event.preventDefault(); event.stopPropagation(); this.setState({ bookmarksPdf: pdf }); }}
-              >
-                {pdf.nOfBookmarks} {pdf.nOfBookmarks === 1 ? 'bookmark' : 'bookmarks'}
-              </button>
-            }
+            <span className="counts">
+              {
+                pdf.nOfBookmarks > 0 &&
+                <button
+                  type="button"
+                  className="bookmarks"
+                  onClick={(event) => { event.preventDefault(); event.stopPropagation(); this.setState({ bookmarksPdf: pdf }); }}
+                >
+                  {pdf.nOfBookmarks} {pdf.nOfBookmarks === 1 ? 'bookmark' : 'bookmarks'}
+                </button>
+              }
+              {
+                pdf.nOfFlashcards > 0 && pdf.courseId &&
+                <button
+                  type="button"
+                  className="flashcards"
+                  onClick={(event) => { event.preventDefault(); event.stopPropagation(); this.openFlashcards(pdf); }}
+                >
+                  {pdf.nOfFlashcards} {pdf.nOfFlashcards === 1 ? 'flashcard' : 'flashcards'}
+                </button>
+              }
+            </span>
           </div>
           {pdf.nOfPages > 0 && <div className="progress"><div style={{ width: `${progress * 100}%` }}/></div>}
         </div>
@@ -624,6 +645,18 @@ class Page_pdfs extends React.Component {
             onRename={this.renamePdf}
             onMarkNamed={this.markNamed}
             onClose={() => this.setState({ ifRenamingBooks: false })}
+          />
+        }
+
+        {
+          this.state.flashcardsOf &&
+          <PdfFlashcardList
+            ifModal
+            title={this.state.flashcardsOf.pdf.title}
+            flashcards={this.state.flashcardsOf.flashcards}
+            courseId={this.state.flashcardsOf.pdf.courseId}
+            onSelect={(flashcard) => this.props.history.push(`/books/${this.state.flashcardsOf.pdf.id}`, { focus: { page: flashcard.page, y: flashcard.y, anchor: flashcard.anchor, flashcardId: flashcard.id } })}
+            onClose={() => this.setState({ flashcardsOf: null })}
           />
         }
 

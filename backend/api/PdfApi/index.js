@@ -15,6 +15,7 @@ const getMyPdfs = async (request, response) => {
     .where({ userId: request.currentUser.id })
     .select('pdf.*')
     .select(knex.raw(`(SELECT count(*)::int FROM pdf_bookmark b WHERE b.pdf_id = pdf.id AND b.archived_at IS NULL) AS n_of_bookmarks`))
+    .select(knex.raw(`(SELECT count(*)::int FROM pdf_flashcard f WHERE f.pdf_id = pdf.id) AS n_of_flashcards`))
     .orderBy([{ column: 'position', order: 'desc' }, { column: 'id', order: 'desc' }]);
 
   response.success(pdfs);

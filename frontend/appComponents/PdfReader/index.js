@@ -171,7 +171,7 @@ class PdfReader extends React.Component {
         this.setState((state) => ({
           status: 'success', pdf, highlights: shown.highlights, bookmarks: shown.bookmarks, flashcards, pdfjs, pdfDocument, pageSizes, currentPosition,
           epubIndex: index, epubDisplayWidth: epubLayout.displayWidth, epubStoredPageColors: pdf.pageColors || {}, pageColors: pageColorsInLayoutOf(index, pdf.pageColors),
-          focus: state.focus || (lastViewed ? { ...lastViewed, key: 'opened' } : { ...currentPosition, key: 'opened' })
+          focus: state.focus ? this.focusInLayout(index, state.focus) : (lastViewed ? { ...lastViewed, key: 'opened' } : { ...currentPosition, key: 'opened' })
         }));
         this.watchAreaWidth();
       } else {
@@ -379,6 +379,12 @@ class PdfReader extends React.Component {
   }
 
   // [claude comment] where a flashcard's words are in this layout - an epub's are found again from its place in the text
+  // [claude comment] a place in an epub given by its anchor (a flashcard opened from the library) is found in this screen's layout
+  focusInLayout = (epubIndex, focus) => {
+    const inLayout = focus.anchor ? pageOfPosition(epubIndex, focus.anchor) : null;
+    return inLayout ? { ...focus, ...inLayout } : focus;
+  }
+
   flashcardPlaceOf = (flashcard) => {
     const inLayout = flashcard.anchor && this.state.epubIndex ? pageOfPosition(this.state.epubIndex, flashcard.anchor) : null;
     return inLayout ? inLayout : { page: flashcard.page, y: flashcard.y };

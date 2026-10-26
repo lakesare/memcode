@@ -1,4 +1,43 @@
+:local(.overlay){
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 16px 16px;
+  background: rgba(20, 21, 24, 0.55);
+}
+
 :local(.flashcardList){
+  &.-modal{
+    position: static;
+    width: min(420px, 100%);
+    max-height: 75dvh;
+    header h3{
+      white-space: normal;
+      line-height: 1.35;
+    }
+  }
+
+  footer{
+    flex-shrink: 0;
+    padding: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    .course{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      &:hover{ background: rgba(255, 255, 255, 0.24); }
+    }
+  }
   position: absolute;
   top: calc(100% + 6px);
   right: 8px;
@@ -21,6 +60,10 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 
     h3{
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       margin: 0 0 0 4px;
       font-size: 15px;
       font-weight: 700;
@@ -32,6 +75,7 @@
       }
     }
     .header-buttons{
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       gap: 4px;
@@ -47,6 +91,7 @@
         font-size: 14px;
         font-weight: 700;
         text-decoration: none;
+        white-space: nowrap;
         &:hover{ background: rgba(255, 255, 255, 0.24); }
       }
       .close{
