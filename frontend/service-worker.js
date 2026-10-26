@@ -55,6 +55,12 @@ registerRoute(
   new StaleWhileRevalidate({ cacheName: 'api_v5' })
 );
 
+// [claude comment] what the reader (/books) loads besides the precached bundle - pdf.js's data files, the fonts epubs are drawn with - kept after first use, so a book saved on the device opens offline
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && (url.pathname.startsWith('/pdfjs/') || url.pathname.startsWith('/epub-fonts/')),
+  new CacheFirst({ cacheName: 'reader-assets', plugins: [new CacheableResponsePlugin({ statuses: [200] })] })
+);
+
 // [claude comment] images saved by the offline download (<OfflineModal/>) come from its cache, all other images go to the network as before
 registerRoute(
   ({ request }) => request.destination === 'image',

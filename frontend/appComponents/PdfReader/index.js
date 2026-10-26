@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import api from '~/api';
+import offlineApi from '~/services/offline/offlineApi';
+import readerCache from '~/services/offline/readerCache';
 import { loadPdf } from '~/services/pdf/loadPdf';
 import { layOutEpub } from '~/services/epub/loadEpub';
 import {
@@ -146,7 +147,7 @@ class PdfReader extends React.Component {
 
   load = async () => {
     try {
-      let { pdf, highlights, bookmarks, flashcards } = await api.get.PdfApi.getPdf(false, { pdfId: this.props.pdfId });
+      let { pdf, highlights, bookmarks, flashcards } = await readerCache.getPdf(this.props.pdfId);
       const onProgress = (loaded, total, phase) => !this.unmounted && this.setState({ progress: { loaded, total, phase } });
       const epubLayout = this.epubLayoutFor(this.state.textSize);
       const loaded = await loadPdf(pdf, onProgress, epubLayout.dims);
@@ -181,12 +182,21 @@ class PdfReader extends React.Component {
           focus: state.focus || this.lastViewedFocus(pageSizes.length) || { ...currentPosition, key: 'opened' }
         }));
       }
-      api.post.PdfApi.updatePdf(false, { pdfId: pdf.id, opened: true, nOfPages: pageSizes.length }).catch(() => {});
+      this.save('updatePdf', { pdfId: pdf.id, opened: true, nOfPages: pageSizes.length }).catch(() => {});
       this.preloadTimeout = setTimeout(() => preloadSnapshots(pdfjs, pdfDocument, this.state.highlights, this.state.bookmarks), 2000);
     } catch (error) {
-      if (!this.unmounted) this.setState({ status: 'failure', error: typeof error === 'string' ? error : (error.message || "Couldn't open this book") });
+      console.error('Opening a book:', error);
+      const message =
+        typeof error === 'string' ? error :
+        (error instanceof TypeError || !navigator.onLine) ? "This book isn't saved on this device yet - open it once while online to read it offline." :
+        (error.message || "Couldn't open this book");
+      if (!this.unmounted) this.setState({ status: 'failure', error: message });
     }
   }
+
+  // [claude comment] every change to the book goes through the offline queue - sent at once when the server is reachable, later when it isn't, and put into the book's saved copy either way
+  save = (method, body) =>
+    offlineApi.PdfApi[method](false, body, { pdfId: this.props.pdfId })
 
   showToast = (text) => {
     clearTimeout(this.toastTimeout);
@@ -302,7 +312,7 @@ class PdfReader extends React.Component {
   }
 
   saveHighlight = (highlight) => {
-    const save = api.post.PdfApi.createHighlight(false, highlight).catch(this.saveFailed);
+    const save = this.save('createHighlight', highlight).catch(this.saveFailed);
     this.pendingHighlightSaves[highlight.id] = save;
     save.finally(() => delete this.pendingHighlightSaves[highlight.id]);
   }
@@ -406,7 +416,7 @@ class PdfReader extends React.Component {
     if (emptiedBookmark) {
       this.record({ ifGrouped: true, undo: () => this.restoreRemovedBookmark(emptiedBookmark), redo: () => {} });
       this.removeBookmarkLocally(emptiedBookmark.id);
-      api.post.PdfApi.removeBookmark(false, { bookmarkId: emptiedBookmark.id }).catch(this.saveFailed);
+      this.save('removeBookmark', { bookmarkId: emptiedBookmark.id }).catch(this.saveFailed);
     }
     const removed = pieces[0];
     if (removed && removed.color === READ_MARK_COLOR && removed.anchor && removed.anchor.type === 'read') {
@@ -417,7 +427,7 @@ class PdfReader extends React.Component {
       draft: state.draft ? { ...state.draft, highlightIds: state.draft.highlightIds.filter((id) => id !== highlightId) } : null
     }));
     // [claude comment] a highlight undone right after drawing may still be on its way to the server
-    Promise.resolve(this.pendingHighlightSaves[highlightId]).then(() => api.post.PdfApi.deleteHighlight(false, { highlightId })).catch(this.saveFailed);
+    Promise.resolve(this.pendingHighlightSaves[highlightId]).then(() => this.save('deleteHighlight', { highlightId })).catch(this.saveFailed);
   }
 
   // ___bookmarks
@@ -472,7 +482,7 @@ class PdfReader extends React.Component {
 
   saveBookmark = async (bookmark, highlightIds) => {
     await Promise.all(highlightIds.map((id) => this.pendingHighlightSaves[id]).filter(Boolean));
-    this.pendingBookmarkSave = api.post.PdfApi.createBookmark(false, { id: bookmark.id, pdfId: bookmark.pdfId, page: bookmark.page, y: bookmark.y, highlightIds, anchor: bookmark.anchor }).catch(this.saveFailed);
+    this.pendingBookmarkSave = this.save('createBookmark', { id: bookmark.id, pdfId: bookmark.pdfId, page: bookmark.page, y: bookmark.y, highlightIds, anchor: bookmark.anchor }).catch(this.saveFailed);
   }
 
   // [claude comment] undoing making a bookmark: it's gone and its strokes are plain strokes again
@@ -482,7 +492,7 @@ class PdfReader extends React.Component {
       highlights: state.highlights.map((h) => (h.bookmarkId === bookmarkId ? { ...h, bookmarkId: null } : h)),
       bookmarkPopover: null, selectedBookmark: null, savedPreview: null
     }));
-    Promise.resolve(this.pendingBookmarkSave).then(() => api.post.PdfApi.deleteBookmark(false, { bookmarkId })).catch(this.saveFailed);
+    Promise.resolve(this.pendingBookmarkSave).then(() => this.save('deleteBookmark', { bookmarkId })).catch(this.saveFailed);
   }
 
   restoreMadeBookmark = (bookmark, highlightIds) => {
@@ -528,7 +538,7 @@ class PdfReader extends React.Component {
   setBookmarkBand = (bookmark) => {
     this.setState((state) => ({ bookmarks: state.bookmarks.map((b) => (b.id === bookmark.id ? bookmark : b)) }));
     const ifStretched = bookmark.regionTop !== null && bookmark.regionTop !== undefined;
-    api.post.PdfApi.setBookmarkRegion(false, { bookmarkId: bookmark.id, regionTop: ifStretched ? bookmark.regionTop : null, regionBottom: ifStretched ? bookmark.regionBottom : null, anchor: bookmark.anchor }).catch(this.saveFailed);
+    this.save('setBookmarkRegion', { bookmarkId: bookmark.id, regionTop: ifStretched ? bookmark.regionTop : null, regionBottom: ifStretched ? bookmark.regionBottom : null, anchor: bookmark.anchor }).catch(this.saveFailed);
   }
 
   removeBookmarkLocally = (bookmarkId) => {
@@ -543,7 +553,7 @@ class PdfReader extends React.Component {
     const bookmark = this.state.bookmarks.find((b) => b.id === bookmarkId);
     if (bookmark) this.record({ undo: () => this.restoreRemovedBookmark(bookmark), redo: () => this.removeBookmark(bookmarkId) });
     this.removeBookmarkLocally(bookmarkId);
-    api.post.PdfApi.removeBookmark(false, { bookmarkId }).catch(this.saveFailed);
+    this.save('removeBookmark', { bookmarkId }).catch(this.saveFailed);
     if (this.props.onBookmarkRemoved) this.props.onBookmarkRemoved(bookmarkId);
   }
 
@@ -603,14 +613,14 @@ class PdfReader extends React.Component {
     clearTimeout(this.viewedPageTimeout);
     if (!this.state.pdf || this.savedViewedPage === `${this.state.viewedPage}/${this.state.pageSizes.length}`) return;
     this.savedViewedPage = `${this.state.viewedPage}/${this.state.pageSizes.length}`;
-    api.post.PdfApi.updatePdf(false, { pdfId: this.state.pdf.id, viewedPage: this.state.viewedPage, nOfPages: this.state.pageSizes.length }).catch(() => {});
+    this.save('updatePdf', { pdfId: this.state.pdf.id, viewedPage: this.state.viewedPage, nOfPages: this.state.pageSizes.length }).catch(() => {});
   }
 
   setAsCurrent = () => {
     const position = this.viewer.getPosition();
     const currentAnchor = this.state.epubIndex ? positionAt(this.state.epubIndex, position.page, position.y) : undefined;
     this.setState((state) => ({ currentPosition: position, pdf: currentAnchor ? { ...state.pdf, currentAnchor } : state.pdf }));
-    api.post.PdfApi.updatePdf(false, { pdfId: this.state.pdf.id, currentPage: position.page, currentY: position.y, currentAnchor }).catch(this.saveFailed);
+    this.save('updatePdf', { pdfId: this.state.pdf.id, currentPage: position.page, currentY: position.y, currentAnchor }).catch(this.saveFailed);
   }
 
   backToCurrent = () => {
@@ -627,7 +637,7 @@ class PdfReader extends React.Component {
   // [claude comment] Ctrl/Cmd+F opens the book's own search instead of the browser's
   restoreRemovedBookmark = (bookmark) => {
     this.setState((state) => ({ bookmarks: [...state.bookmarks.filter((b) => b.id !== bookmark.id), bookmark] }));
-    api.post.PdfApi.restoreBookmark(false, { bookmarkId: bookmark.id }).catch(this.saveFailed);
+    this.save('restoreBookmark', { bookmarkId: bookmark.id }).catch(this.saveFailed);
   }
 
   // ___undo
@@ -710,13 +720,13 @@ class PdfReader extends React.Component {
       });
       if (color) stored[positionKeyOf(positionOfPage(index, page))] = color;
       this.setState({ epubStoredPageColors: stored, pageColors: pageColorsInLayoutOf(index, stored) });
-      api.post.PdfApi.updatePdf(false, { pdfId: this.state.pdf.id, pageColors: stored }).catch(this.saveFailed);
+      this.save('updatePdf', { pdfId: this.state.pdf.id, pageColors: stored }).catch(this.saveFailed);
       return;
     }
     const pageColors = { ...this.state.pageColors };
     if (color) { pageColors[page] = color; } else { delete pageColors[page]; }
     this.setState({ pageColors });
-    api.post.PdfApi.updatePdf(false, { pdfId: this.state.pdf.id, pageColors }).catch(this.saveFailed);
+    this.save('updatePdf', { pdfId: this.state.pdf.id, pageColors }).catch(this.saveFailed);
   }
 
   // [claude comment] per page, the read parts as [from, to] fractions of the page's text block (first to last line), so a page read from its first to its last line counts as fully read
@@ -1173,6 +1183,8 @@ class PdfReader extends React.Component {
         this.state.flashcardDraft &&
         <PdfFlashcards
           pdfId={this.state.pdf.id}
+          courseId={this.state.pdf.courseId}
+          bookTitle={this.state.pdf.title}
           marked={this.state.flashcardDraft.marked}
           passage={this.state.flashcardDraft.passage}
           place={this.state.flashcardDraft.place}

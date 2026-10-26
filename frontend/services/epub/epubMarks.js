@@ -1,4 +1,4 @@
-import api from '~/api';
+import offlineApi from '~/services/offline/offlineApi';
 import { layOutEpub, LEGACY_DIMS } from '~/services/epub/loadEpub';
 import {
   indexOf, positionAt, positionOfPage, positionKeyOf, pageOfPosition,
@@ -53,13 +53,13 @@ const anchorOldMarks = async (book, pdf, highlights, bookmarks, onProgress) => {
       pageColors[positionKeyOf(positionOfPage(index, Number(key)))] = color;
     }
   });
-  await api.post.PdfApi.setAnchors(false, {
+  await offlineApi.PdfApi.setAnchors(false, {
     pdfId:      pdf.id,
     highlights: anchoredHighlights.filter((h, i) => h.anchor && !highlights[i].anchor).map((h) => ({ id: h.id, anchor: h.anchor })),
     bookmarks:  anchoredBookmarks.filter((b, i) => b.anchor && !bookmarks[i].anchor).map((b) => ({ id: b.id, anchor: b.anchor })),
     currentAnchor,
     pageColors
-  });
+  }, { pdfId: pdf.id });
   return { highlights: anchoredHighlights, bookmarks: anchoredBookmarks, pdf: { ...pdf, currentAnchor, pageColors } };
 };
 

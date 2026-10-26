@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import api from '~/api';
+import offlineApi from '~/services/offline/offlineApi';
 import Problem from '~/components/Problem';
 import MyDuck from '~/ducks/MyDuck';
 import OpenModal from '~/components/OpenModal';
@@ -10,6 +11,9 @@ import css from './index.scss';
 class PdfFlashcards extends React.Component {
   static propTypes = {
     pdfId:   PropTypes.number.isRequired,
+    // [claude comment] the book's course (null until its first flashcard makes one) and the book's title, which a new course is named after - for adding offline
+    courseId:  PropTypes.number,
+    bookTitle: PropTypes.string.isRequired,
     marked:  PropTypes.string,
     passage: PropTypes.string,
     color:   PropTypes.string,
@@ -60,7 +64,11 @@ class PdfFlashcards extends React.Component {
     let nOfAdded = 0;
     try {
       for (const index of indexes) {
-        const result = await api.post.PdfApi.addBookFlashcard(false, { pdfId: this.props.pdfId, problem: this.state.flashcards[index], place: { ...this.props.place, marked: this.props.marked } });
+        const result = await offlineApi.PdfApi.addBookFlashcard(
+          false,
+          { pdfId: this.props.pdfId, problem: this.state.flashcards[index], place: { ...this.props.place, marked: this.props.marked } },
+          { pdfId: this.props.pdfId, courseId: course ? course.id : this.props.courseId, courseTitle: this.props.bookTitle.length >= 2 ? this.props.bookTitle : `${this.props.bookTitle} (book)` }
+        );
         course = result.course;
         nOfAdded++;
         this.setState((state) => ({ addedIndexes: [...state.addedIndexes, index], selected: state.selected.filter((one) => one !== index) }));
@@ -74,7 +82,7 @@ class PdfFlashcards extends React.Component {
       }
       this.setState({ adding: false, added: { course, nOfAdded } });
     } catch {
-      this.setState({ adding: false, addError: nOfAdded > 0 ? `Added ${nOfAdded} of ${indexes.length} - couldn't add the rest, check your connection.` : "Couldn't add - check your connection." });
+      this.setState({ adding: false, addError: nOfAdded > 0 ? `Added ${nOfAdded} of ${indexes.length} - couldn't add the rest.` : "Couldn't add this flashcard." });
     }
   }
 
@@ -85,7 +93,8 @@ class PdfFlashcards extends React.Component {
       this.props.MyActions.createProblem(courseId, problemId);
       this.props.MyActions.learnProblem(courseId, problemId);
     }
-    if (My.coursesAlreadyFetched && !My.courses.some((dto) => dto.course.id === courseId)) {
+    // [claude comment] a course made offline (a temporary, negative id) gets read in once the server has made it
+    if (courseId > 0 && My.coursesAlreadyFetched && !My.courses.some((dto) => dto.course.id === courseId)) {
       this.props.MyActions.apiGetCourses();
     }
   }
@@ -131,7 +140,7 @@ class PdfFlashcards extends React.Component {
           </div>
           <div className="footer-status">
             {ifThinking && 'Thinking about flashcards…'}
-            {this.state.speSuggest.status === 'failure' && <span className="error">Couldn't get flashcards - try again.</span>}
+            {this.state.speSuggest.status === 'failure' && <span className="error">{navigator.onLine ? "Couldn't get flashcards - try again." : 'Suggesting flashcards needs an internet connection.'}</span>}
             {this.state.speSuggest.status === 'success' && this.state.flashcards.length === 0 && 'No flashcards came back - try again.'}
             {this.state.addError && <span className="error">{this.state.addError}</span>}
             {

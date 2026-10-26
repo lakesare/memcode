@@ -143,7 +143,10 @@ class OfflineModal extends React.Component {
       case 'overwrote':
         return <>Your edit of a flashcard in {this.renderCourseLink(notice.courseId, closeModal)} replaced a newer version that was saved elsewhere.</>;
       case 'refused':
-        return <>Couldn't save {notice.what} in {this.renderCourseLink(notice.courseId, closeModal)}: {notice.error}</>;
+        // [claude comment] a change from the reader (/books) has no course
+        return notice.courseId ?
+          <>Couldn't save {notice.what} in {this.renderCourseLink(notice.courseId, closeModal)}: {notice.error}</> :
+          <>Couldn't save {notice.what}: {notice.error}</>;
     }
   }
 

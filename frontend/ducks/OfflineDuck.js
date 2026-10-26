@@ -7,6 +7,8 @@ import changeTypes from '~/services/offline/changeTypes';
 import tempIds from '~/services/offline/tempIds';
 import uploadDataUrlImages from '~/services/offline/uploadDataUrlImages';
 import sendChanges from '~/services/offline/sendChanges';
+import readerCache from '~/services/offline/readerCache';
+import { uploadPdf, addLink, movePdfBytes } from '~/services/pdf/loadPdf';
 import { serverTimeoutMs } from '~/services/offline/withOfflineFallback';
 import FailedFlashcardsDuck from '~/ducks/FailedFlashcardsDuck';
 
@@ -238,6 +240,8 @@ const getActions = (dispatch, getState) => {
       ['meta', 'getMyEverything', ...courseIds.flatMap((courseId) => [`getForCourseActions:${courseId}`, `getLearnPage:${courseId}`])],
       idMap
     );
+    await readerCache.replaceTempIds(idMap);
+    await movePdfBytes(idMap).catch(() => {});
     await replaceTempIdsInThisTab(idMap);
     if (channel) channel.postMessage({ idMap });
   };
@@ -248,7 +252,15 @@ const getActions = (dispatch, getState) => {
     const assignedIdMap = {};
     const courseIdsWithAssignedIds = new Set();
 
+    // [claude comment] changes that aren't a json api call
+    const sendCustom = {
+      'PdfFileApi.upload':   (body) => uploadPdf(body.file),
+      'PdfFileApi.fromLink': (body) => addLink(body.url)
+    };
+
     const send = async (change, body) => {
+      const custom = sendCustom[`${change.controller}.${change.method}`];
+      if (custom) return custom(body);
       const preparedBody = (body.problem && body.problem.content) ?
         { ...body, problem: await uploadDataUrlImages(body.problem) } :
         body;
@@ -363,12 +375,12 @@ const getActions = (dispatch, getState) => {
     // [claude comment] another tab may have sent this change already, so temporary ids get replaced by whatever is known by now
     const idMap = await storage.getIdMap().catch(() => ({}));
     const result = outcome ? outcome.result : tempIds.replaceTempIds(prepared.localResult, idMap);
-    const applyContext = { courseId: tempIds.replaceTempIds(context.courseId, idMap), currentUser, onCourseCreated, onCourseUpdated, onFlashcardsMoved };
+    const applyContext = { ...context, courseId: tempIds.replaceTempIds(context.courseId, idMap), currentUser, onCourseCreated, onCourseUpdated, onFlashcardsMoved, onReaderChange: readerCache.applyChange };
     if (await fallbacks.getMeta().catch(() => undefined)) {
       await changeType.applyLocally(tempIds.replaceTempIds(body, idMap), result, applyContext).catch((error) => console.log(error));
     }
     // [claude comment] applyLocally is for the offline download; applyToState for what's in memory, so it happens with or without one
-    if (changeType.applyToState) changeType.applyToState(tempIds.replaceTempIds(body, idMap), result, applyContext);
+    if (changeType.applyToState) await changeType.applyToState(tempIds.replaceTempIds(body, idMap), result, applyContext);
 
     set(await getQueueState().catch(() => ({ nOfQueuedChanges: 0, queuedChangeCounts: {} })));
     if (dispatchSpe) dispatchSpe(speCreator.success(result));
@@ -584,6 +596,8 @@ const initializeSideEffects = (store) => {
   });
 
   window.addEventListener('online', () => {
+    // [claude comment] also without an offline download of courses - the reader's changes wait in the same queue
+    actions.sendQueuedChanges().catch(() => {});
     actions.updateChangedCourses();
     actions.resumeImages();
   });

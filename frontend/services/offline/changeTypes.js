@@ -41,6 +41,21 @@ const preparePuil = async ({ problemId }, { courseId }, ifIgnored) => {
 const addPuil = ({ problemId }, puil, { courseId }) =>
   updatePuils(courseId, (puils) => [...puils.filter((one) => one.problemId !== problemId), puil]);
 
+// [claude comment] the reader's writes (PdfApi) - the reader makes its own ids and the server ignores a mark it already has, so a change sent twice does no harm; context.pdfId says which saved book (services/offline/readerCache.js) it goes into
+const readerChange = (method) => ({
+  prepare: async () => ({ localResult: {} }),
+  applyLocally: async () => {},
+  applyToState: (body, result, { pdfId, onReaderChange }) => onReaderChange(method, body, pdfId, result)
+});
+
+// [claude comment] a book added while the server can't be reached - shown in the library (and readable, see uploadOffline in pages/pdfs) under a temporary id until the upload goes through; a link only shows as waiting, since the server reads the page
+const localPdfOf = (id, fields) => ({
+  id, folderId: null, position: 0, sizeBytes: 0, nOfPages: null, currentPage: 1, currentY: 0, viewedPage: 1,
+  pageColors: {}, currentAnchor: null, sourceUrl: null, namedFormat: null, courseId: null,
+  nOfBookmarks: 0, nOfFlashcards: 0, createdAt: new Date().toISOString(), lastOpenedAt: new Date().toISOString(),
+  ...fields
+});
+
 const changeTypes = {
   'ProblemApi.create': {
     noticeWhenRefused: 'a new flashcard',
@@ -275,6 +290,80 @@ const changeTypes = {
   'ProblemUserIsLearningApi.reviewProblem': {
     prepare: async () => ({ localResult: {}, reviewedAt: Date.now() }),
     applyLocally: async () => {}
+  },
+
+  'PdfApi.createHighlight':   readerChange('createHighlight'),
+  'PdfApi.deleteHighlight':   readerChange('deleteHighlight'),
+  'PdfApi.createBookmark':    readerChange('createBookmark'),
+  'PdfApi.removeBookmark':    readerChange('removeBookmark'),
+  'PdfApi.restoreBookmark':   readerChange('restoreBookmark'),
+  'PdfApi.deleteBookmark':    readerChange('deleteBookmark'),
+  'PdfApi.setBookmarkRegion': readerChange('setBookmarkRegion'),
+  'PdfApi.updatePdf':         readerChange('updatePdf'),
+  'PdfApi.setAnchors':        readerChange('setAnchors'),
+  'PdfApi.movePdf':           readerChange('movePdf'),
+  'PdfApi.setPdfPosition':    readerChange('setPdfPosition'),
+  'PdfApi.deletePdf':         readerChange('deletePdf'),
+  'PdfApi.renameFolder':      readerChange('renameFolder'),
+  'PdfApi.moveFolder':        readerChange('moveFolder'),
+  'PdfApi.deleteFolder':      readerChange('deleteFolder'),
+
+  'PdfApi.createFolder': {
+    ...readerChange('createFolder'),
+    prepare: async ({ name, parentId }, { currentUser }) => {
+      const id = tempIds.generateTempId();
+      return {
+        localResult: { id, userId: currentUser.id, name: name.trim(), parentId: parentId ? parentId : null, position: Date.now(), createdAt: new Date().toISOString() },
+        tempIds: { [id]: 'id' }
+      };
+    }
+  },
+
+  // [claude comment] body: { file, title } - sent by OfflineDuck's sendCustom, as a file upload
+  'PdfFileApi.upload': {
+    ...readerChange('upload'),
+    noticeWhenRefused: 'a book you added offline',
+    prepare: async ({ file, title }, { currentUser }) => {
+      const id = tempIds.generateTempId();
+      const extension = /\.epub$/i.test(file.name) ? 'epub' : 'pdf';
+      return {
+        localResult: localPdfOf(id, {
+          userId: currentUser.id, title: title ? title : file.name.replace(/\.(pdf|epub)$/i, ''), s3Key: `offline/${id}.${extension}`, sizeBytes: file.size, ifWaitingToUpload: true
+        }),
+        tempIds: { [id]: 'id' }
+      };
+    }
+  },
+
+  // [claude comment] body: { url, folderId } - sent by OfflineDuck's sendCustom; folderId is only where the waiting link is shown (the "Articles" folder the server will put it in)
+  'PdfFileApi.fromLink': {
+    ...readerChange('fromLink'),
+    noticeWhenRefused: 'a link you added offline',
+    prepare: async ({ url, folderId }, { currentUser }) => {
+      const id = tempIds.generateTempId();
+      return {
+        localResult: localPdfOf(id, { userId: currentUser.id, title: url, s3Key: `offline/${id}.epub`, sourceUrl: url, folderId: folderId ? folderId : null, ifWaitingToUpload: true, ifLink: true }),
+        tempIds: { [id]: 'id' }
+      };
+    }
+  },
+
+  // [claude comment] context: { pdfId, courseId, courseTitle } - the book's course, when it has one already; the server makes it with the book's first flashcard
+  'PdfApi.addBookFlashcard': {
+    ...readerChange('addBookFlashcard'),
+    noticeWhenRefused: 'a flashcard from a book',
+    prepare: async ({ pdfId, place }, { courseId, courseTitle }) => {
+      const id = tempIds.generateTempId();
+      const problemId = tempIds.generateTempId();
+      const newCourseId = courseId ? null : tempIds.generateTempId();
+      return {
+        localResult: {
+          course: { id: courseId ? courseId : newCourseId, title: courseTitle },
+          flashcard: { id, pdfId, problemId, marked: String(place.marked || '').slice(0, 300), page: Number(place.page) || 1, y: Number(place.y) || 0, anchor: place.anchor ? place.anchor : null, createdAt: new Date().toISOString() }
+        },
+        tempIds: { [id]: 'flashcard.id', [problemId]: 'flashcard.problemId', ...(newCourseId ? { [newCourseId]: 'course.id' } : {}) }
+      };
+    }
   }
 };
 

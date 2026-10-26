@@ -1,4 +1,5 @@
-import api from '~/api';
+import offlineApi from '~/services/offline/offlineApi';
+import readerCache from '~/services/offline/readerCache';
 import { loadPdf } from '~/services/pdf/loadPdf';
 import { DEFAULT_TEXT_SIZE, epubDimsFor, ifNeedsAnchors, anchorOldMarks, indexOf, marksInLayout } from '~/services/epub/epubMarks';
 import PdfPlaces, { forgetSnapshots } from '~/components/PdfPlaces';
@@ -37,7 +38,7 @@ class BookmarksModal extends React.Component {
 
   load = async () => {
     try {
-      let { pdf, highlights, bookmarks } = await api.get.PdfApi.getPdf(false, { pdfId: this.props.pdfId });
+      let { pdf, highlights, bookmarks } = await readerCache.getPdf(this.props.pdfId);
       // [claude comment] an epub is laid out as the reader on this screen would, so the layout measured there is reused
       const textSize = (() => { try { return JSON.parse(localStorage.getItem('pdfs.epubTextSize')) || DEFAULT_TEXT_SIZE; } catch { return DEFAULT_TEXT_SIZE; } })();
       const loaded = await loadPdf(pdf, null, epubDimsFor(window.innerWidth, window.innerHeight - 80, textSize).dims);
@@ -57,7 +58,7 @@ class BookmarksModal extends React.Component {
 
   removeBookmark = (bookmarkId) => {
     this.setState((state) => ({ bookmarks: state.bookmarks.filter((b) => b.id !== bookmarkId) }));
-    api.post.PdfApi.removeBookmark(false, { bookmarkId })
+    offlineApi.PdfApi.removeBookmark(false, { bookmarkId }, { pdfId: this.props.pdfId })
       .then(this.props.onBookmarkRemoved)
       .catch(() => this.setState({ error: "Couldn't remove that bookmark - check your connection." }));
   }

@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import Main from '~/appComponents/Main';
-import api from '~/api';
+import offlineApi from '~/services/offline/offlineApi';
+import readerCache from '~/services/offline/readerCache';
 import withRouter from '~/services/withRouter';
-import { uploadPdf, forgetPdfBytes, addLink } from '~/services/pdf/loadPdf';
+import { uploadPdf, forgetPdfBytes, addLink, putPdfBytes } from '~/services/pdf/loadPdf';
 import BookmarksModal from './BookmarksModal';
 import PdfFlashcardList from '~/components/PdfFlashcards/PdfFlashcardList';
 import BookNameFormatModal from './BookNameFormatModal';
@@ -17,7 +18,8 @@ const ifArticlesFolder = (folder) => !folder.parentId && folder.name.trim().toLo
 
 class Page_pdfs extends React.Component {
   static propTypes = {
-    history: PropTypes.object.isRequired
+    history: PropTypes.object.isRequired,
+    nOfQueuedChanges: PropTypes.number.isRequired
   }
 
   state = {
@@ -60,6 +62,8 @@ class Page_pdfs extends React.Component {
   }
 
   componentDidUpdate = (prevProps, prevState) => {
+    // [claude comment] what was done offline has reached the server - the list is read again, with the ids and titles the server gave to books added offline
+    if (prevProps.nOfQueuedChanges > 0 && this.props.nOfQueuedChanges === 0) this.load();
     if (this.state.highlightedPdfId && this.state.highlightedPdfId !== prevState.highlightedPdfId) {
       const row = document.querySelector(`[data-pdf-id="${this.state.highlightedPdfId}"]`);
       if (row) row.scrollIntoView({ block: this.highlightScrollBlock ? this.highlightScrollBlock : 'center' });
@@ -80,7 +84,7 @@ class Page_pdfs extends React.Component {
   }
 
   load = () =>
-    Promise.all([api.get.PdfApi.getMyPdfs(false, {}), api.get.PdfApi.getMyFolders(false, {})])
+    Promise.all([readerCache.getMyPdfs(), readerCache.getMyFolders()])
       .then(([pdfs, folders]) => this.setState((state) => {
         // [claude comment] the library opens on the leftmost folder ("Articles" is shown on the right, so it's only first when it's the only folder)
         const defaultFolder = folders.find((f) => !f.parentId && !ifArticlesFolder(f)) || folders.find((f) => !f.parentId);
@@ -137,14 +141,27 @@ class Page_pdfs extends React.Component {
     if (!url || !url.trim()) return;
     this.setState({ linkStatus: 'adding', uploadError: null });
     try {
-      const pdf = await addLink(url.trim());
-      if (pdf.folderId) {
+      const pdf = await addLink(url.trim()).catch((error) => {
+        if (error instanceof TypeError) {
+          // [claude comment] offline - the link waits in the queue, the server reads the page once it's reachable
+          const articlesFolder = this.state.folders.find(ifArticlesFolder);
+          return offlineApi.PdfFileApi.fromLink(false, { url: url.trim(), folderId: articlesFolder ? articlesFolder.id : null }).then(() => ({ ifQueued: true, folderId: articlesFolder ? articlesFolder.id : null }));
+        } else {
+          throw error;
+        }
+      });
+      if (pdf.ifQueued) {
+        // [claude comment] the waiting link's folder is opened once the list has it - "All" isn't there before
+        await this.load();
+        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: pdf.folderId ? pdf.folderId : 'unsorted' });
+        return;
+      } else if (pdf.folderId) {
         // [claude comment] the server puts web pages into the "Articles" folder - shown, so the new article is in view
         this.setState({ linkDraft: null, linkStatus: null, selectedFolder: pdf.folderId });
       } else {
         // [claude comment] a link to a pdf or epub file is a book, and goes into the open folder as an uploaded one does
         const folderId = this.currentFolderId();
-        if (folderId) await api.post.PdfApi.movePdf(false, { pdfId: pdf.id, folderId });
+        if (folderId) await offlineApi.PdfApi.movePdf(false, { pdfId: pdf.id, folderId }, { pdfId: pdf.id });
         this.setState({ linkDraft: null, linkStatus: null });
       }
       this.load();
@@ -179,8 +196,9 @@ class Page_pdfs extends React.Component {
     for (const file of files) {
       this.setState({ upload: { name: file.name, loaded: 0, total: file.size }, uploadError: null });
       try {
-        const pdf = await uploadPdf(file, (loaded, total) => this.setState({ upload: { name: file.name, loaded, total } }));
-        if (folderId) await api.post.PdfApi.movePdf(false, { pdfId: pdf.id, folderId });
+        const pdf = await uploadPdf(file, (loaded, total) => this.setState({ upload: { name: file.name, loaded, total } }))
+          .catch((error) => (error instanceof TypeError ? this.uploadOffline(file) : Promise.reject(error)));
+        if (folderId) await offlineApi.PdfApi.movePdf(false, { pdfId: pdf.id, folderId }, { pdfId: pdf.id });
       } catch (error) {
         this.setState({ uploadError: `${file.name}: ${error.message}` });
       }
@@ -189,8 +207,15 @@ class Page_pdfs extends React.Component {
     this.load();
   }
 
+  // [claude comment] the server can't be reached - the book is kept on this device (readable from there) and uploaded from the queue later
+  uploadOffline = async (file) => {
+    const pdf = await offlineApi.PdfFileApi.upload(false, { file });
+    await putPdfBytes(pdf.id, file).catch(() => {});
+    return pdf;
+  }
+
   openFlashcards = (pdf) => {
-    api.get.PdfApi.getPdf(false, { pdfId: pdf.id })
+    readerCache.getPdf(pdf.id)
       .then(({ flashcards }) => !this.unmounted && this.setState({ flashcardsOf: { pdf, flashcards } }))
       .catch(() => this.setState({ uploadError: `${pdf.title}: couldn't load its flashcards - check your connection.` }));
   }
@@ -200,7 +225,7 @@ class Page_pdfs extends React.Component {
     const pdf = this.state.pdfs.find((p) => p.id === pdfId);
     this.setState((state) => ({ pdfs: state.pdfs.filter((p) => p.id !== pdfId), confirmDeleteId: null }));
     if (pdf) forgetPdfBytes(pdf);
-    api.post.PdfApi.deletePdf(false, { pdfId }).catch(this.load);
+    offlineApi.PdfApi.deletePdf(false, { pdfId }, { pdfId }).catch(this.load);
   }
 
   startRename = (pdf) => {
@@ -209,12 +234,12 @@ class Page_pdfs extends React.Component {
 
   renamePdf = (pdfId, title, namedFormat) => {
     this.setState((state) => ({ pdfs: state.pdfs.map((p) => (p.id === pdfId ? { ...p, title, namedFormat } : p)) }));
-    api.post.PdfApi.updatePdf(false, { pdfId, title, namedFormat }).catch(this.load);
+    offlineApi.PdfApi.updatePdf(false, { pdfId, title, namedFormat }, { pdfId }).catch(this.load);
   }
 
   markNamed = (pdfId, namedFormat) => {
     this.setState((state) => ({ pdfs: state.pdfs.map((p) => (p.id === pdfId ? { ...p, namedFormat } : p)) }));
-    api.post.PdfApi.updatePdf(false, { pdfId, namedFormat }).catch(this.load);
+    offlineApi.PdfApi.updatePdf(false, { pdfId, namedFormat }, { pdfId }).catch(this.load);
   }
 
   saveRename = () => {
@@ -224,7 +249,7 @@ class Page_pdfs extends React.Component {
     this.setState({ renamingId: null });
     if (!pdf || !title || title === pdf.title) return;
     this.setState((state) => ({ pdfs: state.pdfs.map((p) => (p.id === pdfId ? { ...p, title, namedFormat: 'manual' } : p)) }));
-    api.post.PdfApi.updatePdf(false, { pdfId, title }).catch(this.load);
+    offlineApi.PdfApi.updatePdf(false, { pdfId, title }, { pdfId }).catch(this.load);
   }
 
   // [claude comment] it lands on top of the folder's books, as the server puts it there too
@@ -236,21 +261,21 @@ class Page_pdfs extends React.Component {
         pdfs:  state.pdfs.map((p) => (p.id === pdfId ? { ...p, folderId, position: positions.length ? Math.max(...positions) + 1 : p.position } : p))
       };
     });
-    api.post.PdfApi.movePdf(false, { pdfId, folderId }).catch(this.load);
+    offlineApi.PdfApi.movePdf(false, { pdfId, folderId }, { pdfId }).catch(this.load);
   }
 
   // ___folders
   childrenOf = (parentId) => folderTree.childrenOf(this.state.folders, parentId, ifArticlesFolder)
 
   createFolder = (name, parentId) => {
-    api.post.PdfApi.createFolder(false, { name, parentId })
+    offlineApi.PdfApi.createFolder(false, { name, parentId })
       .then((folder) => this.setState((state) => ({ folders: [...state.folders, folder] })))
       .catch(this.load);
   }
 
   renameFolder = (folderId, name) => {
     this.setState((state) => ({ folders: state.folders.map((f) => (f.id === folderId ? { ...f, name } : f)) }));
-    api.post.PdfApi.renameFolder(false, { folderId, name }).catch(this.load);
+    offlineApi.PdfApi.renameFolder(false, { folderId, name }).catch(this.load);
   }
 
   // [claude comment] swaps the folder with its neighbour in its row of tabs
@@ -266,7 +291,7 @@ class Page_pdfs extends React.Component {
       [folders[index], folders[otherIndex]] = [folders[otherIndex], folders[index]];
       return { folders };
     });
-    api.post.PdfApi.moveFolder(false, { folderId, direction }).catch(this.load);
+    offlineApi.PdfApi.moveFolder(false, { folderId, direction }).catch(this.load);
   }
 
   // [claude comment] the books and folders inside move up into the folder it was in (as deleteFolder on the server does)
@@ -280,7 +305,7 @@ class Page_pdfs extends React.Component {
         selectedFolder: parentId ? parentId : 'unsorted'
       };
     });
-    api.post.PdfApi.deleteFolder(false, { folderId }).catch(this.load);
+    offlineApi.PdfApi.deleteFolder(false, { folderId }).catch(this.load);
   }
 
   onEnterEscape = (onEnter, onEscape) => (event) => {
@@ -357,7 +382,7 @@ class Page_pdfs extends React.Component {
     const position = above && below ? (above.position + below.position) / 2 : (above ? above.position - 1 : below.position + 1);
     this.setState((state) => ({ pdfs: state.pdfs.map((p) => (p.id === pdfId ? { ...p, position } : p)) }));
     this.highlightPdf(pdfId, 'nearest');
-    api.post.PdfApi.setPdfPosition(false, { pdfId, position }).catch(this.load);
+    offlineApi.PdfApi.setPdfPosition(false, { pdfId, position }, { pdfId }).catch(this.load);
   }
 
   renderFolders = () => {
@@ -413,8 +438,9 @@ class Page_pdfs extends React.Component {
     const ifRenaming = this.state.renamingId === pdf.id;
     const ifMenuOpen = !!(this.state.menu && this.state.menu.pdfId === pdf.id);
     const dropRow = this.state.dropRow;
-    // [claude comment] while renaming, the row isn't a link, so tapping into the title field doesn't open the book
-    const Open = ifRenaming ? 'div' : Link;
+    // [claude comment] while renaming, the row isn't a link, so tapping into the title field doesn't open the book; nor is a link added offline, which the server hasn't read yet
+    const ifUnreadLink = pdf.ifLink && pdf.ifWaitingToUpload;
+    const Open = ifRenaming || ifUnreadLink ? 'div' : Link;
     return <li
       key={pdf.id} data-pdf-id={pdf.id}
       className={`pdf ${ifMenuOpen ? '-menu-open' : ''} ${this.state.highlightedPdfId === pdf.id ? '-highlighted' : ''} ${this.state.draggedPdfId === pdf.id ? '-dragged' : ''} ${dropRow && dropRow.pdfId === pdf.id ? (dropRow.ifAfter ? '-drop-after' : '-drop-before') : ''}`}
@@ -423,7 +449,7 @@ class Page_pdfs extends React.Component {
       onDragEnd={this.onBookDragEnd}
       {...this.rowDropProps(pdf)}
     >
-      <Open {...(ifRenaming ? {} : { to: `/books/${pdf.id}`, draggable: false })} className="open">
+      <Open {...(ifRenaming || ifUnreadLink ? {} : { to: `/books/${pdf.id}`, draggable: false })} className="open">
         <div className="cover" aria-hidden="true">
           <span className="initial">{pdf.title.trim().charAt(0).toUpperCase()}</span>
           {pdf.nOfBookmarks > 0 && <span className="cover-ribbon"/>}
@@ -459,7 +485,13 @@ class Page_pdfs extends React.Component {
             </span>
           }
           <div className="stats">
-            <span>{pdf.nOfPages ? `p. ${pdf.viewedPage} of ${pdf.nOfPages}` : 'Not opened yet'}</span>
+            <span>
+              {
+                ifUnreadLink ? 'Waiting for a connection to read this page' :
+                pdf.nOfPages ? `p. ${pdf.viewedPage} of ${pdf.nOfPages}` : 'Not opened yet'
+              }
+              {pdf.ifWaitingToUpload && !ifUnreadLink && <span className="waiting"> · not uploaded yet</span>}
+            </span>
             <span className="counts">
               {
                 pdf.nOfBookmarks > 0 &&
@@ -584,4 +616,6 @@ class Page_pdfs extends React.Component {
   }
 }
 
-export default withRouter(Page_pdfs);
+export default withRouter(connect(
+  (state) => ({ nOfQueuedChanges: state.global.Offline.nOfQueuedChanges })
+)(Page_pdfs));

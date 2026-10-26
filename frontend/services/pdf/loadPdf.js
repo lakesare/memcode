@@ -106,6 +106,7 @@ const loadPdf = async (pdf, onProgress, epubDims) => {
   return { pdfjs, pdfDocument, pageSizes, loadingTask };
 };
 
+// [claude comment] fails with a TypeError when the server can't be reached, as fetch() does - the page then keeps the book on this device and queues the upload (changeTypes 'PdfFileApi.upload')
 const uploadPdf = async (file, onProgress) => {
   const title = /\.epub$/i.test(file.name) ? await epubTitleOf(file).catch(() => null) : null;
   return new Promise((resolve, reject) => {
@@ -124,7 +125,7 @@ const uploadPdf = async (file, onProgress) => {
         reject(new Error(xhr.responseText || `Upload failed (${xhr.status})`));
       }
     };
-    xhr.onerror = () => reject(new Error('Upload failed - check your connection'));
+    xhr.onerror = () => reject(new TypeError('Upload failed - check your connection'));
     xhr.send(formData);
   });
 };
@@ -135,7 +136,7 @@ const addLink = async (url) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('jwt')}` },
     body: JSON.stringify({ url })
-  }).catch(() => { throw new Error('Check your connection'); });
+  }).catch(() => { throw new TypeError('Check your connection'); });
   const body = await response.json().catch(() => null);
   if (response.ok) {
     return body;
@@ -144,5 +145,23 @@ const addLink = async (url) => {
   }
 };
 
-export { loadPdf, uploadPdf, forgetPdfBytes, addLink };
+// [claude comment] a book added offline is read from here until it's uploaded, then moved to the id the server gave it
+const putPdfBytes = async (pdfId, blob) => {
+  const cache = await openCache();
+  if (cache) await cache.put(fileUrl(pdfId), new Response(blob));
+};
+
+const movePdfBytes = async (idMap) => {
+  const cache = await openCache();
+  if (!cache) return;
+  for (const [tempId, realId] of Object.entries(idMap)) {
+    const cached = await cache.match(fileUrl(tempId));
+    if (cached) {
+      await cache.put(fileUrl(realId), cached);
+      await cache.delete(fileUrl(tempId));
+    }
+  }
+};
+
+export { loadPdf, uploadPdf, forgetPdfBytes, addLink, putPdfBytes, movePdfBytes };
 export default loadPdf;
