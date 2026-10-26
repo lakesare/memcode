@@ -20,3 +20,26 @@
     100%{ left: 100%; }
   }
 }
+
+// [claude comment] the same glare for something without a box of its own (the logo: a picture and text, over the empty header) - it fades out towards the left and right edges instead of being cut off there
+@mixin click-shine-faded-ends($strength: 0.35){
+  position: relative;
+  &::before{
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, $strength), transparent) no-repeat;
+    background-size: 45% 100%;
+    background-position: -70% 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent);
+    pointer-events: none;
+  }
+  &.-shining::before{ animation: click-shine-faded-ends 0.4s ease; }
+
+  @keyframes click-shine-faded-ends{
+    0%{ background-position: -70% 0; }
+    100%{ background-position: 170% 0; }
+  }
+}

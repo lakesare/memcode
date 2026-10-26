@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import NotificationsTogglerAndDropdown from './components/NotificationsTogglerAndDropdown';
 import getUserAvatar from '~/services/getUserAvatar';
-import clickShine from '~/services/clickShine';
+import clickShine, { resumeClickShine } from '~/services/clickShine';
 
 import css from './index.scss';
 
@@ -15,12 +15,16 @@ class CurrentUser extends React.Component {
     ifShining: false
   }
 
+  componentDidMount = () => {
+    resumeClickShine(this, 'ifShining', 'avatar');
+  }
+
   componentWillUnmount = () => {
     clearTimeout(this.ifShiningTimeout);
   }
 
   // [claude comment] also when the click lands on the page that's already open
-  shine = () => clickShine(this, 'ifShining')
+  shine = () => clickShine(this, 'ifShining', 'avatar')
 
   render = () =>
     <section className={`current-user ${css.currentUser}`}>
