@@ -32,4 +32,3 @@ const lineSpacingOf = (textLines) => {
 const SNAPSHOT_CONTEXT_LINES = 2.4;
 
 export { textLinesOf, lineSpacingOf, SNAPSHOT_CONTEXT_LINES };
-export default textLinesOf;

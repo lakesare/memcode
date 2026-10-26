@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import repetitions from '~/../services/repetitions';
+import folderTree from '~/components/FolderTabs/folderTree';
 
 const getLearnedProblems = (dto) =>
   dto.problems.filter((problem) => problem._learned && !problem.ifIgnored);
@@ -151,14 +152,11 @@ const dtoToCourseCardProps = (dto) => {
   };
 };
 
-// [claude comment] the courses in the focused folder and the folders nested in it; all courses when nothing is focused, or the folders aren't loaded, or the folder is gone
-const filterCoursesByFocus = (courses, focusedFolderId, My) => {
+// [claude comment] the courses in this folder (e.g. the focused one) and the folders nested in it; all courses when there's no folder, or the folders aren't loaded, or the folder is gone
+const coursesInFolderTree = (courses, folderId, My) => {
   const folders = My.courseFolders;
-  if (!focusedFolderId || !folders || !folders.some((f) => f.id === focusedFolderId)) return courses;
-  const folderIds = [focusedFolderId];
-  for (let i = 0; i < folderIds.length; i++) {
-    folders.forEach((f) => { if (f.parentId === folderIds[i] && !folderIds.includes(f.id)) folderIds.push(f.id); });
-  }
+  if (!folderId || !folders || !folders.some((f) => f.id === folderId)) return courses;
+  const folderIds = folderTree.treeOf(folders, folderId, () => false);
   return courses.filter((dto) => folderIds.includes(My.coursePlacements[dto.course.id]));
 };
 
@@ -174,5 +172,5 @@ export default {
   nextDueDateInToString,
   dateToDueIn,
   dtoToCourseCardProps,
-  filterCoursesByFocus,
+  coursesInFolderTree,
 };

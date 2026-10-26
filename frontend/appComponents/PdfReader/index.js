@@ -93,7 +93,6 @@ class PdfReader extends React.Component {
     ifFlashcardsOpen: false,
     selectedBookmark: null,
     toast: null,
-    draft: null,
     // [claude comment] per book, in this browser only: { mode: 'off' | 'auto' | 'manual', manual: [left, right] | null }
     trim: readSetting(`trim.${this.props.pdfId}`, { mode: 'off', manual: null }),
     ifMoreMenuOpen: false,
@@ -290,7 +289,7 @@ class PdfReader extends React.Component {
   pendingHighlightSaves = {}
 
   onCreateHighlight = (shape) => {
-    let highlight = { id: newId(), pdfId: this.state.pdf.id, ...shape, bookmarkId: this.state.draft ? null : shape.bookmarkId };
+    let highlight = { id: newId(), pdfId: this.state.pdf.id, ...shape, bookmarkId: shape.bookmarkId };
     let pieces = [highlight];
     if (this.state.epubIndex) {
       // [claude comment] a stroke over no text (e.g. an image) stays where it was drawn on the page
@@ -303,10 +302,7 @@ class PdfReader extends React.Component {
       this.removedReadAnchors = [];
       pieces = highlight.anchor.type === 'page' ? [highlight] : highlightPiecesOf(this.state.epubIndex, highlight);
     }
-    this.setState((state) => ({
-      highlights: [...state.highlights, ...pieces],
-      draft: state.draft && highlight.color !== READ_MARK_COLOR ? { ...state.draft, highlightIds: [...state.draft.highlightIds, highlight.id] } : state.draft
-    }));
+    this.setState((state) => ({ highlights: [...state.highlights, ...pieces] }));
     this.saveHighlight(highlight);
     this.record({ ifGrouped: true, undo: () => this.onDeleteHighlight(highlight.id), redo: () => this.restoreHighlight(highlight, pieces) });
   }
@@ -324,32 +320,16 @@ class PdfReader extends React.Component {
     this.record({ ifGrouped: true, undo: () => this.onDeleteHighlight(highlight.id), redo: () => this.restoreHighlight(highlight, pieces) });
   }
 
-  // [claude comment] tapping a stroke with the marker removes it right away while making a bookmark, otherwise asks what to do with it
+  // [claude comment] tapping a stroke asks what to do with it
   onHighlightTap = (highlightId, clientX, clientY) => {
     const highlight = this.state.highlights.find((h) => h.id === highlightId);
     if (!highlight) return;
-    if (this.state.draft) {
-      this.onDraftHighlightTap(highlight);
-    } else if (this.closedMenuOf && this.closedMenuOf.highlightId === highlightId && Date.now() - this.closedMenuOf.at < 1000) {
+    if (this.closedMenuOf && this.closedMenuOf.highlightId === highlightId && Date.now() - this.closedMenuOf.at < 1000) {
       // [claude comment] tapping the stroke whose menu is open closes the menu (the tap's pointerdown already did) rather than opening it again
       this.closedMenuOf = null;
     } else {
       const rootRect = this.rootEl.getBoundingClientRect();
       this.setState({ highlightMenu: { highlight, top: clientY - rootRect.top + 10, left: Math.min(clientX - rootRect.left - 20, rootRect.width - 200) } });
-    }
-  }
-
-  // [claude comment] while making a bookmark: tapping an earlier stroke adds it to the bookmark (tapping again takes it back out), tapping a stroke drawn for this bookmark erases it
-  onDraftHighlightTap = (highlight) => {
-    if (highlight.color === READ_MARK_COLOR) return;
-    const draft = this.state.draft;
-    const addedIds = draft.addedIds || [];
-    if (addedIds.includes(highlight.id)) {
-      this.setState({ draft: { ...draft, highlightIds: draft.highlightIds.filter((id) => id !== highlight.id), addedIds: addedIds.filter((id) => id !== highlight.id) } });
-    } else if (draft.highlightIds.includes(highlight.id)) {
-      this.onDeleteHighlight(highlight.id);
-    } else {
-      this.setState({ draft: { ...draft, highlightIds: [...draft.highlightIds, highlight.id], addedIds: [...addedIds, highlight.id] } });
     }
   }
 
@@ -422,34 +402,12 @@ class PdfReader extends React.Component {
     if (removed && removed.color === READ_MARK_COLOR && removed.anchor && removed.anchor.type === 'read') {
       this.removedReadAnchors = [...(this.removedReadAnchors || []), { anchor: removed.anchor, at: Date.now() }];
     }
-    this.setState((state) => ({
-      highlights: state.highlights.filter((h) => h.id !== highlightId),
-      draft: state.draft ? { ...state.draft, highlightIds: state.draft.highlightIds.filter((id) => id !== highlightId) } : null
-    }));
+    this.setState((state) => ({ highlights: state.highlights.filter((h) => h.id !== highlightId) }));
     // [claude comment] a highlight undone right after drawing may still be on its way to the server
     Promise.resolve(this.pendingHighlightSaves[highlightId]).then(() => this.save('deleteHighlight', { highlightId })).catch(this.saveFailed);
   }
 
   // ___bookmarks
-  // [claude comment] "Bookmark" starts a draft: whatever you mark until "Save" is what this bookmark is about
-  // [claude comment] the hint's left edge lines up with the Bookmark/Save button above it
-  hintLeft = () => {
-    if (!this.bookmarkButtonEl || !this.viewerAreaEl) return 12;
-    return Math.max(12, this.bookmarkButtonEl.getBoundingClientRect().left - this.viewerAreaEl.getBoundingClientRect().left);
-  }
-
-  startDraft = () => {
-    this.setState({ draft: { highlightIds: [] }, bookmarkPopover: null, ifPlacesOpen: false, savedPreview: null });
-  }
-
-  cancelDraft = () => {
-    this.setState({ draft: null });
-  }
-
-  ifCanSave = () => !!this.state.draft && this.state.draft.highlightIds.length > 0
-
-  saveDraft = () => this.createBookmarkFrom(this.state.draft.highlightIds)
-
   createBookmarkFrom = async (ownHighlightIds) => {
     const ownHighlights = this.state.highlights.filter((h) => ownHighlightIds.includes(h.id));
     if (ownHighlights.length === 0) return;
@@ -466,7 +424,6 @@ class PdfReader extends React.Component {
     }
 
     this.setState((state) => ({
-      draft: null,
       bookmarks: [...state.bookmarks, bookmark],
       highlights: state.highlights.map((h) => (highlightIds.includes(h.id) ? { ...h, bookmarkId: bookmark.id } : h))
     }), () => {
@@ -1136,8 +1093,6 @@ class PdfReader extends React.Component {
               onHighlightTap={this.onHighlightTap}
               ifFingerDrawing={this.state.ifFingerDrawing}
               onLongPressDrawing={(ifLongPressDrawing) => this.setState({ ifLongPressDrawing })}
-              draftHighlightIds={this.state.draft ? this.state.draft.highlightIds : null}
-              onDraftSave={this.saveDraft}
               ifReadBarsShown={this.state.ifReadBarsShown}
               onBookmarkClick={this.onBookmarkClick}
               selectedBookmark={this.state.selectedBookmark}
@@ -1154,13 +1109,6 @@ class PdfReader extends React.Component {
           this.state.relayout &&
           <div className="relayout-note" role="status">
             Laying the book out for this size{this.state.relayout.total ? ` · chapter ${this.state.relayout.loaded} / ${this.state.relayout.total}` : '…'}
-          </div>
-        }
-        {
-          this.state.draft &&
-          <div className="hint" style={{ left: this.hintLeft(), maxWidth: `calc(100% - ${this.hintLeft()}px - 12px)` }}>
-            {icons.bookmark}
-            <span className="text">Select some text</span>
           </div>
         }
         {

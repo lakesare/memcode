@@ -6,6 +6,7 @@ import bookCluesOf from '#~/services/bookClues.js';
 import nameBooks, { bookNameFormatOf } from '#~/services/nameBooks.js';
 import suggestFlashcards from '#~/services/suggestFlashcards.js';
 import { placeInBooksFolder } from '#~/api/CourseFolderApi/index.js';
+import folderApi from '#~/services/folderApi.js';
 import createPuil from '#~/api/ProblemUserIsLearningApi/services/createPuil.js';
 import { mustOwnPdf, mustOwnBookmark } from './mustOwnPdf.js';
 
@@ -19,7 +20,8 @@ const getMyPdfs = async (request, response) => {
     .select(knex.raw(`(SELECT count(*)::int FROM pdf_flashcard f WHERE f.pdf_id = pdf.id) AS n_of_flashcards`))
     .orderBy([{ column: 'position', order: 'desc' }, { column: 'id', order: 'desc' }]);
 
-  response.success(pdfs);
+  // [claude comment] clues (what a book says about itself, for naming it) stay on the server - they can be long, and the library doesn't show them
+  response.success(pdfs.map(({ clues, ...pdf }) => pdf));
 };
 
 const getPdf = async (request, response) => {
@@ -167,19 +169,15 @@ const setBookNameFormat = async (request, response) => {
   }
 };
 
-const BOOKS_PER_CLUES_REQUEST = 8;
-
-// [claude comment] body: { pdfIds }, reads what a few of those books (ones not read before) say about themselves, small pieces straight from S3, and saves it; answers { nOfLeft } so the client asks again until it's 0
+// [claude comment] body: { pdfIds } - reads what those books (ones not read before) say about themselves, small pieces straight from S3, and saves it; the client sends one book per request, so it can count them off
 const collectBookClues = async (request, response) => {
   await mustBeAuthenticated(request.currentUser);
-  const unread = () => knex('pdf').whereIn('id', request.body['pdfIds'] || []).where({ userId: request.currentUser.id }).whereNull('clues');
-  const pdfs = await unread().limit(BOOKS_PER_CLUES_REQUEST);
+  const pdfs = await knex('pdf').whereIn('id', request.body['pdfIds'] || []).where({ userId: request.currentUser.id }).whereNull('clues');
   await Promise.all(pdfs.map(async (pdf) => {
     const clues = await bookCluesOf(pdf).catch((error) => { console.error(`Clues of pdf ${pdf.id}:`, error.message); return ''; });
     await knex('pdf').where({ id: pdf.id }).update({ clues });
   }));
-  const [{ count }] = await unread().count();
-  response.success({ nOfLeft: Number(count) });
+  response.success({});
 };
 
 // [claude comment] body: { format, pdfIds, ifSearching }, every book is named from its title and saved clues; with ifSearching the model may also search the web; answers { books: [{ id, title, ifSure, ifComplete }] }
@@ -257,77 +255,16 @@ const addBookFlashcard = async (request, response) => {
 };
 
 // ___folders
-const mustOwnFolder = async (folderId, currentUser) => {
-  await mustBeAuthenticated(currentUser);
-  const folder = await knex('pdfFolder').where({ id: folderId }).first();
-  if (!folder || folder.userId !== currentUser.id) {
-    const error = new Error('Folder not found');
-    error.status = 404;
-    throw error;
-  }
-  return folder;
-};
+// [claude comment] "Articles" holds the web pages added by link (see PdfFileApi)
+const folders = folderApi({
+  table: 'pdfFolder',
+  pinnedName: 'Articles',
+  moveContentsUp: (trx, folder) => trx('pdf').where({ folderId: folder.id }).update({ folderId: folder.parentId })
+});
 
 const getMyFolders = async (request, response) => {
   await mustBeAuthenticated(request.currentUser);
-  const folders = await knex('pdfFolder').where({ userId: request.currentUser.id }).orderBy(['position', 'createdAt']);
-  response.success(folders);
-};
-
-// [claude comment] body: { name, parentId } - parentId nests the new folder in that one, it goes last among its siblings
-const createFolder = async (request, response) => {
-  await mustBeAuthenticated(request.currentUser);
-  const name = (request.body['name'] || '').trim();
-  if (!name) return response.validation(['Folder name is required']);
-  const parentId = request.body['parentId'] ? (await mustOwnFolder(request.body['parentId'], request.currentUser)).id : null;
-  const siblings = knex('pdfFolder').where({ userId: request.currentUser.id });
-  const last = await (parentId ? siblings.where({ parentId }) : siblings.whereNull('parentId')).max('position as maxPosition').first();
-  const position = last && last.maxPosition !== null ? last.maxPosition + 1 : 0;
-  const folder = (await knex('pdfFolder').insert({ userId: request.currentUser.id, name, parentId, position }).returning('*'))[0];
-  response.success(folder);
-};
-
-const renameFolder = async (request, response) => {
-  const folder = await mustOwnFolder(request.body['folderId'], request.currentUser);
-  const name = (request.body['name'] || '').trim();
-  if (!name) return response.validation(['Folder name is required']);
-  const updated = (await knex('pdfFolder').where({ id: folder.id }).update({ name }).returning('*'))[0];
-  response.success(updated);
-};
-
-// [claude comment] the books and folders inside move up into the folder it was in (or to "All" and the top level)
-const deleteFolder = async (request, response) => {
-  const folder = await mustOwnFolder(request.body['folderId'], request.currentUser);
-  await knex.transaction(async (trx) => {
-    await trx('pdf').where({ folderId: folder.id }).update({ folderId: folder.parentId });
-    await trx('pdfFolder').where({ parentId: folder.id }).update({ parentId: folder.parentId });
-    await trx('pdfFolder').where({ id: folder.id }).del();
-  });
-  response.success({});
-};
-
-
-// [claude comment] direction -1 swaps the folder with its left neighbour among the folders in the same row, 1 with its right one; positions are renumbered 0..n-1 on the way
-const moveFolder = async (request, response) => {
-  const folder = await mustOwnFolder(request.body['folderId'], request.currentUser);
-  const direction = request.body['direction'] === -1 ? -1 : 1;
-  const siblings = knex('pdfFolder').where({ userId: request.currentUser.id });
-  const folders = await (folder.parentId ? siblings.where({ parentId: folder.parentId }) : siblings.whereNull('parentId')).orderBy(['position', 'createdAt']);
-  const ids = folders.map((f) => f.id);
-  const index = ids.indexOf(folder.id);
-  // [claude comment] the "Articles" folder is shown on its own on the right, so moving skips over it
-  const ifArticles = (f) => !f.parentId && f.name.trim().toLowerCase() === 'articles';
-  let otherIndex = index + direction;
-  while (otherIndex >= 0 && otherIndex < ids.length && ifArticles(folders[otherIndex])) otherIndex += direction;
-  if (!ifArticles(folder) && otherIndex >= 0 && otherIndex < ids.length) {
-    [ids[index], ids[otherIndex]] = [ids[otherIndex], ids[index]];
-  }
-  await knex.transaction(async (trx) => {
-    for (const [position, id] of ids.entries()) {
-      await trx('pdfFolder').where({ id }).update({ position });
-    }
-  });
-  response.success({ folderIds: ids });
+  response.success(await folders.getMyFolders(request.currentUser.id));
 };
 
 // [claude comment] body: { pdfId, position } - the client picks a position between the two books it was dropped between
@@ -346,7 +283,7 @@ const setPdfPosition = async (request, response) => {
 const movePdf = async (request, response) => {
   const pdf = await mustOwnPdf(request.body['pdfId'], request.currentUser);
   const folderId = request.body['folderId'] || null;
-  if (folderId) await mustOwnFolder(folderId, request.currentUser);
+  if (folderId) await folders.mustOwnFolder(folderId, request.currentUser);
   const inFolder = knex('pdf').where({ userId: request.currentUser.id }).whereNot({ id: pdf.id });
   const top = await (folderId ? inFolder.where({ folderId }) : inFolder.whereNull('folderId')).max('position as maxPosition').first();
   const position = top && top.maxPosition !== null ? top.maxPosition + 1 : pdf.position;
@@ -354,8 +291,13 @@ const movePdf = async (request, response) => {
   response.success(updated);
 };
 
+// [claude comment] PdfFileApi puts web pages into "Articles"
+const articlesFolderIdOf = (userId) => folders.pinnedFolderIdOf(knex, userId);
+
+export { articlesFolderIdOf };
 export default {
-  getMyFolders, createFolder, renameFolder, deleteFolder, moveFolder, movePdf, setPdfPosition,
+  getMyFolders, movePdf, setPdfPosition,
+  createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder,
   getMyPdfs, getPdf, updatePdf, deletePdf,
   createHighlight, deleteHighlight,
   createBookmark, removeBookmark, restoreBookmark, deleteBookmark, setBookmarkRegion, setAnchors,

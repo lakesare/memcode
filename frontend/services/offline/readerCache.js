@@ -3,6 +3,7 @@ import jwtToUserObject from '~/services/jwtToUserObject';
 import storage from './storage';
 import withOfflineFallback from './withOfflineFallback';
 import tempIds from './tempIds';
+import folderTree from '~/components/FolderTabs/folderTree';
 
 // [claude comment] the reader's (/books) copy of what the server last sent - the book list, the folders, and each book opened on this device with its marks - kept in its own database, so it doesn't depend on the courses' offline download; keys are 'getMyPdfs', 'getMyFolders' and 'getPdf:<pdfId>', stored per user
 const dbName = 'memcode-reader';
@@ -134,9 +135,10 @@ const changeGetPdf = (payload, method, body, result) => {
   }
 };
 
-const topPositionIn = (pdfs, folderId, exceptPdfId) => {
-  const positions = pdfs.filter((p) => p.id !== exceptPdfId && (p.folderId ? p.folderId : null) === folderId).map((p) => p.position);
-  return positions.length ? Math.max(...positions) + 1 : 0;
+// [claude comment] as movePdf on the server: on top of the folder's books, or where it was when the folder has none
+const topPositionIn = (pdfs, folderId, pdf) => {
+  const positions = pdfs.filter((p) => p.id !== pdf.id && (p.folderId ? p.folderId : null) === folderId).map((p) => p.position);
+  return positions.length ? Math.max(...positions) + 1 : pdf.position;
 };
 
 // [claude comment] the book list (getMyPdfs) - result is the book made locally for 'upload' and 'fromLink'
@@ -149,7 +151,7 @@ const changeGetMyPdfs = (pdfs, method, body, result) => {
       ));
     case 'movePdf': {
       const folderId = body.folderId ? body.folderId : null;
-      return pdfs.map((pdf) => (pdf.id === body.pdfId ? { ...pdf, folderId, position: topPositionIn(pdfs, folderId, pdf.id) } : pdf));
+      return pdfs.map((pdf) => (pdf.id === body.pdfId ? { ...pdf, folderId, position: topPositionIn(pdfs, folderId, pdf) } : pdf));
     }
     case 'setPdfPosition':
       return pdfs.map((pdf) => (pdf.id === body.pdfId ? { ...pdf, position: body.position } : pdf));
@@ -163,14 +165,11 @@ const changeGetMyPdfs = (pdfs, method, body, result) => {
       return pdfs.map((pdf) => (pdf.id === body.pdfId ? { ...pdf, nOfFlashcards: (pdf.nOfFlashcards ? pdf.nOfFlashcards : 0) + 1, ...(result ? { courseId: result.course.id } : {}) } : pdf));
     case 'upload':
     case 'fromLink':
-      return result ? [...pdfs.filter((pdf) => pdf.id !== result.id), { ...result, position: topPositionIn(pdfs, result.folderId ? result.folderId : null, result.id) }] : pdfs;
+      return result ? [...pdfs.filter((pdf) => pdf.id !== result.id), { ...result, position: topPositionIn(pdfs, result.folderId ? result.folderId : null, result) }] : pdfs;
     default:
       return pdfs;
   }
 };
-
-const siblingsOf = (folders, folder) =>
-  folders.filter((f) => (f.parentId ? f.parentId : null) === (folder.parentId ? folder.parentId : null));
 
 // [claude comment] the folders (getMyFolders), in the order of their tabs - result is the folder made locally for 'createFolder'
 const changeGetMyFolders = (folders, method, body, result) => {
@@ -179,24 +178,10 @@ const changeGetMyFolders = (folders, method, body, result) => {
       return result ? [...folders.filter((f) => f.id !== result.id), result] : folders;
     case 'renameFolder':
       return folders.map((f) => (f.id === body.folderId ? { ...f, name: body.name } : f));
-    case 'moveFolder': {
-      const folder = folders.find((f) => f.id === body.folderId);
-      if (!folder) return folders;
-      const ifArticles = (f) => !f.parentId && f.name.trim().toLowerCase() === 'articles';
-      const siblings = siblingsOf(folders, folder).filter((f) => !ifArticles(f));
-      const other = siblings[siblings.indexOf(folder) + (body.direction === -1 ? -1 : 1)];
-      if (!other) return folders;
-      const moved = [...folders];
-      const index = moved.indexOf(folder);
-      const otherIndex = moved.indexOf(other);
-      [moved[index], moved[otherIndex]] = [moved[otherIndex], moved[index]];
-      return moved;
-    }
-    case 'deleteFolder': {
-      const folder = folders.find((f) => f.id === body.folderId);
-      const parentId = folder && folder.parentId ? folder.parentId : null;
-      return folders.filter((f) => f.id !== body.folderId).map((f) => (f.parentId === body.folderId ? { ...f, parentId } : f));
-    }
+    case 'moveFolder':
+      return folderTree.swapWithNeighbour(folders, body.folderId, body.direction === -1 ? -1 : 1, folderTree.ifTopLevelNamed('Articles'));
+    case 'deleteFolder':
+      return folderTree.withoutFolder(folders, body.folderId).folders;
     default:
       return folders;
   }

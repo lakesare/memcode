@@ -17,7 +17,6 @@ import css from './index.scss';
 class Page_users_id extends React.Component {
   static propTypes = {
     match: PropTypes.object.isRequired,
-    location: PropTypes.object.isRequired,
     currentUser: orFalse(PropTypes.object).isRequired,
   }
 

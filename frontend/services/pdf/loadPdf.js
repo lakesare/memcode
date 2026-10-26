@@ -164,4 +164,3 @@ const movePdfBytes = async (idMap) => {
 };
 
 export { loadPdf, uploadPdf, forgetPdfBytes, addLink, putPdfBytes, movePdfBytes };
-export default loadPdf;

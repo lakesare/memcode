@@ -14,11 +14,12 @@ import css from './index.scss';
 
 
 // [claude comment] the top-level folder the server puts saved web pages into (articlesFolderIdOf in PdfFileApi) - shown on the right, next to "All"
-const ifArticlesFolder = (folder) => !folder.parentId && folder.name.trim().toLowerCase() === 'articles';
+const ifArticlesFolder = folderTree.ifTopLevelNamed('Articles');
 
 class Page_pdfs extends React.Component {
   static propTypes = {
     history: PropTypes.object.isRequired,
+    location: PropTypes.object.isRequired,
     nOfQueuedChanges: PropTypes.number.isRequired
   }
 
@@ -44,7 +45,8 @@ class Page_pdfs extends React.Component {
     // [claude comment] { pdf, flashcards } - the words flashcards were made from in a book, opened from its "n flashcards"
     flashcardsOf: null,
     // [claude comment] the book whose "⋯" menu is open, and which part of the menu shows ('main' or 'move')
-    menu: null
+    menu: null,
+    ifRenamingBooks: false
   }
 
   componentDidMount = () => {
@@ -280,27 +282,16 @@ class Page_pdfs extends React.Component {
 
   // [claude comment] swaps the folder with its neighbour in its row of tabs
   moveFolder = (folderId, direction) => {
-    this.setState((state) => {
-      const folder = state.folders.find((f) => f.id === folderId);
-      const siblings = this.childrenOf(folder.parentId ? folder.parentId : null).filter((f) => !ifArticlesFolder(f));
-      const other = siblings[siblings.indexOf(folder) + direction];
-      if (!other) return {};
-      const folders = [...state.folders];
-      const index = folders.indexOf(folder);
-      const otherIndex = folders.indexOf(other);
-      [folders[index], folders[otherIndex]] = [folders[otherIndex], folders[index]];
-      return { folders };
-    });
+    this.setState((state) => ({ folders: folderTree.swapWithNeighbour(state.folders, folderId, direction, ifArticlesFolder) }));
     offlineApi.PdfApi.moveFolder(false, { folderId, direction }).catch(this.load);
   }
 
   // [claude comment] the books and folders inside move up into the folder it was in (as deleteFolder on the server does)
   deleteFolder = (folderId) => {
     this.setState((state) => {
-      const folder = state.folders.find((f) => f.id === folderId);
-      const parentId = folder && folder.parentId ? folder.parentId : null;
+      const { folders, parentId } = folderTree.withoutFolder(state.folders, folderId);
       return {
-        folders: state.folders.filter((f) => f.id !== folderId).map((f) => (f.parentId === folderId ? { ...f, parentId } : f)),
+        folders,
         pdfs: state.pdfs.map((p) => (p.folderId === folderId ? { ...p, folderId: parentId } : p)),
         selectedFolder: parentId ? parentId : 'unsorted'
       };
@@ -398,6 +389,7 @@ class Page_pdfs extends React.Component {
       draggedFromFolderId={dragged ? this.folderIdOf(dragged) : undefined}
       onDrop={(folderId) => { if (dragged) { this.setState({ draggedPdfId: null, dropRow: null }); this.movePdf(dragged.id, folderId); } }}
       itemName="book"
+      everythingCount={this.state.pdfs.length}
       onCreateFolder={this.createFolder}
       onRenameFolder={this.renameFolder}
       onMoveFolder={this.moveFolder}

@@ -8,6 +8,7 @@ import awsS3 from '#~/services/awsS3.js';
 import catchAsync from '#~/services/catchAsync.js';
 import authenticate from '#~/middlewares/authenticate.js';
 import mustOwnPdf from '#~/api/PdfApi/mustOwnPdf.js';
+import { articlesFolderIdOf } from '#~/api/PdfApi/index.js';
 import articleToEpub from '#~/services/articleToEpub.js';
 import { nameBook, bookNameFormatOf } from '#~/services/nameBooks.js';
 import bookCluesOf from '#~/services/bookClues.js';
@@ -48,21 +49,6 @@ router.post('/upload', authenticate, uploadPdfToAwsS3.single('file'), catchAsync
     response.status(200).json(pdf);
   }
 }));
-
-// [claude comment] body: { url }, the article on that page becomes an epub book in the library
-const ARTICLES_FOLDER_NAME = 'Articles';
-
-// [claude comment] web pages (added by link, from the browser extension or shared from another app) all go into the user's "Articles" folder, made the first time
-const articlesFolderIdOf = async (userId) => {
-  const existing = await knex('pdfFolder').where({ userId }).whereNull('parentId').whereRaw('lower(name) = ?', [ARTICLES_FOLDER_NAME.toLowerCase()]).orderBy('id').first();
-  if (existing) {
-    return existing.id;
-  } else {
-    const last = await knex('pdfFolder').where({ userId }).whereNull('parentId').max('position as maxPosition').first();
-    const position = last && last.maxPosition !== null ? last.maxPosition + 1 : 0;
-    return (await knex('pdfFolder').insert({ userId, name: ARTICLES_FOLDER_NAME, position }).returning('*'))[0].id;
-  }
-};
 
 // [claude comment] body: { url, html? } - html is the page as the browser extension (browser-extension/) saw it
 router.post('/from-link', authenticate, express.json(), catchAsync(async (request, response) => {

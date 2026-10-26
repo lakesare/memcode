@@ -71,7 +71,7 @@ class UserInfo extends React.Component {
       .map((folder) => ({
         folderId: folder.id,
         categoryName: folder.name,
-        nOfFlashcards: MyModel.filterCoursesByFocus(My.courses, folder.id, My).reduce((sum, dto) => sum + MyModel.getLearnedProblems(dto).length, 0)
+        nOfFlashcards: MyModel.coursesInFolderTree(My.courses, folder.id, My).reduce((sum, dto) => sum + MyModel.getLearnedProblems(dto).length, 0)
       }))
       .filter((skill) => skill.nOfFlashcards > 0)
       .sort((a, b) => b.nOfFlashcards - a.nOfFlashcards);
@@ -117,26 +117,9 @@ class UserInfo extends React.Component {
   }
 
   renderStats = (stats) => {
-    // const max = skills[0].nOfFlashcards;
     const greenLong = '#09cc54';
     const greenMiddle = '#6fca92';
     const greenShort = '#9cc4ab';
-
-    const data = {
-      labels: ['Long-term', 'Middle-term', 'Fresh'],
-      datasets: [{
-        data: stats.easiness.longTerm === 0 && stats.easiness.middleTerm === 0 && stats.easiness.shortTerm === 0 ?
-          [0, 0, 1] :
-          [stats.easiness.longTerm, stats.easiness.middleTerm, stats.easiness.shortTerm],
-        backgroundColor: [greenLong, greenMiddle, greenShort],
-        hoverOffset: 0,
-        borderColor: 'rgba(255, 255, 255, 1)',
-        borderWidth: 1,
-        hoverBackgroundColor: [greenLong, greenMiddle, greenShort]
-      }],
-      // responsive: true,
-      // maintainAspectRatio: false
-    };
 
     const toPercent = (easinessFor) =>
       stats.nOfProblemsLearned === 0 ?
@@ -148,7 +131,11 @@ class UserInfo extends React.Component {
       <div className="flashcards-learned"><span className="n">{stats.nOfProblemsLearned}</span> flashcards learned</div>
 
       <div className="pie_and_legend">
-        {this.renderPie(data.labels, data.datasets[0].data, data.datasets[0].backgroundColor)}
+        {this.renderPie(
+          ['Long-term', 'Middle-term', 'Fresh'],
+          [stats.easiness.longTerm, stats.easiness.middleTerm, stats.easiness.shortTerm],
+          [greenLong, greenMiddle, greenShort]
+        )}
 
         <ul className="memory-levels">
           <li>
@@ -199,7 +186,7 @@ class UserInfo extends React.Component {
     if (selected === 'unsorted') {
       return My.courses.filter((dto) => !(My.coursePlacements && My.coursePlacements[dto.course.id]));
     } else if (typeof selected === 'number') {
-      return MyModel.filterCoursesByFocus(My.courses, selected, My);
+      return MyModel.coursesInFolderTree(My.courses, selected, My);
     } else {
       return My.courses;
     }

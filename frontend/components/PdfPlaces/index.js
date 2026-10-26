@@ -311,5 +311,5 @@ class PdfPlaces extends React.Component {
   }
 }
 
-export { groupIntoPlaces, extentOf, PlaceSnippet, preloadSnapshots, forgetSnapshots };
+export { groupIntoPlaces, PlaceSnippet, preloadSnapshots, forgetSnapshots };
 export default PdfPlaces;

@@ -139,4 +139,3 @@ const highlightToPathD = (points, viewWidth, viewHeight) =>
   points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${(x * viewWidth).toFixed(1)} ${(y * viewHeight).toFixed(1)}`).join(' ');
 
 export { simplify, getTextLines, pointsToHighlight, highlightToPathD, toReadMark, wordAt, READ_MARK_COLOR, ERASER_COLOR };
-export default { simplify, getTextLines, pointsToHighlight, highlightToPathD, toReadMark, READ_MARK_COLOR, ERASER_COLOR };

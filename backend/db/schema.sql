@@ -318,6 +318,27 @@ CREATE TABLE pdf_flashcard (
 CREATE INDEX pdf_flashcard_pdf_id ON pdf_flashcard (pdf_id);
 -- [claude comment] the order of books in the library, set by dragging them - higher is nearer the top; a new book gets the current time, so it lands on top
 ALTER TABLE pdf ADD COLUMN position DOUBLE PRECISION NOT NULL DEFAULT extract(epoch from now());
+-- [claude comment] folders on /books can be nested, like the course folders - the folder this one is in (null for a top-level folder); nested folders show as a second row of tabs
+ALTER TABLE pdf_folder ADD COLUMN parent_id INTEGER REFERENCES pdf_folder (id) ON DELETE SET NULL;
+
+-- [claude comment] folders for the courses on a user's own page, and which folder each of the user's courses is in (no row, or a null folder, for "All")
+CREATE TABLE course_folder (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  -- [claude comment] the folder this one is nested in (null for a top-level folder); nested folders show as a second row of tabs
+  parent_id INTEGER REFERENCES course_folder (id) ON DELETE SET NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX course_folder_user_id ON course_folder (user_id);
+
+CREATE TABLE course_placement (
+  user_id INTEGER NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
+  course_id INTEGER NOT NULL REFERENCES course (id) ON DELETE CASCADE,
+  folder_id INTEGER REFERENCES course_folder (id) ON DELETE SET NULL,
+  PRIMARY KEY (user_id, course_id)
+);
 
 -- Default category values
 INSERT INTO "public"."course_category_group" ("id", "name") VALUES

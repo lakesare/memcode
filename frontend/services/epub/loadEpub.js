@@ -432,7 +432,7 @@ const forgetEpubLayouts = async (cacheKey) => {
 const openEpub = (bytes) => createEpubBook(bytes);
 
 // [claude comment] returns the same shape as loadPdf - an object that answers numPages/getPage like a pdf.js document, each page drawn from the laid-out epub - plus `epub`: the book, its page size and every page's words, for tying marks to the text
-const layOutEpub = async (book, dims = LEGACY_DIMS, onProgress, cacheKey) => {
+const layOutEpub = async (book, dims, onProgress, cacheKey) => {
   const geometry = geometryOf(dims);
   const cachedLayouts = cacheKey ? await readCachedLayouts(cacheKey, geometry) : null;
   const layouts = [];
@@ -523,9 +523,6 @@ const layOutEpub = async (book, dims = LEGACY_DIMS, onProgress, cacheKey) => {
   };
 };
 
-const loadEpub = async (bytes, onProgress, cacheKey, dims = LEGACY_DIMS) =>
-  layOutEpub(await openEpub(bytes), dims, onProgress, cacheKey);
-
 // [claude comment] the title the book gives itself, nicer than file names like "Author - Title (2019, Publisher) - libgen.li.epub"
 const epubTitleOf = async (file) => {
   const zip = await JSZip.loadAsync(await file.arrayBuffer());
@@ -537,5 +534,4 @@ const epubTitleOf = async (file) => {
   return title && title.textContent.trim() ? title.textContent.trim() : null;
 };
 
-export { loadEpub, openEpub, layOutEpub, forgetEpubLayouts, epubTitleOf, LEGACY_DIMS };
-export default loadEpub;
+export { openEpub, layOutEpub, forgetEpubLayouts, epubTitleOf, LEGACY_DIMS };

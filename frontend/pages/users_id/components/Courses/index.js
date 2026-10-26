@@ -18,7 +18,7 @@ import css from './index.scss';
 const welcomeCourseId = 6868;
 
 // [claude comment] the folder "Add as flashcard" in the reader puts book courses into (placeInBooksFolder in CourseFolderApi) - shown on the right, next to "All"
-const ifBooksFolder = (folder) => !folder.parentId && folder.name.trim().toLowerCase() === 'books';
+const ifBooksFolder = folderTree.ifTopLevelNamed('Books');
 
 // [claude comment] the folder open when the page was left, so coming back to the page shows the same folder
 let lastSelectedFolder = null;
@@ -172,7 +172,7 @@ class Courses extends React.Component {
 
   // [claude comment] the courses of a folder and then those of the folders nested in it, in the order of their tabs
   coursesInTree = (courseDtos, folderId) =>
-    this.coursesIn(courseDtos, folderId).concat(this.childrenOf(folderId).flatMap((f) => this.coursesInTree(courseDtos, f.id)))
+    folderTree.treeOf(this.state.folders, folderId, ifBooksFolder).flatMap((id) => this.coursesIn(courseDtos, id))
 
   // [claude comment] every course, folder by folder in the order of the tabs, "All" last
   everyCourse = (courseDtos) =>
@@ -197,27 +197,16 @@ class Courses extends React.Component {
 
   // [claude comment] swaps the folder with its neighbour in its row of tabs
   moveFolder = (folderId, direction) => {
-    this.setState((state) => {
-      const folder = state.folders.find((f) => f.id === folderId);
-      const siblings = this.childrenOf(folder.parentId ? folder.parentId : null).filter((f) => !ifBooksFolder(f));
-      const other = siblings[siblings.indexOf(folder) + direction];
-      if (!other) return {};
-      const folders = [...state.folders];
-      const index = folders.indexOf(folder);
-      const otherIndex = folders.indexOf(other);
-      [folders[index], folders[otherIndex]] = [folders[otherIndex], folders[index]];
-      return { folders };
-    });
+    this.setState((state) => ({ folders: folderTree.swapWithNeighbour(state.folders, folderId, direction, ifBooksFolder) }));
     api.post.CourseFolderApi.moveFolder(false, { folderId, direction }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
   // [claude comment] the courses and folders inside move up into the folder it was in (as deleteFolder on the server does)
   deleteFolder = (folderId) => {
     this.setState((state) => {
-      const folder = state.folders.find((f) => f.id === folderId);
-      const parentId = folder && folder.parentId ? folder.parentId : null;
+      const { folders, parentId } = folderTree.withoutFolder(state.folders, folderId);
       return {
-        folders: state.folders.filter((f) => f.id !== folderId).map((f) => (f.parentId === folderId ? { ...f, parentId } : f)),
+        folders,
         placements: Object.fromEntries(Object.entries(state.placements).map(([courseId, placedIn]) => [courseId, placedIn === folderId ? parentId : placedIn])),
         selectedFolder: parentId ? parentId : 'unsorted'
       };

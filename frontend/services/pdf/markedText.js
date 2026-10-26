@@ -69,4 +69,3 @@ const markedTextOf = (lines, highlight) => {
 };
 
 export { markedTextOf };
-export default markedTextOf;

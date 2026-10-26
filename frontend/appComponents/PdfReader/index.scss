@@ -328,22 +328,6 @@
         }
       }
 
-      // [claude comment] both labels sit in one grid cell, so the button keeps the "Bookmark" width when it says "Save"
-      .bookmark-button{
-        .labels{
-          display: grid;
-          > span{
-            grid-area: 1 / 1;
-            text-align: center;
-            &.-hidden{ visibility: hidden; }
-          }
-        }
-        &.-drafting{
-          background: rgba(255, 255, 255, 0.16);
-          color: #fff;
-          &:disabled{ cursor: default; opacity: 0.7; }
-                  }
-      }
 
     }
 
@@ -595,25 +579,6 @@
       white-space: nowrap;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
       font-variant-numeric: tabular-nums;
-    }
-    .hint{
-      position: absolute;
-      z-index: 4;
-      top: 10px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px 10px 12px;
-      border-radius: 10px;
-      background: #1f2340;
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      white-space: nowrap;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-      pointer-events: none;
-      svg{ flex-shrink: 0; width: 18px; height: 18px; opacity: 0.7; }
-      .text{ overflow: hidden; text-overflow: ellipsis; }
     }
     .saved-preview{
       position: absolute;

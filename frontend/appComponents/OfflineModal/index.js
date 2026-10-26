@@ -9,6 +9,8 @@ import css from './index.scss';
 
 const flashcardsIgnored = ['flashcard ignored', 'flashcards ignored'];
 const flashcardsUnlearned = ['flashcard unlearned', 'flashcards unlearned'];
+const marksInBooks = ['change in a book', 'changes in books'];
+const libraryChanges = ['change to the library', 'changes to the library'];
 // [claude comment] by the kinds in Offline.queuedChangeCounts - kinds with the same name add up
 const queuedChangeNames = {
   'CourseApi.createCourse':                               ['course created', 'courses created'],
@@ -23,7 +25,26 @@ const queuedChangeNames = {
   'ProblemUserIsLearningApi.ignoreProblem':               flashcardsIgnored,
   'ProblemUserIsLearningApi.ignoreAlreadyLearnedProblem': flashcardsIgnored,
   'ProblemUserIsLearningApi.unlearnAlreadyLearnedProblem': flashcardsUnlearned,
-  'ProblemUserIsLearningApi.unlearnUnignoreProblem':      flashcardsUnlearned
+  'ProblemUserIsLearningApi.unlearnUnignoreProblem':      flashcardsUnlearned,
+  'PdfApi.createHighlight':                               marksInBooks,
+  'PdfApi.deleteHighlight':                               marksInBooks,
+  'PdfApi.createBookmark':                                marksInBooks,
+  'PdfApi.removeBookmark':                                marksInBooks,
+  'PdfApi.restoreBookmark':                               marksInBooks,
+  'PdfApi.deleteBookmark':                                marksInBooks,
+  'PdfApi.setBookmarkRegion':                             marksInBooks,
+  'PdfApi.updatePdf':                                     marksInBooks,
+  'PdfApi.setAnchors':                                    marksInBooks,
+  'PdfApi.addBookFlashcard':                              ['flashcard from a book', 'flashcards from books'],
+  'PdfFileApi.upload':                                    ['book added', 'books added'],
+  'PdfFileApi.fromLink':                                  ['link added', 'links added'],
+  'PdfApi.movePdf':                                       libraryChanges,
+  'PdfApi.setPdfPosition':                                libraryChanges,
+  'PdfApi.deletePdf':                                     libraryChanges,
+  'PdfApi.createFolder':                                  libraryChanges,
+  'PdfApi.renameFolder':                                  libraryChanges,
+  'PdfApi.moveFolder':                                    libraryChanges,
+  'PdfApi.deleteFolder':                                  libraryChanges
 };
 const otherChanges = ['other change', 'other changes'];
 

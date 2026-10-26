@@ -1,8 +1,8 @@
 import knex from '#~/db/knex.js';
 import { mustBeAdmin } from '#~/services/auth.js';
 
-// [claude comment] an article is a page imported from a url (PdfFileApi) - it has a sourceUrl but, unlike a book fetched by url, no namedFormat
-const ifArticleSql = (p) => `(${p}.source_url IS NOT NULL AND ${p}.named_format IS NULL)`;
+// [claude comment] an article is a web page added by link (PdfFileApi's /from-link), which the server turns into an epub - a link straight to a pdf or epub file is a book; there's no column saying which, so: added by link, an epub, from a url that isn't an .epub file
+const ifArticleSql = (p) => `(${p}.source_url IS NOT NULL AND ${p}.s3_key ILIKE '%.epub' AND ${p}.source_url !~* '\\.epub([?#]|$)')`;
 
 // [claude comment] the books, articles, bookmarks, highlights and flashcards-from-books of every user but user 1 - per user, and the latest of them one by one
 const getReaderActivity = async (request, response) => {

@@ -130,8 +130,8 @@ class SectionImportFlashcardsFromText extends React.Component {
     this.setState({ flashcardsToBeImported, parsingErrors });
   }
 
-  renderUploadExcelFileInput = () =>
-    <div className="upload-excel-file-input-and-label">
+  renderPasteFlashcards = () =>
+    <div className="paste-flashcards">
       <textarea
         placeholder="Paste your flashcards here"
         onChange={this.uiSetAndValidateNewFlashcards}
@@ -229,7 +229,7 @@ readOnly
 
       {this.renderInstructions()}
 
-      {this.renderUploadExcelFileInput()}
+      {this.renderPasteFlashcards()}
       {this.renderParsingErrors()}
       {this.renderCreateFlashcardsButton()}
 

@@ -6,8 +6,9 @@ const getUserPage = async (request, response) => {
   const user = (await knex('user').where({ id: userId }))[0];
   // Only authenticated user should see the emails of other users
   const currentUser = request.currentUser || null;
+  const ifOwnPage = !!currentUser && currentUser.id === userId;
 
-  const createdCourses = currentUser && currentUser.id === userId ?
+  const createdCourses = ifOwnPage ?
     await CourseModel.allCreated(userId) :
     await CourseModel.allPublic({ userId });
 
@@ -53,40 +54,35 @@ const getUserPage = async (request, response) => {
     ORDER BY n DESC
   `, { userId })).rows.map((row) => ({ nOfFlashcards: row.n, categoryName: row.name, folderId: row.id }));
 
-  // Probably better to use raw sql here (https://stackoverflow.com/a/32544088/3192470)
-  const getProgress = (betweenRange) =>
-    knex('problemUserIsLearning')
-      .count('problemUserIsLearning.id')
-      .join('courseUserIsLearning', { 'problemUserIsLearning.courseUserIsLearningId': 'courseUserIsLearning.id' })
-      .where({
-        'courseUserIsLearning.active': true,
-        'courseUserIsLearning.userId': userId,
-        'problemUserIsLearning.ifIgnored': false
-      })
-      .whereBetween('problemUserIsLearning.easiness', betweenRange);
+  // [claude comment] for other people's pages - the user's own page counts its progress from the courses in the app's state (UserInfo's renderOwnProgress)
+  const statsOf = async () => {
+    // Probably better to use raw sql here (https://stackoverflow.com/a/32544088/3192470)
+    const getProgress = (betweenRange) =>
+      knex('problemUserIsLearning')
+        .count('problemUserIsLearning.id')
+        .join('courseUserIsLearning', { 'problemUserIsLearning.courseUserIsLearningId': 'courseUserIsLearning.id' })
+        .where({
+          'courseUserIsLearning.active': true,
+          'courseUserIsLearning.userId': userId,
+          'problemUserIsLearning.ifIgnored': false
+        })
+        .whereBetween('problemUserIsLearning.easiness', betweenRange);
 
-  // [0,    2.80] - short-term (will ask us to review in 0 - 9 days)
-  // [2.81, 3.00] - middle-term (will ask us to review in 9 - 77 days)
-  // [3.01,  inf] - long-term memory (will ask us to review 124 - inf days)
-  const easiness = {
-    shortTerm:  parseInt((await getProgress([0, 2.80]))[0].count),
-    middleTerm: parseInt((await getProgress([2.81, 3.00]))[0].count),
-    longTerm:   parseInt((await getProgress([3.01, 100]))[0].count)
+    // [0,    2.80] - short-term (will ask us to review in 0 - 9 days)
+    // [2.81, 3.00] - middle-term (will ask us to review in 9 - 77 days)
+    // [3.01,  inf] - long-term memory (will ask us to review 124 - inf days)
+    const easiness = {
+      shortTerm:  parseInt((await getProgress([0, 2.80]))[0].count),
+      middleTerm: parseInt((await getProgress([2.81, 3.00]))[0].count),
+      longTerm:   parseInt((await getProgress([3.01, 100]))[0].count)
+    };
+
+    return { easiness, nOfProblemsLearned: easiness.shortTerm + easiness.middleTerm + easiness.longTerm };
   };
-
-  const nOfProblemsLearned = easiness.shortTerm + easiness.middleTerm + easiness.longTerm;
-
-  const nOfCoursesCreated = parseInt(
-    (await knex('course').count().where({ userId }).whereNull('duplicatedFromCourseId'))[0].count);
-
-  const stats = {
-    easiness,
-    nOfProblemsLearned,
-    nOfCoursesCreated
-  };
+  const stats = ifOwnPage ? null : await statsOf();
 
   // [claude comment] only for the user's own page - while it's 0, the page offers to add a first book on /books
-  const nOfBooks = currentUser && currentUser.id === userId ?
+  const nOfBooks = ifOwnPage ?
     parseInt((await knex('pdf').count().where({ userId }))[0].count) :
     null;
 

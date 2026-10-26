@@ -333,25 +333,6 @@
       }
     }
 
-    .draft-save{
-      position: absolute;
-      z-index: 3;
-      height: 36px;
-      padding: 0 16px;
-      border: none;
-      border-radius: 8px;
-      // [claude comment] the same colour as a bookmark's ribbon made from these strokes
-      background: color-mix(in srgb, var(--stroke-color, #262b4a) 88%, #0f1122);
-      color: #fff;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-      touch-action: manipulation;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-      &:hover{ background: color-mix(in srgb, var(--stroke-color, #262b4a) 78%, #0f1122); }
-    }
 
     .ribbon-more{
       position: absolute;

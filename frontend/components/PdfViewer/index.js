@@ -40,8 +40,6 @@ class PdfPage extends React.PureComponent {
     onTrimHandleDown: PropTypes.func.isRequired,
     searchRects: PropTypes.array,
     textRight: PropTypes.number.isRequired,
-    draftHighlightIds: PropTypes.array,
-    onDraftSave: PropTypes.func,
     ifReadBarsShown: PropTypes.bool.isRequired,
     visibleRight: PropTypes.number.isRequired,
     textLeft: PropTypes.number.isRequired,
@@ -54,24 +52,6 @@ class PdfPage extends React.PureComponent {
     onRegionHandleDown: PropTypes.func.isRequired,
     registerPage: PropTypes.func.isRequired,
     onBookmarkClick: PropTypes.func.isRequired
-  }
-
-  // [claude comment] a Save button right above the strokes picked for the bookmark being made
-  renderDraftSave = () => {
-    const strokes = this.props.draftHighlightIds ? this.props.highlights.filter((h) => this.props.draftHighlightIds.includes(h.id)) : [];
-    if (strokes.length === 0) return null;
-    const top = Math.min(...strokes.map((h) => Math.min(...h.points.map((p) => p[1])) - h.width / 2));
-    const bottom = Math.max(...strokes.map((h) => Math.max(...h.points.map((p) => p[1])) + h.width / 2));
-    // [claude comment] in pixels from the sheet's left edge, counting the stroke's rounded end
-    const right = Math.max(...strokes.map((h) => Math.max(...h.points.map((p) => p[0])) * this.props.sheetWidth + h.width * this.props.height / 2));
-    const ifRoomAbove = top * this.props.height > 48;
-    return <button
-      type="button"
-      className="draft-save"
-      style={{ '--stroke-color': strokes[strokes.length - 1].color, right: `${this.props.sheetWidth - right}px`, top: ifRoomAbove ? `calc(${top * 100}% - 42px)` : `calc(${bottom * 100}% + 6px)` }}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={this.props.onDraftSave}
-    >Save</button>;
   }
 
   render = () => {
@@ -174,7 +154,6 @@ class PdfPage extends React.PureComponent {
           }
         </React.Fragment>;
       })}
-      {this.renderDraftSave()}
       {(this.props.searchRects || []).map((rect, index) =>
         <div
           key={`${this.props.searchKey}-${index}`}
@@ -220,8 +199,6 @@ class PdfViewer extends React.Component {
     ifFingerDrawing: PropTypes.bool.isRequired,
     // [claude comment] (true) when a mark started by holding a finger still begins, (false) the moment that finger lifts - the toolbar's marker button is lit meanwhile
     onLongPressDrawing: PropTypes.func,
-    draftHighlightIds: PropTypes.array,
-    onDraftSave: PropTypes.func,
     ifReadBarsShown: PropTypes.bool.isRequired,
     onBookmarkClick: PropTypes.func.isRequired,
     selectedBookmark: PropTypes.object,
@@ -1042,8 +1019,6 @@ class PdfViewer extends React.Component {
               textRight={this.pageMetricsOf(page) ? this.pageMetricsOf(page).right : 0.9}
               visibleRight={layout.right}
               ifReadBarsShown={this.props.ifReadBarsShown}
-              draftHighlightIds={this.props.draftHighlightIds}
-              onDraftSave={this.props.onDraftSave}
               textLeft={this.pageMetricsOf(page) ? this.pageMetricsOf(page).left : 0.1}
               searchRects={this.props.searchMark && this.props.searchMark.page === page ? this.props.searchMark.rects : null}
               searchKey={this.props.searchMark ? this.props.searchMark.key : null}
