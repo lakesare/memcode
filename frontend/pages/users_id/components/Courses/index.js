@@ -26,6 +26,7 @@ class Courses extends React.Component {
     Settings: PropTypes.object.isRequired,
     SettingsActions: PropTypes.object.isRequired,
     isCurrentUser: PropTypes.bool.isRequired,
+    folderToOpen: PropTypes.object,
     createdCourses: PropTypes.array.isRequired
   }
 
@@ -58,6 +59,10 @@ class Courses extends React.Component {
 
   componentDidUpdate = (prevProps, prevState) => {
     if (this.props.isCurrentUser && !prevProps.isCurrentUser) this.load();
+    const folderToOpen = this.props.folderToOpen;
+    if (folderToOpen && folderToOpen !== prevProps.folderToOpen && this.state.folders && this.state.folders.some((f) => f.id === folderToOpen.folderId)) {
+      this.setState({ selectedFolder: folderToOpen.folderId, folderMenu: null });
+    }
     // [claude comment] the header's course list and the reviews narrow to the focused folder with this copy
     if (this.state.folders && (this.state.folders !== prevState.folders || this.state.placements !== prevState.placements)) {
       this.props.MyActions.setCourseFolders(this.state.folders, this.state.placements);

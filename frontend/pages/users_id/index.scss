@@ -52,8 +52,8 @@
 
       .skill{
         margin-bottom: 17px;
-        cursor: pointer;
-        &:hover{
+        &.-folder{ cursor: pointer; }
+        &.-folder:hover{
           div.inner{
             background-color: #70eca0;
             background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05));

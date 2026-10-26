@@ -9,7 +9,9 @@ Chart.register(ArcElement, Tooltip);
 
 class UserInfo extends React.Component {
   static propTypes = {
-    speGetPage: PropTypes.object.isRequired
+    speGetPage: PropTypes.object.isRequired,
+    // [claude comment] (folderId) => opens that folder in the courses - given on the user's own page, where the folders are
+    onSelectFolder: PropTypes.func
   }
 
   getDate = (date) => {
@@ -51,7 +53,11 @@ class UserInfo extends React.Component {
     return <div className="skills">
       <h1>Skills</h1>
       {skills.map((skill) =>
-        <div className="skill" key={skill.categoryName}>
+        <div
+          className={`skill ${skill.folderId && this.props.onSelectFolder ? '-folder' : ''}`}
+          key={skill.folderId ? skill.folderId : skill.categoryName}
+          onClick={skill.folderId && this.props.onSelectFolder ? () => this.props.onSelectFolder(skill.folderId) : undefined}
+        >
           <h2>{skill.categoryName}</h2>
 
           <section className="progress-bar">

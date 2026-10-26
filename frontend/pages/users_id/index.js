@@ -22,7 +22,9 @@ class Page_users_id extends React.Component {
   }
 
   state = {
-    speGetPage: {}
+    speGetPage: {},
+    // [claude comment] { folderId, key } - the folder a Skills bar asked the courses to open
+    folderToOpen: null
   }
 
   componentDidMount = () => {
@@ -44,17 +46,24 @@ class Page_users_id extends React.Component {
     );
   }
 
+  ifCurrentUser = () =>
+    !!(this.props.currentUser && this.props.currentUser.id.toString() === this.props.match.params.id)
+
   render = () =>
     <Main className={css.main}>
       <div className="space"/>
 
       <Loading spe={this.state.speGetPage}>{({ user, createdCourses }) =>
         <div className="container">
-          <UserInfo speGetPage={this.state.speGetPage}/>
+          <UserInfo
+            speGetPage={this.state.speGetPage}
+            onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
+          />
 
           <section className="created-courses">
             <Courses
-              isCurrentUser={this.props.currentUser && this.props.currentUser.id.toString() === this.props.match.params.id}
+              folderToOpen={this.state.folderToOpen}
+              isCurrentUser={this.ifCurrentUser()}
               createdCourses={createdCourses}
             />
           </section>
