@@ -29,6 +29,7 @@ import Page_home from './pages/home';
 import Page_admin_notifications from './pages/admin_notifications';
 import Page_admin_users from './pages/admin_users';
 import Page_admin_stats from './pages/admin_stats';
+import Page_admin_reader from './pages/admin_reader';
 
 const router =
   <BrowserRouter>
@@ -68,6 +69,7 @@ const router =
       <Route path="/admin" element={<RequireAdmin><Page_admin_stats/></RequireAdmin>}/>
       <Route path="/admin/notifications" element={<RequireAdmin><Page_admin_notifications/></RequireAdmin>}/>
       <Route path="/admin/users" element={<RequireAdmin><Page_admin_users/></RequireAdmin>}/>
+      <Route path="/admin/reader" element={<RequireAdmin><Page_admin_reader/></RequireAdmin>}/>
 
       {/* Catch-all route - redirect any unmatched routes to /courses */}
       <Route path="*" element={<Navigate to="/courses" replace/>}/>

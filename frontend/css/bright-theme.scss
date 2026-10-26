@@ -689,14 +689,14 @@ body.-bright-theme{
       .count{ color: rgb(118, 100, 86); }
       .menu-arrow{ color: rgb(65, 52, 44); }
     }
-    // [claude comment] the folder picker on a phone
-    .folder-picker-button{
+    // [claude comment] the folder picker on a phone - through its holders, to outweigh the component's own selectors
+    &.-picker .picker-holder .folder-picker-button{
       color: rgb(26, 18, 13);
       .chevron{ color: rgb(65, 52, 44); }
     }
-    .folder-tab-holder .picker-list .picker-item{
+    &.-picker .folder-tab-holder.picker-holder .picker-list .picker-item{
       &.-nested{ color: rgb(65, 52, 44); }
-      &.-active{ background: rgba(214, 186, 175, 0.55); }
+      &.-active{ background: rgb(65, 52, 44); color: rgb(250, 246, 243); .count{ color: rgba(250, 246, 243, 0.6); } }
       .count{ color: rgb(118, 100, 86); }
     }
     .folder-menu-holder .folder-menu .menu-heading{ color: rgb(118, 100, 86); }

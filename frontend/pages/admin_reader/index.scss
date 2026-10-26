@@ -1,0 +1,56 @@
+:local(.adminReaderPage){
+  .empty{ opacity: 0.6; }
+
+  table{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    th, td{
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      &:first-child{ text-align: left; }
+    }
+    &.events{
+      th, td{ text-align: left; }
+      .date{ width: 190px; opacity: 0.6; }
+      .kind.-book{ color: #8fd3a5; }
+      .kind.-bookmark{ color: #f0b45a; }
+      .kind.-flashcard{ color: #9aa3ff; }
+      .kind.-article{ color: #6fd0e0; }
+      .title{
+        opacity: 0.85;
+        .article-mark{ color: #6fd0e0; }
+      }
+      .source{
+        max-width: 260px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        a{ opacity: 0.7; &:hover{ opacity: 1; } }
+      }
+    }
+    th{
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.6;
+    }
+    a.user{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      img{
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+    }
+  }
+
+  h2{
+    margin: 36px 0 12px;
+    font-size: 18px;
+  }
+}

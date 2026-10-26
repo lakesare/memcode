@@ -6,6 +6,7 @@ class NavigationAdmin extends React.Component {
       <NavLink end to="/admin">Stats</NavLink>
       <NavLink to="/admin/notifications">Notifications</NavLink>
       <NavLink to="/admin/users">Users</NavLink>
+      <NavLink to="/admin/reader">Reader</NavLink>
     </nav>
 }
 
