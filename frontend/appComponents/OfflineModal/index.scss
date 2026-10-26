@@ -1,69 +1,96 @@
 :local(.local) {
-  .offline-switch {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 15px;
-    font-size: 15px;
-    cursor: pointer;
+  .settings {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 
-    input {
-      appearance: none;
-      flex-shrink: 0;
-      position: relative;
-      width: 36px;
-      height: 20px;
-      margin: 0;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.2);
+    .setting {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 15px;
       cursor: pointer;
 
-      &::before {
-        content: '';
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: white;
+      .setting-name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        i {
+          font-size: 18px;
+          color: rgb(175, 180, 242);
+        }
       }
 
-      &:checked {
-        background: rgb(148, 156, 248);
+      input[role=switch] {
+        appearance: none;
+        flex-shrink: 0;
+        position: relative;
+        width: 36px;
+        height: 20px;
+        margin: 0;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        cursor: pointer;
 
         &::before {
-          transform: translateX(16px);
+          content: '';
+          position: absolute;
+          top: 2px;
+          left: 2px;
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          background: white;
+        }
+
+        &:checked {
+          background: rgb(148, 156, 248);
+
+          &::before {
+            transform: translateX(16px);
+          }
+        }
+
+        &:disabled {
+          opacity: 0.5;
+          cursor: default;
         }
       }
     }
   }
 
-  .what-is-offline {
-    font-size: 14px;
+  .status {
+    margin-top: 18px;
+
+    .ready {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgb(140, 215, 170);
+      }
+    }
+
+    // [claude comment] lined up with "Ready offline", after the dot
+    .counts {
+      margin-top: 4px;
+      padding-left: 16px;
+      font-size: 13px;
+      color: rgb(175, 180, 242);
+    }
   }
 
   .background-hint {
     margin-top: 10px;
     font-size: 13px;
     color: rgba(175, 180, 242, 0.75);
-  }
-
-  .include-images {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    margin-bottom: 20px;
-    margin-left: 46px;
-    cursor: pointer;
-
-    input {
-      width: 16px;
-      height: 16px;
-      accent-color: rgb(148, 156, 248);
-      cursor: pointer;
-    }
   }
 
   .progress {

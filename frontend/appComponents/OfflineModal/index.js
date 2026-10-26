@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import TogglerAndModal from '~/components/TogglerAndModal';
 import ProgressBar from '~/components/ProgressBar';
+import Icon from '~/components/Icon';
 import OfflineDuck from '~/ducks/OfflineDuck';
 import pluralize from '~/services/pluralize';
 
@@ -35,7 +36,7 @@ class OfflineModal extends React.Component {
   }
 
   state = {
-    ifWithImages: true
+    ifWithImages: false
   }
 
   onOpen = () => {
@@ -74,16 +75,17 @@ class OfflineModal extends React.Component {
   }
 
   // [claude comment] only the images saved so far - the progress bar shows how many are still coming
-  renderWhatIsOffline = () => {
+  renderStatus = () => {
     const { meta, nOfImagesDownloaded } = this.props.Offline;
-    const courses = `${meta.courseIds.length} ${pluralize(meta.courseIds.length, 'course', 'courses')}`;
-    const flashcards = `${meta.nOfFlashcards} ${pluralize(meta.nOfFlashcards, 'flashcard', 'flashcards')}`;
-    return <div className="what-is-offline">
-      {
-        meta.ifWithImages && nOfImagesDownloaded > 0 ?
-          `${courses}, ${flashcards} and ${nOfImagesDownloaded} ${pluralize(nOfImagesDownloaded, 'image', 'images')} are available offline.` :
-          `${courses} and ${flashcards} are available offline.`
-      }
+    const countOf = (n, one, many) => `${n.toLocaleString('en-US')} ${pluralize(n, one, many)}`;
+    const counts = [
+      countOf(meta.courseIds.length, 'course', 'courses'),
+      countOf(meta.nOfFlashcards, 'flashcard', 'flashcards'),
+      ...(meta.ifWithImages && nOfImagesDownloaded > 0 ? [countOf(nOfImagesDownloaded, 'image', 'images')] : [])
+    ];
+    return <div className="status">
+      <div className="ready"><span className="dot"/>Ready offline</div>
+      <div className="counts">{counts.join(' · ')}</div>
     </div>;
   }
 
@@ -166,27 +168,29 @@ class OfflineModal extends React.Component {
         <div className="standard-modal__header">
           <h2 className="standard-modal__title">Offline</h2>
           <div className="standard-modal__description">
-            Keeps the courses you are learning on this device, so that you can review and edit them without internet.
+            Review and edit the courses you're learning without internet.
           </div>
         </div>
 
         <div className="standard-modal__main">
-          <label className="offline-switch">
-            <input type="checkbox" role="switch" checked={this.ifOn()} onChange={this.toggleOn}/>
-            Keep my courses available offline
-          </label>
+          <div className="settings">
+            <label className="setting">
+              <span className="setting-name"><Icon name="download"/>Keep my courses offline</span>
+              <input type="checkbox" role="switch" checked={this.ifOn()} onChange={this.toggleOn}/>
+            </label>
+            <label className="setting">
+              <span className="setting-name"><Icon name="image"/>Include images</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={this.ifWithImages()}
+                disabled={this.props.Offline.status === 'downloadingCourses'}
+                onChange={this.toggleImages}
+              />
+            </label>
+          </div>
 
-          <label className="include-images">
-            <input
-              type="checkbox"
-              checked={this.ifWithImages()}
-              disabled={this.props.Offline.status === 'downloadingCourses'}
-              onChange={this.toggleImages}
-            />
-            Include images
-          </label>
-
-          {this.props.Offline.meta && this.renderWhatIsOffline()}
+          {this.props.Offline.meta && this.props.Offline.status !== 'downloadingCourses' && this.renderStatus()}
 
           {this.props.Offline.status === 'downloadingCourses' && this.renderCoursesProgress()}
           {this.ifShowImagesProgress() && this.renderImagesProgress()}
