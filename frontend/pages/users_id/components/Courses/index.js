@@ -46,22 +46,31 @@ class Courses extends React.Component {
     // [claude comment] the folder being made: { parentId, name } - parentId null for a top-level one
     newFolder: null,
     folderRename: null,
-    // [claude comment] the folders "⋯" menu, acting on the selected folder: null | 'main' | 'confirmDelete'
+    // [claude comment] which menu is open: null | 'main' (the "⋯" on the right) | 'folder' or 'confirmDelete' (the menu of the folder menuFolderId, under its tab)
     folderMenu: null,
+    menuFolderId: null,
     // [claude comment] whether the courses the user made but isn't learning are shown - switched in the folders "⋯" menu
     ifShowingNotLearned: readIfShowingNotLearned()
   }
 
   componentDidMount = () => {
     document.addEventListener('pointerdown', this.onDocumentPointerDown);
-    if (this.props.isCurrentUser) this.load();
+    if (this.props.isCurrentUser) {
+      // [claude comment] the folders loaded with the courses (MyDuck) show at once; load() brings a fresh copy
+      if (this.props.My.courseFolders) this.showFolders(this.props.My.courseFolders, this.props.My.coursePlacements);
+      this.load();
+    }
   }
 
   componentDidUpdate = (prevProps, prevState) => {
     if (this.props.isCurrentUser && !prevProps.isCurrentUser) this.load();
     const folderToOpen = this.props.folderToOpen;
     if (folderToOpen && folderToOpen !== prevProps.folderToOpen && this.state.folders && this.state.folders.some((f) => f.id === folderToOpen.folderId)) {
-      this.setState({ selectedFolder: folderToOpen.folderId, folderMenu: null });
+      // [claude comment] clicking the bar of the folder already open goes back to the folder the page opens on
+      this.setState((state) => ({
+        selectedFolder: this.pathOf(state.selectedFolder).some((f) => f.id === folderToOpen.folderId) ? this.defaultFolderIdOf(state.folders) : this.folderToShow(folderToOpen.folderId),
+        folderMenu: null
+      }));
     }
     // [claude comment] the header's course list and the reviews narrow to the focused folder with this copy
     if (this.state.folders && (this.state.folders !== prevState.folders || this.state.placements !== prevState.placements)) {
@@ -76,23 +85,31 @@ class Courses extends React.Component {
   }
 
   onDocumentPointerDown = (event) => {
-    if (this.state.folderMenu && !event.target.closest('.folder-menu, .folder-menu-button')) this.setState({ folderMenu: null });
+    if (this.state.folderMenu && !event.target.closest('.folder-menu, .folder-menu-button, .folder-tab.-active')) this.setState({ folderMenu: null });
   }
+
+  // [claude comment] placements is { [courseId]: folderId }; the open folder stays open if it still exists
+  showFolders = (folders, placements) =>
+    this.setState((state) => {
+      const ifSelectedExists = state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder);
+      return {
+        folders,
+        placements,
+        selectedFolder: ifSelectedExists ? state.selectedFolder : this.defaultFolderIdOf(folders)
+      };
+    })
 
   load = () =>
     api.get.CourseFolderApi.getMyCourseFolders(false, {})
-      .then(({ folders, placements }) => !this.unmounted && this.setState((state) => {
-        // [claude comment] the page opens on the focused folder, otherwise on the leftmost one
-        const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedFolderId);
-        const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId && !ifBooksFolder(f));
-        const ifSelectedExists = state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder);
-        return {
-          folders,
-          placements: Object.fromEntries(placements.map((p) => [p.courseId, p.folderId])),
-          selectedFolder: ifSelectedExists ? state.selectedFolder : (defaultFolder ? defaultFolder.id : 'unsorted')
-        };
-      }))
+      .then(({ folders, placements }) => !this.unmounted && this.showFolders(folders, Object.fromEntries(placements.map((p) => [p.courseId, p.folderId]))))
       .catch(() => {})
+
+  // [claude comment] the page opens on the focused folder, otherwise on the leftmost one
+  defaultFolderIdOf = (folders) => {
+    const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedFolderId);
+    const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId && !ifBooksFolder(f));
+    return defaultFolder ? defaultFolder.id : 'unsorted';
+  }
 
   getCourseDtos = () => {
     const createdCourses = this.props.createdCourses
@@ -279,51 +296,70 @@ class Courses extends React.Component {
     this.state.dropFolderId === folderId && this.ifDraggedFrom(folderId) &&
     <span className="same-folder-hint" role="status">Same folder course is already in</span>
 
-  renderFolderMenu = () => {
-    const folder = this.state.folders.find((f) => f.id === this.state.selectedFolder);
-    const parent = folder && folder.parentId ? this.state.folders.find((f) => f.id === folder.parentId) : null;
-    const movableFolders = folder ? this.childrenOf(parent ? parent.id : null).filter((f) => !ifBooksFolder(f)) : [];
+  // [claude comment] the "⋯" on the right - what isn't about one folder
+  renderGeneralMenu = () =>
+    <div className="folder-menu" role="menu">
+      <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, newFolder: { parentId: null, name: '' } })}>New folder</button>
+      <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifShowingNotLearned} className="toggle" onClick={this.toggleNotLearned}>
+        Courses I'm not learning
+        <span className={`switch ${this.state.ifShowingNotLearned ? '-on' : ''}`}>{this.state.ifShowingNotLearned ? 'On' : 'Off'}</span>
+      </button>
+    </div>
+
+  // [claude comment] opened by clicking the tab of the folder that is already open, under that tab
+  renderFolderMenu = (folder) => {
+    const parent = folder.parentId ? this.state.folders.find((f) => f.id === folder.parentId) : null;
+    const movableFolders = this.childrenOf(parent ? parent.id : null).filter((f) => !ifBooksFolder(f));
+    const ifFocused = this.props.Settings.focusedFolderId === folder.id;
     return <div className="folder-menu" role="menu">
       {
-        folder && this.state.folderMenu === 'confirmDelete' ?
+        this.state.folderMenu === 'confirmDelete' ?
           <>
             <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : 'Its courses go to All, its folders to the top row.'}</span>
             <button type="button" role="menuitem" className="danger-text" onClick={() => this.deleteFolder(folder.id)}>Delete folder</button>
             <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null })}>Cancel</button>
           </> :
           <>
-            <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, newFolder: { parentId: null, name: '' } })}>New folder</button>
-            {
-              folder && !ifBooksFolder(folder) &&
-              <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, newFolder: { parentId: folder.id, name: '' } })}>New folder inside "{folder.name}"</button>
-            }
-            <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifShowingNotLearned} className="toggle" onClick={this.toggleNotLearned}>
-              Courses I'm not learning
-              <span className={`switch ${this.state.ifShowingNotLearned ? '-on' : ''}`}>{this.state.ifShowingNotLearned ? 'On' : 'Off'}</span>
+            <button type="button" role="menuitemcheckbox" aria-checked={ifFocused} className="toggle" onClick={() => this.toggleFocus(folder.id)}>
+              Focus
+              <span className={`focus-switch-dot ${ifFocused ? '-on' : ''}`} aria-hidden="true"/>
             </button>
+            <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, importIntoFolderId: folder.id })}>Import courses</button>
             {
-              folder &&
-              <>
-                <span className="separator"/>
-                <button type="button" role="menuitemcheckbox" aria-checked={this.props.Settings.focusedFolderId === folder.id} className="toggle" onClick={() => this.toggleFocus(folder.id)}>
-                  Focus on "{folder.name}"
-                  <span className={`switch ${this.props.Settings.focusedFolderId === folder.id ? '-on' : ''}`}>{this.props.Settings.focusedFolderId === folder.id ? 'On' : 'Off'}</span>
-                </button>
-                <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, importIntoFolderId: folder.id })}>Import courses into "{folder.name}"</button>
-                <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename folder "{folder.name}"</button>
-                {
-                  !ifBooksFolder(folder) &&
-                  <span className="move-row">
-                    <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.moveFolder(folder.id, -1)}>← Move left</button>
-                    <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.moveFolder(folder.id, 1)}>Move right →</button>
-                  </span>
-                }
-                <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ folderMenu: 'confirmDelete' })}>Delete folder "{folder.name}"</button>
-              </>
+              !ifBooksFolder(folder) &&
+              <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, newFolder: { parentId: folder.id, name: '' } })}>New folder inside</button>
             }
+            <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename</button>
+            {
+              !ifBooksFolder(folder) && movableFolders.length > 1 &&
+              <span className="move-row">
+                <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.moveFolder(folder.id, -1)}>← Move left</button>
+                <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.moveFolder(folder.id, 1)}>Move right →</button>
+              </span>
+            }
+            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ folderMenu: 'confirmDelete' })}>Delete</button>
           </>
       }
     </div>;
+  }
+
+  // [claude comment] the folder itself, or - when it has no courses of its own - its first nested folder, down to one that has courses
+  folderToShow = (folderId) => {
+    let target = folderId;
+    while (this.ifEmptyWithFolders(target)) target = this.childrenOf(target)[0].id;
+    return target;
+  }
+
+  ifEmptyWithFolders = (folderId) =>
+    this.childrenOf(folderId).length > 0 && this.coursesIn(this.getCourseDtos(), folderId).length === 0
+
+  // [claude comment] a click on a menu tab toggles the folder's menu; otherwise the folder opens - and a folder with no courses of its own opens its first nested folder instead, down to one that has courses
+  onFolderTabClick = (folder, ifMenuTab, ifMenuOpen) => {
+    if (ifMenuTab) {
+      this.setState({ menuFolderId: folder.id, folderMenu: ifMenuOpen ? null : 'folder' });
+    } else {
+      this.setState({ selectedFolder: this.folderToShow(folder.id), folderMenu: null });
+    }
   }
 
   renderFolderTab = (courseDtos, f) => {
@@ -342,19 +378,30 @@ class Courses extends React.Component {
         autoFocus
       />;
     } else {
-      return <button
-        type="button"
-        role="tab"
-        key={f.id}
-        aria-selected={selected === f.id}
-        className={`folder-tab ${ifBooksFolder(f) ? '-books' : ''} ${selected === f.id ? '-active' : ''} ${selected !== f.id && this.pathOf(selected).includes(f) ? '-open' : ''} ${this.dropClassOf(f.id)}`}
-        onClick={() => this.setState({ selectedFolder: f.id, folderMenu: null })}
-        {...this.folderDropProps(f.id)}
-      >
-        {this.props.Settings.focusedFolderId === f.id && <span className="focus-dot" aria-label="Focused"/>}
-        {f.name}<span className="count">{this.coursesInTree(courseDtos, f.id).length}</span>
-        {this.renderSameFolderHint(f.id)}
-      </button>;
+      // [claude comment] the tab that opens this folder's menu: the open folder's, or that of an empty folder above it (which can't be opened, see onFolderTabClick)
+      const ifMenuTab = selected === f.id || (this.pathOf(selected).includes(f) && this.ifEmptyWithFolders(f.id));
+      const ifMenuOpen = ifMenuTab && this.state.menuFolderId === f.id && (this.state.folderMenu === 'folder' || this.state.folderMenu === 'confirmDelete');
+      return <span key={f.id} className={`folder-tab-holder ${ifBooksFolder(f) ? '-books' : ''}`}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={selected === f.id}
+          aria-haspopup={ifMenuTab ? 'menu' : undefined}
+          aria-expanded={ifMenuTab ? ifMenuOpen : undefined}
+          className={`folder-tab ${ifBooksFolder(f) ? '-books' : ''} ${selected === f.id ? '-active' : ''} ${selected !== f.id && this.pathOf(selected).includes(f) ? '-open' : ''} ${ifMenuTab ? '-menu-tab' : ''} ${this.dropClassOf(f.id)}`}
+          onClick={() => this.onFolderTabClick(f, ifMenuTab, ifMenuOpen)}
+          {...this.folderDropProps(f.id)}
+        >
+          {this.props.Settings.focusedFolderId === f.id && <span className="focus-dot" aria-label="Focused"/>}
+          {f.name}
+          <span className="count">
+            {this.coursesInTree(courseDtos, f.id).length}
+            {ifMenuTab && <span className="menu-arrow" aria-hidden="true">▾</span>}
+          </span>
+          {this.renderSameFolderHint(f.id)}
+        </button>
+        {ifMenuOpen && this.renderFolderMenu(f)}
+      </span>;
     }
   }
 
@@ -407,11 +454,11 @@ class Courses extends React.Component {
           <button
             type="button"
             className="folder-menu-button"
-            onClick={() => this.setState((state) => ({ folderMenu: state.folderMenu ? null : 'main' }))}
+            onClick={() => this.setState((state) => ({ folderMenu: state.folderMenu === 'main' ? null : 'main' }))}
             aria-label="Folder options"
-            aria-expanded={!!this.state.folderMenu}
+            aria-expanded={this.state.folderMenu === 'main'}
           >⋯</button>
-          {this.state.folderMenu && this.renderFolderMenu()}
+          {this.state.folderMenu === 'main' && this.renderGeneralMenu()}
         </span>
       </div>
       {this.renderNestedRows(courseDtos)}

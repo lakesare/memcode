@@ -1,5 +1,6 @@
 import capitalize from '~/services/capitalize';
 import getUserAvatar from '~/services/getUserAvatar';
+import MyModel from '~/models/MyModel';
 
 import { Pie } from 'react-chartjs-2';
 import Loading from '~/components/Loading';
@@ -10,30 +11,54 @@ Chart.register(ArcElement, Tooltip);
 class UserInfo extends React.Component {
   static propTypes = {
     speGetPage: PropTypes.object.isRequired,
+    isCurrentUser: PropTypes.bool.isRequired,
+    My: PropTypes.object.isRequired,
+    Settings: PropTypes.object.isRequired,
     // [claude comment] (folderId) => opens that folder in the courses - given on the user's own page, where the folders are
     onSelectFolder: PropTypes.func
   }
 
-  getDate = (date) => {
-    return new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  state = {
+    // [claude comment] { text, x, y } - the hovered slice of the pie; drawn as html, because the pie's own tooltip gets cut off at the edges of its small canvas
+    pieTooltip: null
+  }
+
+  onPieTooltip = ({ tooltip }) => {
+    if (tooltip.opacity === 0 || !tooltip.dataPoints || !tooltip.dataPoints.length) {
+      if (this.state.pieTooltip) this.setState({ pieTooltip: null });
+    } else {
+      const point = tooltip.dataPoints[0];
+      const text = `${point.label}: ${point.raw} ${point.raw === 1 ? 'flashcard' : 'flashcards'}`;
+      const pieTooltip = this.state.pieTooltip;
+      if (!pieTooltip || pieTooltip.text !== text || pieTooltip.x !== tooltip.caretX || pieTooltip.y !== tooltip.caretY) {
+        this.setState({ pieTooltip: { text, x: tooltip.caretX, y: tooltip.caretY } });
+      }
+    }
   }
 
   renderUser = (user) =>
     <div className="user">
       <div className="user-details">
-        <h1>Profile</h1>
+        <div className="username">{capitalize(user.username)}</div>
         <img src={getUserAvatar(user)} alt="avatar"/>
-        <div className="right">
-          <div className="username">{capitalize(user.username)}</div>
-
-          <div className="created-at">
-            Joined {this.getDate(user.createdAt)}
-          </div>
-
-          {/* <Link className="contact-memcode" to="/contact">Contact Memcode</Link> */}
-        </div>
       </div>
     </div>
+
+  // [claude comment] on the viewer's own page the Skills bars come from the courses and folders in the app's state, so moving a course changes them at once; null without folders (the categories from the server show then)
+  ownFolderSkills = () => {
+    const My = this.props.My;
+    if (!My.coursesAlreadyFetched || !My.courseFolders) return null;
+    const skills = My.courseFolders
+      .filter((folder) => !folder.parentId)
+      .map((folder) => ({
+        folderId: folder.id,
+        categoryName: folder.name,
+        nOfFlashcards: MyModel.filterCoursesByFocus(My.courses, folder.id, My).reduce((sum, dto) => sum + MyModel.getLearnedProblems(dto).length, 0)
+      }))
+      .filter((skill) => skill.nOfFlashcards > 0)
+      .sort((a, b) => b.nOfFlashcards - a.nOfFlashcards);
+    return skills.length > 0 ? skills : null;
+  }
 
   renderSkills = (skills) => {
     let max;
@@ -76,13 +101,8 @@ class UserInfo extends React.Component {
     const greenShort = '#9cc4ab';
 
     const data = {
-      labels: [
-        '  Long-term memories',
-        '  Middle-term memories',
-        '  Fresh memories'
-      ],
+      labels: ['Long-term', 'Middle-term', 'Fresh'],
       datasets: [{
-        label: 'My First Dataset',
         data: stats.easiness.longTerm === 0 && stats.easiness.middleTerm === 0 && stats.easiness.shortTerm === 0 ?
           [0, 0, 1] :
           [stats.easiness.longTerm, stats.easiness.middleTerm, stats.easiness.shortTerm],
@@ -103,49 +123,96 @@ class UserInfo extends React.Component {
 
     return <div className="stats">
       <h1>Progress</h1>
+      <div className="flashcards-learned"><span className="n">{stats.nOfProblemsLearned}</span> flashcards learned</div>
 
-      <div className="wrapper">
-        <div className="left" style={{ width: 200, marginTop: 8 }}>
-          <Pie data={data}/>
-        </div>
+      <div className="pie_and_legend">
+        {this.renderPie(data.labels, data.datasets[0].data, data.datasets[0].backgroundColor)}
 
-        <div className="right" style={{ marginTop: 12 }}>
-          <ul className="textual-stats">
-            <li className="stat -courses-created">
-              {stats.nOfCoursesCreated} courses created
-            </li>
+        <ul className="memory-levels">
+          <li>
+            <div className="square" style={{ background: greenLong }}/>
+            <span className="percent">{toPercent('longTerm')}%</span> long-term
+          </li>
+          <li>
+            <div className="square" style={{ background: greenMiddle }}/>
+            <span className="percent">{toPercent('middleTerm')}%</span> middle-term
+          </li>
+          <li>
+            <div className="square" style={{ background: greenShort }}/>
+            <span className="percent">{toPercent('shortTerm')}%</span> fresh
+          </li>
+        </ul>
+      </div>
+    </div>;
+  }
 
-            <li className="stat -flashcards-learned">
-              {stats.nOfProblemsLearned} flashcards learned:
-              <ul className="memory-levels">
-                <li>
-                  <div className="square" style={{ background: greenLong }}/>
-                  {toPercent('longTerm')}% in long-term memory
-                </li>
-                <li>
-                  <div className="square" style={{ background: greenMiddle }}/>
-                  {toPercent('middleTerm')}% in middle-term memory
-                </li>
-                <li>
-                  <div className="square" style={{ background: greenShort }}/>
-                  {toPercent('shortTerm')}% freshly learned
-                </li>
-              </ul>
-            </li>
+  renderPie = (labels, counts, colors) =>
+    <div className="pie">
+      <Pie
+        data={{
+          labels,
+          datasets: [{
+            data: counts.every((n) => n === 0) ? counts.map((_, i) => (i === counts.length - 1 ? 1 : 0)) : counts,
+            backgroundColor: colors,
+            hoverBackgroundColor: colors,
+            hoverOffset: 0,
+            // [claude comment] white at 70% over the page's background, as a solid color - a see-through white would take on the color of the slices it's drawn over
+            borderColor: 'rgb(183, 184, 189)',
+            // [claude comment] a pie of one slice would show its border as a line from the middle
+            borderWidth: counts.filter((n) => n > 0).length > 1 ? 1 : 0
+          }]
+        }}
+        options={{ plugins: { tooltip: { enabled: false, external: this.onPieTooltip } } }}
+      />
+      {
+        this.state.pieTooltip &&
+        <div className="pie-tooltip" style={{ left: this.state.pieTooltip.x, top: this.state.pieTooltip.y }}>{this.state.pieTooltip.text}</div>
+      }
+    </div>
 
-            {/* <li className="stat"> */}
-            {/*   Soon: */}
-            {/*   <ul className="memory-levels"> */}
-            {/*     <li>+ 0 flashcards to review in the next hour</li> */}
-            {/*     <li>+ 20 flashcards to review in the next 24 hours</li> */}
-            {/*     <li>+ 300 flashacards to review in the next week</li> */}
-            {/*   </ul> */}
-            {/* </li> */}
+  // [claude comment] the viewer's own flashcards in the focused folder (or all of them): due for review, learned and not due, not learned yet
+  renderOwnProgress = () => {
+    const My = this.props.My;
+    const focusedFolder = My.courseFolders ? My.courseFolders.find((f) => f.id === this.props.Settings.focusedFolderId) : null;
+    const dtos = MyModel.filterCoursesByFocus(My.courses, this.props.Settings.focusedFolderId, My);
+    let nDue = 0, nLearned = 0, nNotLearned = 0;
+    dtos.forEach((dto) => {
+      const nOfDue = MyModel.getProblemsToReview(dto).length;
+      nDue += nOfDue;
+      nLearned += MyModel.getLearnedProblems(dto).length - nOfDue;
+      nNotLearned += dto.problems.filter(MyModel.isProblemToLearn).length;
+    });
+    const rows = [
+      { label: 'Due for review', n: nDue, color: 'rgb(212, 85, 18)' },
+      { label: 'Learned', n: nLearned, color: 'rgb(88, 187, 125)' },
+      { label: 'Not learned yet', n: nNotLearned, color: 'rgb(105, 104, 150)' }
+    ];
+    return <div className="stats">
+      <h1>
+        Progress
+        {
+          focusedFolder &&
+          <> · {
+            this.props.onSelectFolder ?
+              <button type="button" className="focused-folder" onClick={() => this.props.onSelectFolder(focusedFolder.id)}>{focusedFolder.name}</button> :
+              <span className="focused-folder">{focusedFolder.name}</span>
+          }</>
+        }
+      </h1>
+      <div className="pie_and_legend">
+        {this.renderPie(rows.map((row) => row.label), rows.map((row) => row.n), rows.map((row) => row.color))}
+        <div className="legend">
+          <div className="flashcards-learned"><span className="n">{nDue + nLearned + nNotLearned}</span> flashcards</div>
+          <ul className="memory-levels">
+            {rows.map((row) =>
+              <li key={row.label}>
+                <div className="square" style={{ background: row.color }}/>
+                <span className="percent">{row.n}</span> {row.label.toLowerCase()}
+              </li>
+            )}
           </ul>
         </div>
       </div>
-
-
     </div>;
   }
 
@@ -153,10 +220,19 @@ class UserInfo extends React.Component {
     <Loading spe={this.props.speGetPage}>{({ user, skills, stats }) =>
       <div className="wrapper">
         {this.renderUser(user)}
-        {this.renderSkills(skills)}
-        {this.renderStats(stats)}
+        {this.renderSkills(this.props.isCurrentUser && this.ownFolderSkills() ? this.ownFolderSkills() : skills)}
+        {
+          this.props.isCurrentUser ?
+            (this.props.My.coursesAlreadyFetched && this.renderOwnProgress()) :
+            this.renderStats(stats)
+        }
       </div>
     }</Loading>
 }
 
-export default UserInfo;
+export default connect(
+  (state) => ({
+    My: state.global.My,
+    Settings: state.global.Settings
+  })
+)(UserInfo);

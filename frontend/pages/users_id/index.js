@@ -51,14 +51,15 @@ class Page_users_id extends React.Component {
 
   render = () =>
     <Main className={css.main}>
-      <div className="space"/>
-
       <Loading spe={this.state.speGetPage}>{({ user, createdCourses }) =>
-        <div className="container">
-          <UserInfo
-            speGetPage={this.state.speGetPage}
-            onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
-          />
+        <div className="container page-layout">
+          <aside className="aside">
+            <UserInfo
+              speGetPage={this.state.speGetPage}
+              isCurrentUser={this.ifCurrentUser()}
+              onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
+            />
+          </aside>
 
           <section className="created-courses">
             <Courses
