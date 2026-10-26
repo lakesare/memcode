@@ -762,10 +762,7 @@ body.-bright-theme{
       span.n-of-flashcards{ color: rgb(118, 100, 86); }
     }
     .stats{
-      h1 .focused-folder{
-        color: rgb(65, 52, 44);
-        &:hover{ color: rgb(26, 18, 13); }
-      }
+      h1 .folder-name{ color: rgb(65, 52, 44); }
       .flashcards-learned, ul.memory-levels{ color: rgb(118, 100, 86); }
       .flashcards-learned .n, ul.memory-levels .percent{ color: rgb(65, 52, 44); }
     }

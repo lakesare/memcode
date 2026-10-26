@@ -39,6 +39,8 @@ class Courses extends React.Component {
     SettingsActions: PropTypes.object.isRequired,
     isCurrentUser: PropTypes.bool.isRequired,
     folderToOpen: PropTypes.object,
+    // [claude comment] (selectedFolder) => the folder shown changed - 'everything', 'unsorted' or a folder id, null while the folders aren't loaded
+    onSelectedFolderChange: PropTypes.func,
     // [claude comment] false until the page's server copy brings createdCourses (on the user's own page they show before it)
     ifCreatedCoursesLoaded: PropTypes.bool,
     createdCourses: PropTypes.array.isRequired
@@ -75,6 +77,9 @@ class Courses extends React.Component {
 
   componentDidUpdate = (prevProps, prevState) => {
     lastSelectedFolder = this.state.selectedFolder;
+    if ((this.state.selectedFolder !== prevState.selectedFolder || !prevState.folders !== !this.state.folders) && this.props.onSelectedFolderChange) {
+      this.props.onSelectedFolderChange(this.state.folders ? this.state.selectedFolder : null);
+    }
     if (this.props.isCurrentUser && !prevProps.isCurrentUser) this.load();
     const folderToOpen = this.props.folderToOpen;
     if (folderToOpen && folderToOpen !== prevProps.folderToOpen && this.state.folders && this.state.folders.some((f) => f.id === folderToOpen.folderId)) {

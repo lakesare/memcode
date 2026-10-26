@@ -25,19 +25,7 @@
       &:first-child{ padding-top: 0; border-top: none; }
 
       h1{
-        .focused-folder{
-          padding: 0;
-          border: none;
-          background: transparent;
-          color: rgba(255, 255, 255, 0.8);
-          font: inherit;
-          letter-spacing: inherit;
-          text-transform: inherit;
-        }
-        button.focused-folder{
-          cursor: pointer;
-          &:hover{ color: #fff; }
-        }
+        .folder-name{ color: rgba(255, 255, 255, 0.8); }
         margin: 0 0 16px;
         color: rgba(255, 255, 255, 0.5);
         font-size: 12px;

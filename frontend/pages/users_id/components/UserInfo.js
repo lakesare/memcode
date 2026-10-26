@@ -22,9 +22,10 @@ class UserInfo extends React.Component {
     bookStats: PropTypes.object,
     isCurrentUser: PropTypes.bool.isRequired,
     My: PropTypes.object.isRequired,
-    Settings: PropTypes.object.isRequired,
     // [claude comment] (folderId) => opens that folder in the courses - given on the user's own page, where the folders are
-    onSelectFolder: PropTypes.func
+    onSelectFolder: PropTypes.func,
+    // [claude comment] the folder the courses show - 'everything', 'unsorted' (courses in no folder) or a folder id; null while unknown
+    selectedFolder: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
   }
 
   state = {
@@ -191,11 +192,27 @@ class UserInfo extends React.Component {
       }
     </div>
 
-  // [claude comment] the viewer's own flashcards in the focused folder (or all of them): due for review, learned and not due, not learned yet
+  // [claude comment] the courses of the folder the courses show (with its nested folders), or every course
+  selectedDtos = () => {
+    const My = this.props.My;
+    const selected = this.props.selectedFolder;
+    if (selected === 'unsorted') {
+      return My.courses.filter((dto) => !(My.coursePlacements && My.coursePlacements[dto.course.id]));
+    } else if (typeof selected === 'number') {
+      return MyModel.filterCoursesByFocus(My.courses, selected, My);
+    } else {
+      return My.courses;
+    }
+  }
+
+  // [claude comment] the viewer's own flashcards in the folder the courses show: due for review, learned and not due, not learned yet; hidden only when no course has flashcards at all
   renderOwnProgress = () => {
     const My = this.props.My;
-    const focusedFolder = My.courseFolders ? My.courseFolders.find((f) => f.id === this.props.Settings.focusedFolderId) : null;
-    const dtos = MyModel.filterCoursesByFocus(My.courses, this.props.Settings.focusedFolderId, My);
+    const selected = this.props.selectedFolder;
+    const selectedFolder = My.courseFolders && typeof selected === 'number' ? My.courseFolders.find((f) => f.id === selected) : null;
+    const folderName = selectedFolder ? selectedFolder.name : (selected === 'unsorted' ? 'All' : null);
+    if (!My.courses.some((dto) => dto.problems.length > 0)) return null;
+    const dtos = this.selectedDtos();
     let nDue = 0, nLearned = 0, nNotLearned = 0;
     dtos.forEach((dto) => {
       const nOfDue = MyModel.getProblemsToReview(dto).length;
@@ -208,18 +225,10 @@ class UserInfo extends React.Component {
       { label: 'Learned', n: nLearned, color: 'rgb(88, 187, 125)' },
       { label: 'Not learned yet', n: nNotLearned, color: 'rgb(105, 104, 150)' }
     ];
-    if (nDue + nLearned + nNotLearned === 0) return null;
     return <div className="stats">
       <h1>
         Progress
-        {
-          focusedFolder &&
-          <> · {
-            this.props.onSelectFolder ?
-              <button type="button" className="focused-folder" onClick={() => this.props.onSelectFolder(focusedFolder.id)}>{focusedFolder.name}</button> :
-              <span className="focused-folder">{focusedFolder.name}</span>
-          }</>
-        }
+        {folderName && <> · <span className="folder-name">{folderName}</span></>}
       </h1>
       <div className="pie_and_legend">
         {this.renderPie(rows.map((row) => row.label), rows.map((row) => row.n), rows.map((row) => row.color))}
@@ -277,7 +286,6 @@ class UserInfo extends React.Component {
 
 export default connect(
   (state) => ({
-    My: state.global.My,
-    Settings: state.global.Settings
+    My: state.global.My
   })
 )(UserInfo);

@@ -24,7 +24,9 @@ class Page_users_id extends React.Component {
   state = {
     speGetPage: {},
     // [claude comment] { folderId, key } - the folder a Skills bar asked the courses to open
-    folderToOpen: null
+    folderToOpen: null,
+    // [claude comment] the folder the courses show, which Progress counts - see Courses' onSelectedFolderChange
+    selectedFolder: null
   }
 
   componentDidMount = () => {
@@ -62,12 +64,14 @@ class Page_users_id extends React.Component {
           bookStats={bookStats}
           isCurrentUser={this.ifCurrentUser()}
           onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
+          selectedFolder={this.state.selectedFolder}
         />
       </aside>
 
       <section className="created-courses">
         <Courses
           folderToOpen={this.state.folderToOpen}
+          onSelectedFolderChange={(selectedFolder) => this.setState({ selectedFolder })}
           isCurrentUser={this.ifCurrentUser()}
           createdCourses={createdCourses}
           ifCreatedCoursesLoaded={ifCreatedCoursesLoaded}
