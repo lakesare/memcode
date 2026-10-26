@@ -413,19 +413,13 @@ body.-bright-theme .-articles-page{
   }
 
   .wrapper{
-    .user, .skills, .stats{
-      background: rgb(238, 231, 227);
-      box-shadow: 0 1px 2px rgba(120, 96, 66, 0.06), 0 0 0 1px rgba(120, 96, 66, 0.1);
-    }
     .skill .progress-bar{
-      background: white !important;
-      box-shadow: 0 0 0 1px rgba(120, 96, 66, 0.12);
       transition: box-shadow 150ms ease-in-out;
       > div.inner{
         transition: width 400ms ease-in-out, background-color 150ms ease-in-out;
       }
     }
-    .skill:hover .progress-bar{
+    .skill.-folder:hover .progress-bar{
       box-shadow: 0 0 0 1px rgba(24, 120, 94, 0.35);
       > div.inner{
         background-color: rgb(33, 165, 130);
@@ -681,4 +675,152 @@ body.-bright-theme .tippy-box:not(.bg-button-dropdown){
       font-weight: 400;
     }
   }
+}
+
+// [claude comment] folder tabs (FolderTabs - the user page and /books) and the left column of the user page
+body.-bright-theme{
+  .folder-tabs{
+    .folder-tab{
+      background: rgb(234, 225, 220);
+      color: rgb(65, 52, 44);
+      &:hover{ background: rgba(214, 186, 175, 0.55); }
+      &.-active{ background: rgba(214, 186, 175, 0.85); }
+      &.-open{ background: rgba(214, 186, 175, 0.5); }
+      &.-same-folder{ box-shadow: 0 0 0 2px rgba(65, 52, 44, 0.25); }
+      .count{ color: rgb(118, 100, 86); }
+      .menu-arrow{ color: rgb(65, 52, 44); }
+    }
+    // [claude comment] through the holders, to outweigh the component's own selectors
+    .folder-menu-holder .folder-menu-button{
+      color: rgb(65, 52, 44);
+      &:hover, &[aria-expanded="true"]{ background: rgb(234, 225, 220); }
+    }
+    .folder-menu-holder .folder-menu, .folder-tab-holder .folder-menu{
+      background: rgb(234, 225, 220);
+      box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
+      .question{ color: rgb(118, 100, 86); }
+      .separator{ background: rgba(65, 52, 44, 0.12); }
+      button{
+        color: rgb(65, 52, 44);
+        &:hover{ background: rgba(214, 186, 175, 0.55); }
+        &:disabled{ background: transparent; }
+        &.danger-text{ color: rgb(190, 60, 50); }
+        .switch{
+          background: rgba(65, 52, 44, 0.1);
+          color: rgb(118, 100, 86);
+          &.-on{ background: rgba(33, 165, 130, 0.3); color: rgb(65, 52, 44); }
+        }
+        .focus-switch-dot{ background: rgba(65, 52, 44, 0.2); }
+        .focus-switch-dot.-on{ background: #4ade80; }
+      }
+    }
+    .folder-input{
+      border-color: rgba(65, 52, 44, 0.35);
+      background: rgb(234, 225, 220);
+      color: rgb(65, 52, 44);
+      &:focus{ border-color: rgb(65, 52, 44); }
+    }
+  }
+
+  .page-layout > .aside{
+    .user, .skills, .stats{
+      border-top-color: rgba(65, 52, 44, 0.12);
+      h1{ color: rgb(118, 100, 86); }
+    }
+    .skills .progress-bar{
+      background: rgba(65, 52, 44, 0.1) !important;
+      span.n-of-flashcards{ color: rgb(118, 100, 86); }
+    }
+    .stats{
+      h1 .focused-folder{
+        color: rgb(65, 52, 44);
+        &:hover{ color: rgb(26, 18, 13); }
+      }
+      .flashcards-learned, ul.memory-levels{ color: rgb(118, 100, 86); }
+      .flashcards-learned .n, ul.memory-levels .percent{ color: rgb(65, 52, 44); }
+    }
+  }
+}
+
+// [claude comment] /books - "main" in the selector outweighs the page's own main.main styles
+body.-bright-theme main .container.pdfs-page{
+  .top .top-actions .add-link{
+    background: rgb(234, 225, 220);
+    color: rgb(65, 52, 44);
+    &:hover{ background: rgba(214, 186, 175, 0.85); }
+  }
+  .top .top-actions .upload{
+    background: rgb(65, 52, 44);
+    color: #fff;
+    &:hover{ background: rgb(98, 80, 68); }
+    &.-busy:hover{ background: rgb(65, 52, 44); }
+    &:focus-within{ outline-color: rgb(65, 52, 44); }
+  }
+  .link-form{
+    input{
+      border-color: rgba(65, 52, 44, 0.25);
+      background: rgb(234, 225, 220);
+      color: rgb(65, 52, 44);
+      &:focus{ border-color: rgba(65, 52, 44, 0.6); }
+    }
+    button{
+      background: rgb(65, 52, 44);
+      color: #fff;
+      &.cancel{
+        background: transparent;
+        color: rgb(118, 100, 86);
+        &:hover{ color: rgb(65, 52, 44); }
+      }
+    }
+  }
+  .error{ color: rgb(190, 60, 50); }
+
+  ul.pdfs li.pdf{
+    background: rgb(234, 225, 220);
+    &:hover{ background: rgba(214, 186, 175, 0.6); }
+    &.-highlighted{ animation: book-highlight-bright 2.4s ease-out; }
+    .open .info{
+      .rename-input{
+        border-color: rgba(65, 52, 44, 0.35);
+        background: rgb(250, 246, 244);
+        &:focus{ border-color: rgb(65, 52, 44); }
+      }
+      .source{
+        color: rgb(118, 100, 86);
+        &:hover{ color: rgb(65, 52, 44); }
+      }
+      .bookmarks, .flashcards{ text-decoration-color: rgba(65, 52, 44, 0.35); }
+      .progress{
+        background: rgba(65, 52, 44, 0.12);
+        div{ background: rgba(65, 52, 44, 0.5); }
+      }
+    }
+    .actions{
+      a, button{ background: rgba(65, 52, 44, 0.08); }
+      .menu-holder{
+        .menu-button{
+          background: transparent;
+          &:hover, &[aria-expanded="true"]{ background: rgba(65, 52, 44, 0.08); }
+        }
+        .book-menu{
+          background: rgb(250, 246, 244);
+          box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
+          button{
+            background: transparent;
+            color: rgb(65, 52, 44);
+            &:hover, &.-current{ background: rgba(214, 186, 175, 0.55); }
+            &.back{ color: rgb(118, 100, 86); }
+            &.danger-text{ color: rgb(190, 60, 50); }
+          }
+        }
+      }
+      .confirm .cancel{ background: rgba(65, 52, 44, 0.08); }
+      .danger{ background: rgba(220, 70, 70, 0.85); color: #fff; }
+    }
+  }
+}
+
+@keyframes book-highlight-bright{
+  0%, 40%{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
+  100%{ background: rgb(234, 225, 220); box-shadow: 0 0 0 2px transparent; }
 }

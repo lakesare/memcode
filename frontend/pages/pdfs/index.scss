@@ -64,7 +64,8 @@
           background: #fff;
           color: #0f1122;
           input{ position: absolute; width: 1px; height: 1px; opacity: 0; }
-          &:hover{ background: #fff; }
+          &:hover{ background: rgba(255, 255, 255, 0.82); }
+          &.-busy:hover{ background: #fff; }
           &:focus-within{ outline: 2px solid #fff; outline-offset: 2px; }
           &.-busy{ cursor: default; opacity: 0.8; font-variant-numeric: tabular-nums; }
         }
