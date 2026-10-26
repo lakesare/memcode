@@ -7,6 +7,22 @@ import OpenModal from '~/components/OpenModal';
 
 import css from './index.scss';
 
+const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// [claude comment] made on this device when the suggestions can't be fetched (offline): the sentence with the marked words as its blank, and a card with the words on the front and the sentence on the back
+const offlineCardsOf = (marked, passage) => {
+  const words = escapeHtml(marked);
+  const sentence = passage ? escapeHtml(passage) : null;
+  const at = sentence ? sentence.indexOf(words) : -1;
+  return [
+    ...(at === -1 ? [] : [{
+      type: 'inlinedAnswers',
+      content: { content: `${sentence.slice(0, at)}<mark class="answer">${words}</mark>${sentence.slice(at + words.length)}`, explanation: '' }
+    }]),
+    { type: 'separateAnswer', content: { content: words, answer: sentence ? sentence : '' } }
+  ];
+};
+
 // [claude comment] "Add as flashcard": suggests 3 flashcards for the marked words, the reader picks any of them and they go into the book's own course, learned
 class PdfFlashcards extends React.Component {
   static propTypes = {
@@ -33,19 +49,30 @@ class PdfFlashcards extends React.Component {
     addedIndexes: [],
     adding:     false,
     addError:   null,
-    added:      null
+    added:      null,
+    ifMadeOffline: false
   }
 
   componentDidMount = () => {
     if (this.props.marked) this.suggest();
   }
 
+  componentWillUnmount = () => {
+    this.unmounted = true;
+  }
+
   suggest = () => {
-    this.setState({ selected: [], addedIndexes: [], addError: null, added: null });
+    this.setState({ selected: [], addedIndexes: [], addError: null, added: null, ifMadeOffline: false });
     api.post.PdfApi.suggestBookFlashcards(
       (speSuggest) => this.setState(speSuggest.status === 'success' ? { speSuggest, flashcards: speSuggest.payload.flashcards } : { speSuggest }),
       { pdfId: this.props.pdfId, marked: this.props.marked, passage: this.props.passage }
-    );
+    ).catch((error) => {
+      // [claude comment] the server can't be reached - the cards are made here instead, already picked, so adding them is one tap
+      if (error instanceof TypeError && !this.unmounted) {
+        const flashcards = offlineCardsOf(this.props.marked, this.props.passage);
+        this.setState({ speSuggest: {}, flashcards, selected: flashcards.map((_, index) => index), ifMadeOffline: true });
+      }
+    });
   }
 
   toggle = (index) => {
@@ -140,7 +167,8 @@ class PdfFlashcards extends React.Component {
           </div>
           <div className="footer-status">
             {ifThinking && 'Thinking about flashcards…'}
-            {this.state.speSuggest.status === 'failure' && <span className="error">{navigator.onLine ? "Couldn't get flashcards - try again." : 'Suggesting flashcards needs an internet connection.'}</span>}
+            {this.state.speSuggest.status === 'failure' && <span className="error">Couldn't get flashcards - try again.</span>}
+            {this.state.ifMadeOffline && !this.state.added && 'Offline - made from the sentence on the page. You can edit them in the course later.'}
             {this.state.speSuggest.status === 'success' && this.state.flashcards.length === 0 && 'No flashcards came back - try again.'}
             {this.state.addError && <span className="error">{this.state.addError}</span>}
             {
