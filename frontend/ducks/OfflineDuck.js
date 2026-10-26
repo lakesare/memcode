@@ -188,6 +188,15 @@ const getActions = (dispatch, getState) => {
     if (runId === imagesRunId) set({ status: 'idle' });
   };
 
+  // [claude comment] the avatar in the header and on the user's own page - kept offline whether or not the offline copy includes images; a new avatar has a new url, so it gets saved on the next check
+  const saveAvatar = async () => {
+    const currentUser = getState().global.Authentication.currentUser;
+    const avatarUrl = currentUser ? currentUser.avatarUrl : null;
+    if (!avatarUrl || !/^https?:\/\//.test(avatarUrl) || !navigator.onLine) return;
+    const cache = await storage.openImagesCache();
+    if (!(await cache.match(avatarUrl, { ignoreVary: true }))) await storage.downloadImage(cache, avatarUrl);
+  };
+
   const pauseImages = () => {
     ifImagesPaused = true;
     set({ status: 'idle' });
@@ -452,6 +461,7 @@ const getActions = (dispatch, getState) => {
       });
       set({ meta, status: 'idle', nOfImagesDownloaded: 0, nOfImagesFailed: 0 });
 
+      saveAvatar().catch(() => {});
       if (ifWithImages) downloadImages();
     } catch (error) {
       if (runId !== downloadRunId) return;
@@ -483,6 +493,7 @@ const getActions = (dispatch, getState) => {
     } else {
       imagesRunId += 1;
       await storage.deleteImages();
+      saveAvatar().catch(() => {});
       const newMeta = { ...meta, ifWithImages: false, imageUrls: [] };
       await storage.putResponse('meta', newMeta);
       set({ meta: newMeta, status: 'idle', nOfImagesDownloaded: 0, nOfImagesFailed: 0 });
@@ -493,6 +504,7 @@ const getActions = (dispatch, getState) => {
   const updateChangedCourses = async () => {
     const meta = getOffline().meta;
     if (!meta || getOffline().status === 'downloadingCourses' || ifUpdatingCourses) return;
+    saveAvatar().catch(() => {});
     ifUpdatingCourses = true;
     const runId = downloadRunId;
 
