@@ -676,13 +676,30 @@ body.-bright-theme{
     .folder-tab{
       background: rgb(234, 225, 220);
       color: rgb(65, 52, 44);
-      &:hover{ background: rgba(214, 186, 175, 0.55); }
-      &.-active{ background: rgba(214, 186, 175, 0.85); }
-      &.-open{ background: rgba(214, 186, 175, 0.5); }
+      &:hover{ background: rgb(222, 210, 203); }
+      // [claude comment] the open folder dark, as it is light in the dark theme
+      &.-active{
+        background: rgb(65, 52, 44);
+        color: rgb(250, 246, 243);
+        .count{ color: rgba(250, 246, 243, 0.6); }
+        .menu-arrow{ color: rgb(250, 246, 243); }
+      }
+      &.-open{ background: rgb(214, 200, 192); }
       &.-same-folder{ box-shadow: 0 0 0 2px rgba(65, 52, 44, 0.25); }
       .count{ color: rgb(118, 100, 86); }
       .menu-arrow{ color: rgb(65, 52, 44); }
     }
+    // [claude comment] the folder picker on a phone
+    .folder-picker-button{
+      color: rgb(26, 18, 13);
+      .chevron{ color: rgb(65, 52, 44); }
+    }
+    .folder-tab-holder .picker-list .picker-item{
+      &.-nested{ color: rgb(65, 52, 44); }
+      &.-active{ background: rgba(214, 186, 175, 0.55); }
+      .count{ color: rgb(118, 100, 86); }
+    }
+    .folder-menu-holder .folder-menu .menu-heading{ color: rgb(118, 100, 86); }
     // [claude comment] through the holders, to outweigh the component's own selectors
     .folder-menu-holder .folder-menu-button{
       color: rgb(65, 52, 44);
@@ -715,6 +732,13 @@ body.-bright-theme{
     }
   }
 
+  // [claude comment] the headings of the folders nested in the open one, on a phone (users_id Courses)
+  .nested-folder h2 button{
+    color: rgb(118, 100, 86);
+    &:hover{ color: rgb(26, 18, 13); }
+    .count{ color: rgba(65, 52, 44, 0.45); }
+  }
+
   .page-layout > .aside{
     .books-hint p{ color: rgb(118, 100, 86); }
     // [claude comment] "Settings · Offline · Theme" under the avatar (ProfileSettings)
@@ -725,7 +749,11 @@ body.-bright-theme{
       }
       .separator{ color: rgba(65, 52, 44, 0.35); }
     }
-    .user, .skills, .stats, .books-hint{
+    .books{
+      .book-stats{ color: rgb(118, 100, 86); .separator{ color: rgba(65, 52, 44, 0.35); } }
+      .open-books{ color: rgb(65, 52, 44); &:hover{ color: rgb(26, 18, 13); } }
+    }
+    .user, .skills, .stats, .books, .books-hint{
       border-top-color: rgba(65, 52, 44, 0.12);
       h1{ color: rgb(118, 100, 86); }
     }
