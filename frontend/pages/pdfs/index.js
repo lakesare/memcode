@@ -6,12 +6,14 @@ import { uploadPdf, forgetPdfBytes, addLink } from '~/services/pdf/loadPdf';
 import BookmarksModal from './BookmarksModal';
 import PdfFlashcardList from '~/components/PdfFlashcards/PdfFlashcardList';
 import BookNameFormatModal from './BookNameFormatModal';
+import FolderTabs from '~/components/FolderTabs';
+import folderTree from '~/components/FolderTabs/folderTree';
 
 import css from './index.scss';
 
 
-// [claude comment] the folder the server puts saved web pages into (articlesFolderIdOf in PdfFileApi) - shown on the right, next to "All"
-const ifArticlesFolder = (folder) => folder.name.trim().toLowerCase() === 'articles';
+// [claude comment] the top-level folder the server puts saved web pages into (articlesFolderIdOf in PdfFileApi) - shown on the right, next to "All"
+const ifArticlesFolder = (folder) => !folder.parentId && folder.name.trim().toLowerCase() === 'articles';
 
 class Page_pdfs extends React.Component {
   static propTypes = {
@@ -24,12 +26,11 @@ class Page_pdfs extends React.Component {
     status: 'loading',
     pdfs: [],
     folders: [],
-    // [claude comment] 'unsorted' (books in no folder) or a folder id - starts on the default folder
+    // [claude comment] 'everything' (every book, by clicking the "Books" heading), 'unsorted' (books in no folder) or a folder id - starts on the leftmost folder
     selectedFolder: null,
     // [claude comment] the book just come back from with the reader's "back" - its folder is opened and the book briefly highlighted
     highlightedPdfId: null,
     draggedPdfId: null,
-    dropFolderId: null,
     // [claude comment] where a dragged book would be dropped in the list: { pdfId, ifAfter } - a line is shown above or below that book
     dropRow: null,
     upload: null,
@@ -41,11 +42,7 @@ class Page_pdfs extends React.Component {
     // [claude comment] { pdf, flashcards } - the words flashcards were made from in a book, opened from its "n flashcards"
     flashcardsOf: null,
     // [claude comment] the book whose "⋯" menu is open, and which part of the menu shows ('main' or 'move')
-    menu: null,
-    newFolderName: null,
-    folderRename: null,
-    // [claude comment] the folders "⋯" menu, acting on the selected folder: null | 'main' | 'confirmDelete'
-    folderMenu: null
+    menu: null
   }
 
   componentDidMount = () => {
@@ -80,15 +77,14 @@ class Page_pdfs extends React.Component {
 
   onDocumentPointerDown = (event) => {
     if (this.state.menu && !event.target.closest('.book-menu, .menu-button')) this.setState({ menu: null });
-    if (this.state.folderMenu && !event.target.closest('.folder-menu, .folder-menu-button')) this.setState({ folderMenu: null });
   }
 
   load = () =>
     Promise.all([api.get.PdfApi.getMyPdfs(false, {}), api.get.PdfApi.getMyFolders(false, {})])
       .then(([pdfs, folders]) => this.setState((state) => {
         // [claude comment] the library opens on the leftmost folder ("Articles" is shown on the right, so it's only first when it's the only folder)
-        const defaultFolder = folders.find((f) => !ifArticlesFolder(f)) || folders[0];
-        const ifSelectedExists = state.selectedFolder === 'unsorted' || folders.some((f) => f.id === state.selectedFolder);
+        const defaultFolder = folders.find((f) => !f.parentId && !ifArticlesFolder(f)) || folders.find((f) => !f.parentId);
+        const ifSelectedExists = state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder);
         const fromBook = this.fromBookId ? pdfs.find((p) => p.id === this.fromBookId) : null;
         this.fromBookId = null;
         if (fromBook) {
@@ -107,7 +103,8 @@ class Page_pdfs extends React.Component {
       }))
       .catch(() => this.setState({ status: 'failure' }))
 
-  currentFolderId = () => (this.state.selectedFolder === 'unsorted' ? null : this.state.selectedFolder)
+  // [claude comment] the folder new books go into - none for "All" and the every-book view
+  currentFolderId = () => (typeof this.state.selectedFolder === 'number' ? this.state.selectedFolder : null)
 
   onFileChosen = (event) => {
     const files = Array.from(event.target.files || []);
@@ -243,47 +240,46 @@ class Page_pdfs extends React.Component {
   }
 
   // ___folders
-  createFolder = () => {
-    const name = (this.state.newFolderName || '').trim();
-    this.setState({ newFolderName: null });
-    if (!name) return;
-    api.post.PdfApi.createFolder(false, { name })
+  childrenOf = (parentId) => folderTree.childrenOf(this.state.folders, parentId, ifArticlesFolder)
+
+  createFolder = (name, parentId) => {
+    api.post.PdfApi.createFolder(false, { name, parentId })
       .then((folder) => this.setState((state) => ({ folders: [...state.folders, folder], selectedFolder: folder.id })))
       .catch(this.load);
   }
 
-  saveFolderRename = () => {
-    if (!this.state.folderRename) return;
-    const { folderId, name } = this.state.folderRename;
-    this.setState({ folderRename: null });
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    this.setState((state) => ({ folders: state.folders.map((f) => (f.id === folderId ? { ...f, name: trimmed } : f)) }));
-    api.post.PdfApi.renameFolder(false, { folderId, name: trimmed }).catch(this.load);
+  renameFolder = (folderId, name) => {
+    this.setState((state) => ({ folders: state.folders.map((f) => (f.id === folderId ? { ...f, name } : f)) }));
+    api.post.PdfApi.renameFolder(false, { folderId, name }).catch(this.load);
   }
 
+  // [claude comment] swaps the folder with its neighbour in its row of tabs
   moveFolder = (folderId, direction) => {
     this.setState((state) => {
+      const folder = state.folders.find((f) => f.id === folderId);
+      const siblings = this.childrenOf(folder.parentId ? folder.parentId : null).filter((f) => !ifArticlesFolder(f));
+      const other = siblings[siblings.indexOf(folder) + direction];
+      if (!other) return {};
       const folders = [...state.folders];
-      const index = folders.findIndex((f) => f.id === folderId);
-      // [claude comment] skips over "Articles", which is shown on its own on the right (moveFolder on the server does the same)
-      let otherIndex = index + direction;
-      while (otherIndex >= 0 && otherIndex < folders.length && ifArticlesFolder(folders[otherIndex])) otherIndex += direction;
-      if (otherIndex >= 0 && otherIndex < folders.length) {
-        [folders[index], folders[otherIndex]] = [folders[otherIndex], folders[index]];
-      }
+      const index = folders.indexOf(folder);
+      const otherIndex = folders.indexOf(other);
+      [folders[index], folders[otherIndex]] = [folders[otherIndex], folders[index]];
       return { folders };
     });
     api.post.PdfApi.moveFolder(false, { folderId, direction }).catch(this.load);
   }
 
+  // [claude comment] the books and folders inside move up into the folder it was in (as deleteFolder on the server does)
   deleteFolder = (folderId) => {
-    this.setState((state) => ({
-      folders: state.folders.filter((f) => f.id !== folderId),
-      pdfs: state.pdfs.map((p) => (p.folderId === folderId ? { ...p, folderId: null } : p)),
-      selectedFolder: 'unsorted',
-      folderMenu: null
-    }));
+    this.setState((state) => {
+      const folder = state.folders.find((f) => f.id === folderId);
+      const parentId = folder && folder.parentId ? folder.parentId : null;
+      return {
+        folders: state.folders.filter((f) => f.id !== folderId).map((f) => (f.parentId === folderId ? { ...f, parentId } : f)),
+        pdfs: state.pdfs.map((p) => (p.folderId === folderId ? { ...p, folderId: parentId } : p)),
+        selectedFolder: parentId ? parentId : 'unsorted'
+      };
+    });
     api.post.PdfApi.deleteFolder(false, { folderId }).catch(this.load);
   }
 
@@ -296,45 +292,6 @@ class Page_pdfs extends React.Component {
     }
   }
 
-  renderFolderMenu = () => {
-    const folder = this.state.folders.find((f) => f.id === this.state.selectedFolder);
-    const movableFolders = this.state.folders.filter((f) => !ifArticlesFolder(f));
-    return <div className="folder-menu" role="menu">
-      {
-        folder && this.state.folderMenu === 'confirmDelete' ?
-          <>
-            <span className="question">Delete "{folder.name}"? Its books go to All.</span>
-            <button type="button" role="menuitem" className="danger-text" onClick={() => this.deleteFolder(folder.id)}>Delete folder</button>
-            <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null })}>Cancel</button>
-          </> :
-          <>
-            <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, newFolderName: '' })}>New folder</button>
-            {
-              this.state.pdfs.length > 0 &&
-              <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, ifRenamingBooks: true })}>Book name format</button>
-            }
-            {
-              folder &&
-              <>
-                <span className="separator"/>
-                <button type="button" role="menuitem" onClick={() => this.setState({ folderMenu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename folder "{folder.name}"</button>
-                {
-                  !ifArticlesFolder(folder) &&
-                  <span className="move-row">
-                    <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.moveFolder(folder.id, -1)}>← Move left</button>
-                    <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.moveFolder(folder.id, 1)}>Move right →</button>
-                  </span>
-                }
-                <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ folderMenu: 'confirmDelete' })}>Delete folder "{folder.name}"</button>
-              </>
-            }
-          </>
-      }
-    </div>;
-  }
-
-  countOf = (folderId) => this.state.pdfs.filter((p) => (p.folderId ? p.folderId : null) === folderId).length
-
   // ___dragging books into folders
   // [claude comment] a book dragged by its row onto a folder tab (or "All") goes into that folder
   onBookDragStart = (event, pdf) => {
@@ -344,26 +301,41 @@ class Page_pdfs extends React.Component {
   }
 
   onBookDragEnd = () => {
-    this.setState({ draggedPdfId: null, dropFolderId: null, dropRow: null });
+    this.setState({ draggedPdfId: null, dropRow: null });
   }
 
-  // [claude comment] the books of the open folder, in their order (higher position first, as the server sorts them)
+  folderIdOf = (pdf) => (pdf.folderId ? pdf.folderId : null)
+
+  // [claude comment] the books of a folder (null for "All"), in their order (higher position first, as the server sorts them)
+  pdfsIn = (folderId) =>
+    this.state.pdfs
+      .filter((p) => this.folderIdOf(p) === folderId)
+      .sort((a, b) => (b.position - a.position) || (b.id - a.id))
+
+  // [claude comment] the books of a folder and then those of the folders nested in it, in the order of their tabs
+  pdfsInTree = (folderId) =>
+    folderTree.treeOf(this.state.folders, folderId, ifArticlesFolder).flatMap(this.pdfsIn)
+
+  // [claude comment] the books shown: of the open folder, or every book folder by folder ("All" last)
   visiblePdfs = () => {
     const selected = this.state.selectedFolder;
-    return this.state.pdfs
-      .filter((p) => (selected === 'unsorted' ? !p.folderId : p.folderId === selected))
-      .sort((a, b) => (b.position - a.position) || (b.id - a.id));
+    if (selected === 'everything') {
+      return this.childrenOf(null).flatMap((f) => this.pdfsInTree(f.id)).concat(this.pdfsIn(null));
+    } else {
+      return this.pdfsIn(selected === 'unsorted' ? null : selected);
+    }
   }
 
+  // [claude comment] books are reordered within one folder, so not where every book is shown
   rowDropProps = (pdf) => ({
     onDragOver: (event) => {
-      if (!this.state.draggedPdfId || this.state.draggedPdfId === pdf.id) return;
+      if (!this.state.draggedPdfId || this.state.draggedPdfId === pdf.id || this.state.selectedFolder === 'everything') return;
       event.preventDefault();
       event.dataTransfer.dropEffect = 'move';
       const rect = event.currentTarget.getBoundingClientRect();
       const ifAfter = event.clientY > rect.top + rect.height / 2;
       const dropRow = this.state.dropRow;
-      if (!dropRow || dropRow.pdfId !== pdf.id || dropRow.ifAfter !== ifAfter) this.setState({ dropRow: { pdfId: pdf.id, ifAfter }, dropFolderId: null });
+      if (!dropRow || dropRow.pdfId !== pdf.id || dropRow.ifAfter !== ifAfter) this.setState({ dropRow: { pdfId: pdf.id, ifAfter } });
     },
     onDrop: (event) => {
       event.preventDefault();
@@ -388,100 +360,28 @@ class Page_pdfs extends React.Component {
     api.post.PdfApi.setPdfPosition(false, { pdfId, position }).catch(this.load);
   }
 
-  // folderId is 'unsorted' for "All"
-  dropTargetProps = (folderId) => ({
-    onDragOver: (event) => {
-      if (!this.state.draggedPdfId) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-      if (this.state.dropFolderId !== folderId) this.setState({ dropFolderId: folderId, dropRow: null });
-    },
-    onDragLeave: () => {
-      if (this.state.dropFolderId === folderId) this.setState({ dropFolderId: null });
-    },
-    onDrop: (event) => {
-      event.preventDefault();
-      const pdf = this.state.pdfs.find((p) => p.id === this.state.draggedPdfId);
-      const targetFolderId = folderId === 'unsorted' ? null : folderId;
-      this.setState({ draggedPdfId: null, dropFolderId: null });
-      if (pdf && (pdf.folderId ? pdf.folderId : null) !== targetFolderId) this.movePdf(pdf.id, targetFolderId);
-    }
-  })
-
-  renderFolderTab = (f) => {
-    const selected = this.state.selectedFolder;
-    if (this.state.folderRename && this.state.folderRename.folderId === f.id) {
-      return <input
-        autoComplete="off"
-        key={f.id}
-        id={`folder-rename-${f.id}`}
-        className="folder-input"
-        value={this.state.folderRename.name}
-        onChange={(event) => this.setState({ folderRename: { folderId: f.id, name: event.target.value } })}
-        onKeyDown={this.onEnterEscape(this.saveFolderRename, () => this.setState({ folderRename: null }))}
-        onBlur={this.saveFolderRename}
-        aria-label="Folder name"
-        autoFocus
-      />;
-    } else {
-      return <button
-        type="button"
-        role="tab"
-        key={f.id}
-        aria-selected={selected === f.id}
-        className={`folder-tab ${ifArticlesFolder(f) ? '-articles' : ''} ${selected === f.id ? '-active' : ''} ${this.state.dropFolderId === f.id ? '-drop-target' : ''}`}
-        onClick={() => this.setState({ selectedFolder: f.id, folderMenu: null })}
-        {...this.dropTargetProps(f.id)}
-      >
-        {f.name}<span className="count">{this.countOf(f.id)}</span>
-      </button>;
-    }
-  }
-
   renderFolders = () => {
-    const selected = this.state.selectedFolder;
-    const countOf = this.countOf;
-    return <div className="folders">
-      <div className="folder-tabs" role="tablist">
-        {this.state.folders.filter((f) => !ifArticlesFolder(f)).map(this.renderFolderTab)}
-        {
-          this.state.newFolderName !== null &&
-          <input
-            autoComplete="off"
-            id="new-folder-name"
-            className="folder-input"
-            placeholder="Folder name"
-            value={this.state.newFolderName}
-            onChange={(event) => this.setState({ newFolderName: event.target.value })}
-            onKeyDown={this.onEnterEscape(this.createFolder, () => this.setState({ newFolderName: null }))}
-            onBlur={this.createFolder}
-            aria-label="New folder name"
-            autoFocus
-          />
-        }
-        {this.state.folders.filter(ifArticlesFolder).map(this.renderFolderTab)}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={selected === 'unsorted'}
-          className={`folder-tab -all ${selected === 'unsorted' ? '-active' : ''} ${this.state.dropFolderId === 'unsorted' ? '-drop-target' : ''}`}
-          onClick={() => this.setState({ selectedFolder: 'unsorted', folderMenu: null })}
-          {...this.dropTargetProps('unsorted')}
-        >
-          All<span className="count">{countOf(null)}</span>
-        </button>
-        <span className="folder-menu-holder">
-          <button
-            type="button"
-            className="folder-menu-button"
-            onClick={() => this.setState((state) => ({ folderMenu: state.folderMenu ? null : 'main' }))}
-            aria-label="Folder options"
-            aria-expanded={!!this.state.folderMenu}
-          >⋯</button>
-          {this.state.folderMenu && this.renderFolderMenu()}
-        </span>
-      </div>
-    </div>;
+    const dragged = this.state.draggedPdfId ? this.state.pdfs.find((p) => p.id === this.state.draggedPdfId) : null;
+    return <FolderTabs
+      folders={this.state.folders}
+      ifPinned={ifArticlesFolder}
+      selected={this.state.selectedFolder}
+      onSelect={(selectedFolder) => this.setState({ selectedFolder })}
+      countOf={(folderId) => this.pdfsInTree(folderId).length}
+      ownCountOf={(folderId) => this.pdfsIn(folderId).length}
+      ifDragging={!!dragged}
+      draggedFromFolderId={dragged ? this.folderIdOf(dragged) : undefined}
+      onDrop={(folderId) => { if (dragged) { this.setState({ draggedPdfId: null, dropRow: null }); this.movePdf(dragged.id, folderId); } }}
+      itemName="book"
+      onCreateFolder={this.createFolder}
+      onRenameFolder={this.renameFolder}
+      onMoveFolder={this.moveFolder}
+      onDeleteFolder={this.deleteFolder}
+      renderGeneralMenuItems={(close) =>
+        this.state.pdfs.length > 0 &&
+        <button type="button" role="menuitem" onClick={() => { close(); this.setState({ ifRenamingBooks: true }); }}>Book name format</button>
+      }
+    />;
   }
 
   renderMenu = (pdf) =>
@@ -490,11 +390,12 @@ class Page_pdfs extends React.Component {
         this.state.menu.view === 'move' ?
           <>
             <button type="button" role="menuitem" className="back" onClick={() => this.setState({ menu: { pdfId: pdf.id, view: 'main' } })}>‹ Move to folder</button>
-            {this.state.folders.map((f) =>
-              <button type="button" role="menuitemradio" key={f.id} aria-checked={pdf.folderId === f.id} className={pdf.folderId === f.id ? '-current' : ''} onClick={() => this.movePdf(pdf.id, f.id)}>
-                {f.name}
-              </button>
-            )}
+            {folderTree.treeOf(this.state.folders, null, ifArticlesFolder).slice(1).map((folderId) => {
+              const path = folderTree.pathOf(this.state.folders, folderId);
+              return <button type="button" role="menuitemradio" key={folderId} aria-checked={pdf.folderId === folderId} className={pdf.folderId === folderId ? '-current' : ''} onClick={() => this.movePdf(pdf.id, folderId)}>
+                {path.map((f) => f.name).join(' / ')}
+              </button>;
+            })}
             <button type="button" role="menuitemradio" aria-checked={!pdf.folderId} className={!pdf.folderId ? '-current' : ''} onClick={() => this.movePdf(pdf.id, null)}>
               No folder
             </button>
@@ -614,7 +515,10 @@ class Page_pdfs extends React.Component {
     return <Main className={css.main}>
       <div className="container pdfs-page">
         <div className="top">
-          <h1>Books {this.state.pdfs.length > 0 && <span className="count">{this.state.pdfs.length}</span>}</h1>
+          <h1>
+            <button type="button" className={`every-book ${selected === 'everything' ? '-active' : ''}`} onClick={() => this.setState({ selectedFolder: 'everything' })}>Books</button>
+            {this.state.pdfs.length > 0 && <span className="count">{this.state.pdfs.length}</span>}
+          </h1>
           <div className="top-actions">
             <button type="button" className="add-link" onClick={() => this.setState((state) => ({ linkDraft: state.linkDraft === null ? '' : null }))}>+ Add link</button>
             <label className={`upload ${upload ? '-busy' : ''}`}>
@@ -634,7 +538,12 @@ class Page_pdfs extends React.Component {
           this.state.status === 'loading' ? <p className="empty">Loading…</p> :
           this.state.status === 'failure' ? <p className="error">Couldn't load your books - check your connection.</p> :
           this.state.pdfs.length === 0 ? <p className="empty">No books yet. Add a PDF, an EPUB or a link to an article to start reading.</p> :
-          pdfs.length === 0 ? <p className="empty">{selected === 'unsorted' ? 'Every book is in a folder.' : 'No books in this folder yet.'}</p> :
+          pdfs.length === 0 ?
+            (
+              selected === 'unsorted' ? <p className="empty">Every book is in a folder.</p> :
+              this.pdfsInTree(selected).length > 0 ? null :
+              <p className="empty">No books in this folder yet.</p>
+            ) :
           <ul className="pdfs">{pdfs.map(this.renderPdf)}</ul>
         }
 

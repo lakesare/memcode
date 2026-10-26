@@ -15,6 +15,15 @@
         margin: 0;
         font-size: 28px;
         font-weight: 700;
+        .every-book{
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          cursor: pointer;
+          &:hover{ opacity: 0.8; }
+        }
         .count{
           margin-left: 6px;
           font-weight: 400;
@@ -95,118 +104,6 @@
           background: transparent;
           color: rgba(255, 255, 255, 0.75);
           &:hover{ color: #fff; }
-        }
-      }
-    }
-
-    .folders{
-      margin-bottom: 18px;
-
-      .folder-tabs{
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-
-        .folder-tab{
-          height: 34px;
-          padding: 0 14px;
-          border: none;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.06);
-          color: #fff;
-          font-family: inherit;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          &:hover{ background: rgba(255, 255, 255, 0.1); }
-          &.-active{ background: rgba(255, 255, 255, 0.22); }
-          &.-all{ margin-left: auto; }
-          &.-articles{ margin-left: auto; }
-          &.-articles + .-all{ margin-left: 0; }
-          &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
-          .count{
-            margin-left: 7px;
-            font-weight: 500;
-            color: rgba(255, 255, 255, 0.5);
-            font-variant-numeric: tabular-nums;
-          }
-        }
-
-        .folder-menu-holder{
-          position: relative;
-          .folder-menu-button{
-            width: 36px;
-            height: 34px;
-            padding: 0;
-            border: none;
-            border-radius: 999px;
-            background: transparent;
-            color: #fff;
-            font-size: 18px;
-            line-height: 1;
-            opacity: 0.55;
-            cursor: pointer;
-            &:hover, &[aria-expanded="true"]{ opacity: 1; background: rgba(255, 255, 255, 0.08); }
-          }
-          .folder-menu{
-            position: absolute;
-            top: calc(100% + 6px);
-            right: 0;
-            z-index: 30;
-            display: flex;
-            flex-direction: column;
-            min-width: 220px;
-            padding: 4px;
-            border-radius: 10px;
-            background: #1f2340;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-            .question{
-              padding: 8px 12px 4px;
-              color: rgba(255, 255, 255, 0.6);
-              font-size: 13px;
-              line-height: 1.4;
-            }
-            .separator{
-              height: 1px;
-              margin: 4px 6px;
-              background: rgba(255, 255, 255, 0.08);
-            }
-            button{
-              height: 38px;
-              padding: 0 12px;
-              border: none;
-              border-radius: 7px;
-              background: transparent;
-              color: #fff;
-              font-family: inherit;
-              font-size: 14px;
-              font-weight: 600;
-              text-align: left;
-              white-space: nowrap;
-              cursor: pointer;
-              &:hover{ background: rgba(255, 255, 255, 0.1); }
-              &:disabled{ opacity: 0.35; cursor: default; background: transparent; }
-              &.danger-text{ color: #ff9a8f; }
-            }
-            .move-row{
-              display: flex;
-              gap: 2px;
-              button{ flex: 1; text-align: center; }
-            }
-          }
-        }
-        .folder-input{
-          height: 34px;
-          width: 170px;
-          padding: 0 14px;
-          border: 1px solid rgba(255, 255, 255, 0.4);
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.06);
-          color: #fff;
-          font-family: inherit;
-          font-size: 14px;
-          &:focus{ outline: none; border-color: #fff; }
         }
       }
     }

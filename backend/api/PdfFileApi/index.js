@@ -54,11 +54,11 @@ const ARTICLES_FOLDER_NAME = 'Articles';
 
 // [claude comment] web pages (added by link, from the browser extension or shared from another app) all go into the user's "Articles" folder, made the first time
 const articlesFolderIdOf = async (userId) => {
-  const existing = await knex('pdfFolder').where({ userId }).whereRaw('lower(name) = ?', [ARTICLES_FOLDER_NAME.toLowerCase()]).orderBy('id').first();
+  const existing = await knex('pdfFolder').where({ userId }).whereNull('parentId').whereRaw('lower(name) = ?', [ARTICLES_FOLDER_NAME.toLowerCase()]).orderBy('id').first();
   if (existing) {
     return existing.id;
   } else {
-    const last = await knex('pdfFolder').where({ userId }).max('position as maxPosition').first();
+    const last = await knex('pdfFolder').where({ userId }).whereNull('parentId').max('position as maxPosition').first();
     const position = last && last.maxPosition !== null ? last.maxPosition + 1 : 0;
     return (await knex('pdfFolder').insert({ userId, name: ARTICLES_FOLDER_NAME, position }).returning('*'))[0].id;
   }

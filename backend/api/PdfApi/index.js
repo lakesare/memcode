@@ -274,13 +274,16 @@ const getMyFolders = async (request, response) => {
   response.success(folders);
 };
 
+// [claude comment] body: { name, parentId } - parentId nests the new folder in that one, it goes last among its siblings
 const createFolder = async (request, response) => {
   await mustBeAuthenticated(request.currentUser);
   const name = (request.body['name'] || '').trim();
   if (!name) return response.validation(['Folder name is required']);
-  const last = await knex('pdfFolder').where({ userId: request.currentUser.id }).max('position as maxPosition').first();
+  const parentId = request.body['parentId'] ? (await mustOwnFolder(request.body['parentId'], request.currentUser)).id : null;
+  const siblings = knex('pdfFolder').where({ userId: request.currentUser.id });
+  const last = await (parentId ? siblings.where({ parentId }) : siblings.whereNull('parentId')).max('position as maxPosition').first();
   const position = last && last.maxPosition !== null ? last.maxPosition + 1 : 0;
-  const folder = (await knex('pdfFolder').insert({ userId: request.currentUser.id, name, position }).returning('*'))[0];
+  const folder = (await knex('pdfFolder').insert({ userId: request.currentUser.id, name, parentId, position }).returning('*'))[0];
   response.success(folder);
 };
 
@@ -292,23 +295,28 @@ const renameFolder = async (request, response) => {
   response.success(updated);
 };
 
-// [claude comment] the books inside become folderless (they still show under "All")
+// [claude comment] the books and folders inside move up into the folder it was in (or to "All" and the top level)
 const deleteFolder = async (request, response) => {
   const folder = await mustOwnFolder(request.body['folderId'], request.currentUser);
-  await knex('pdfFolder').where({ id: folder.id }).del();
+  await knex.transaction(async (trx) => {
+    await trx('pdf').where({ folderId: folder.id }).update({ folderId: folder.parentId });
+    await trx('pdfFolder').where({ parentId: folder.id }).update({ parentId: folder.parentId });
+    await trx('pdfFolder').where({ id: folder.id }).del();
+  });
   response.success({});
 };
 
 
-// [claude comment] direction -1 swaps the folder with its left neighbour, 1 with its right one; positions are renumbered 0..n-1 on the way
+// [claude comment] direction -1 swaps the folder with its left neighbour among the folders in the same row, 1 with its right one; positions are renumbered 0..n-1 on the way
 const moveFolder = async (request, response) => {
   const folder = await mustOwnFolder(request.body['folderId'], request.currentUser);
   const direction = request.body['direction'] === -1 ? -1 : 1;
-  const folders = await knex('pdfFolder').where({ userId: request.currentUser.id }).orderBy(['position', 'createdAt']);
+  const siblings = knex('pdfFolder').where({ userId: request.currentUser.id });
+  const folders = await (folder.parentId ? siblings.where({ parentId: folder.parentId }) : siblings.whereNull('parentId')).orderBy(['position', 'createdAt']);
   const ids = folders.map((f) => f.id);
   const index = ids.indexOf(folder.id);
   // [claude comment] the "Articles" folder is shown on its own on the right, so moving skips over it
-  const ifArticles = (f) => f.name.trim().toLowerCase() === 'articles';
+  const ifArticles = (f) => !f.parentId && f.name.trim().toLowerCase() === 'articles';
   let otherIndex = index + direction;
   while (otherIndex >= 0 && otherIndex < ids.length && ifArticles(folders[otherIndex])) otherIndex += direction;
   if (!ifArticles(folder) && otherIndex >= 0 && otherIndex < ids.length) {
