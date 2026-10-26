@@ -68,8 +68,6 @@ const html = `
 
     <!-- main js file -->
     <script type="module" src="/index_2.js"></script>
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons"
-      rel="stylesheet">
 
     ${googleAnalyticsScriptTag}
   </html>

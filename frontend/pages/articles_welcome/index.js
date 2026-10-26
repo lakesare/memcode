@@ -4,6 +4,7 @@ import SignInButtons from '~/appComponents/SignInButtons';
 import FakeFlashcards from './components/FakeFlashcards';
 import Courses from './components/Courses';
 import CreateCourseButton from '~/components/CreateCourseButton';
+import Icon from '~/components/Icon';
 
 import NewProblem from '~/pages/courses_id/components/NewProblem';
 
@@ -64,25 +65,25 @@ class Page_articles_welcome extends React.Component {
               {this.renderFeature(
                 'Bold text, code, formulas',
                 <>LaTeX formulas, code highlighting, images in your flashcards.</>,
-                <i className="material-icons">code</i>,
+                <Icon name="code"/>,
                 'formulas'
               )}
               {this.renderFeature(
                 'Sound',
                 <>Listen to any flashcard with natural text-to-speech. <br/>Powered by OpenAI's high-quality voice synthesis.</>,
-                <i className="material-icons -yes">volume_up</i>,
+                <Icon name="volume_up" className="-yes"/>,
                 'sound'
               )}
               {this.renderFeature(
                 'Smooth course creation',
                 'Course creators are first class citizens on Memcode.',
-                <span className="material-icons">dynamic_feed</span>,
+                <Icon name="dynamic_feed"/>,
                 'creations'
               )}
               {this.renderFeature(
                 'Comfortable',
                 'We\'re really trying. Software like this tends to become part of your brain, and we want you to feel like returning to Memcode.',
-                <span className="material-icons">bathtube</span>,
+                <Icon name="bathtub"/>,
                 'comfortable'
               )}
               {this.renderFeature(
@@ -94,19 +95,19 @@ class Page_articles_welcome extends React.Component {
               {this.renderFeature(
                 'SM2 algorithm',
                 'Custom, honed SM2 algorithm.',
-                <span className="material-icons">linear_scale</span>,
+                <Icon name="linear_scale"/>,
                 'algorithm'
               )}
               {this.renderFeature(
                 'We love gif',
                 'One of the only sites with the gifs allowed!',
-                <span className="material-icons">favorite</span>,
+                <Icon name="favorite"/>,
                 'gifs'
               )}
               {this.renderFeature(
                 'Forever free',
                 'We won\'t charge. Not at any point.',
-                <span className="material-icons">insert_emoticon</span>,
+                <Icon name="insert_emoticon"/>,
                 'free'
               )}
             </ul>

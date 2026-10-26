@@ -3,6 +3,7 @@ import MyModel from '~/models/MyModel';
 import SettingsDuck from '~/ducks/SettingsDuck';
 
 import CourseCardLearnReview from '~/appComponents/CourseCardLearnReview';
+import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
@@ -108,7 +109,7 @@ class WhatsNext extends React.Component {
           this.props.currentUser &&
           this.getNextDueDateIn() &&
           <div className="next-review-time">
-            <i className="material-icons timer-icon">timer</i>
+            <Icon name="timer" className="timer-icon"/>
             Next review: {` `}
             <span>{this.getNextDueDateIn()}</span>
           </div>

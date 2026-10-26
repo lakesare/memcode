@@ -175,7 +175,8 @@ const buildServiceWorker = async () => {
     swDest: path.join(outputDir, 'webpacked-service-worker.js'),
     globDirectory: outputDir,
     globPatterns: ['**/*.{js,css,png,jpg,gif,svg,ico,mp3,woff,woff2,ttf,otf,eot,xml,webmanifest}'],
-    globIgnores: ['**/*.map', 'service-worker.bundled.js', 'webpacked-service-worker.js', 'pdfjs/**', 'epub-fonts/**'],
+    // [claude comment] font-awesome.css lists these formats for browsers too old to have a service worker - every browser that has one loads the .woff2
+    globIgnores: ['**/*.map', 'service-worker.bundled.js', 'webpacked-service-worker.js', 'pdfjs/**', 'epub-fonts/**', 'fontawesome-webfont.{eot,svg,ttf,woff}'],
     maximumFileSizeToCacheInBytes: 10 * 1024 * 1024
   });
   warnings.forEach((warning) => console.warn(warning));

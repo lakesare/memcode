@@ -11,6 +11,7 @@ import Pagination from '~/components/Pagination';
 import ListOfCourseCards from '~/appComponents/ListOfCourseCards';
 import CourseCategories from '~/appComponents/CourseCategories';
 import SortBySelect from './components/SortBySelect';
+import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
@@ -192,7 +193,7 @@ class Page_courses extends React.Component {
 
   renderSearchBar = (className = "") =>
     <div className={`search-bar ${className}`}>
-      <i className="material-icons">search</i>
+      <Icon name="search"/>
       <input
         onChange={this.updateSearchString}
         onFocus={this.onFocus}

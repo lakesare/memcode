@@ -14,6 +14,7 @@ import MakeAllDueModal from './MakeAllDueModal';
 import ImportExportModal from '~/appComponents/ImportExportModal';
 import EditFlashcardModal from '~/appComponents/EditFlashcardModal';
 import DeleteFlashcardModal from '~/appComponents/DeleteFlashcardModal';
+import Icon from '~/components/Icon';
 
 class CuilButtons extends React.Component {
   static propTypes = {
@@ -532,7 +533,7 @@ class CuilButtons extends React.Component {
             }}
           >
             <button type="button" className="button more-button">
-              <i className="material-icons">more_vert</i>
+              <Icon name="more_vert"/>
             </button>
           </StandardTooltip>
         </div>

@@ -68,11 +68,15 @@
           max-width: 100%;
         }
 
-        span, i{
+        i{
           color: white; // !important;
           font-size: 46px;
           text-shadow: 0 0 10px rgba(136, 125, 220, 0.5), 0 0 20px rgba(136, 125, 220, 0.2), 0 0 30px rgba(136, 125, 220, 0.2), 0 0 40px rgba(136, 125, 220, 0.2), 0 0 50px rgba(136, 125, 220, 0.2), 0 0 60px rgba(136, 125, 220, 0.2), 0 0 70px rgba(136, 125, 220, 0.2) !important;
           // text-shadow: none !important;
+        }
+        // [claude comment] svg icons ignore text-shadow - the same glow as the text-shadow above
+        svg{
+          filter: drop-shadow(0 0 10px rgba(136, 125, 220, 0.5)) drop-shadow(0 0 30px rgba(136, 125, 220, 0.3));
         }
 
       }
@@ -103,29 +107,29 @@
       }
 
       &.gifs{
-        span, h5{
+        i, h5{
           color: rgb(194, 101, 118);
         }
-        span{
+        i{
           text-shadow: 0 0 10px rgba(238, 84, 84, 0.58), 0 0 70px #ee5454;
         }
       }
 
       &.creations{
-        span, h5{ color: rgb(133, 210, 135); }
+        i, h5{ color: rgb(133, 210, 135); }
       }
 
       &.comfortable{
-        span{
+        i{
           text-shadow: 0 0 10px rgba(55, 160, 221, 0.36), 0 0 20px rgba(55, 160, 221, 0.27), 0 0 30px rgb(44, 122, 168), 0 0 40px rgb(56, 119, 156), 0 0 50px rgba(55, 160, 221, 0.55), 0 0 60px rgb(31, 52, 82), 0 0 70px rgb(32, 65, 97);
         }
-        span, h5{
+        i, h5{
           color: rgb(55, 160, 221);
         }
       }
 
       &.free{
-        span, h5{
+        i, h5{
           color: rgb(133, 210, 135);
         }
       }
@@ -145,7 +149,7 @@
       }
 
       &.algorithm{
-        span, h5{
+        i, h5{
           color: rgb(250, 97, 210);
         }
       }

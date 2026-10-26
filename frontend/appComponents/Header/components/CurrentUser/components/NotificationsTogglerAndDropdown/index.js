@@ -2,6 +2,7 @@ import StandardTooltip from '~/components/StandardTooltip';
 import Loading from '~/components/Loading';
 import disableOnSpeRequest from '~/services/disableOnSpeRequest';
 import clickShine from '~/services/clickShine';
+import Icon from '~/components/Icon';
 
 import NotificationsDuck from '~/ducks/NotificationsDuck';
 
@@ -96,9 +97,7 @@ class NotificationsTogglerAndDropdown extends React.Component {
         onClick={() => clickShine(this, 'ifShining')}
         style={disableOnSpeRequest(spe, { opacity: 1 })}
       >
-        <i className="material-icons">
-          notifications_none
-        </i>
+        <Icon name="notifications_none"/>
         {
           shouldShowCount &&
           <div className="amount-of-unread-notifications">{spe.payload.stats.amountOfUnreadNotifications}</div>

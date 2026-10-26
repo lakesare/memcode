@@ -4,6 +4,7 @@ import isPatreonUsername from '~/../services/isPatreonUsername';
 
 import ThemeToggleButton from '~/appComponents/ThemeToggleButton';
 import StandardTooltip from '~/components/StandardTooltip';
+import Icon from '~/components/Icon';
 import css from './index.scss';
 
 class Subheader extends React.Component {
@@ -76,8 +77,8 @@ class Subheader extends React.Component {
       className={`volume-button ${this.state.volume === 'yes' ? '-yes' : '-no'}`}
       onClick={this.updateVolume}
     >
-      <i className="material-icons -yes">volume_up</i>
-      <i className="material-icons -no">volume_off</i>
+      <Icon name="volume_up" className="-yes"/>
+      <Icon name="volume_off" className="-no"/>
     </button>
 
   renderInaccessibleElement = (element) =>

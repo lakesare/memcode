@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import Tippy from '@tippyjs/react';
+import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
@@ -30,7 +31,7 @@ class StandardTooltip extends React.Component {
         this.props.children ?
           this.props.children :
           <button type="button" className={css.standardTooltipButton}>
-            <i className="material-icons">info</i>
+            <Icon name="info"/>
           </button>
       }
     </Tippy>
