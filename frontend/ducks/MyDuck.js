@@ -330,13 +330,13 @@ const getActions = (dispatch, getState) => ({
     //     console.log("Couldn't parse apiSync() payload from localStorage");
     //   }
     // }
-    // [claude comment] reviews made offline get sent first, otherwise the server answers with the schedule from before them
-    OfflineDuck.getActions(dispatch, getState).sendQueuedChanges()
-      .catch(() => {})
-      .then(() => withOfflineFallback(
+    // [claude comment] reviews made offline get sent first, otherwise the server answers with the schedule from before them - when they can't be sent in time, the offline download (which has them) is used right away
+    OfflineDuck.getActions(dispatch, getState).sendQueuedChangesInTime()
+      .then((ifSent) => withOfflineFallback(
         (spe) => dispatch({ type: SPE_COURSES, spe }),
         (dispatchSpe) => api.get.CourseApi.getMyEverything(dispatchSpe, {}),
-        offlineFallbacks.getMyEverything
+        offlineFallbacks.getMyEverything,
+        ifSent ? {} : { waitForServerMs: 0 }
       ))
       .then(() => {
         setTimeout(() => {

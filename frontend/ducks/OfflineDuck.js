@@ -7,6 +7,7 @@ import changeTypes from '~/services/offline/changeTypes';
 import tempIds from '~/services/offline/tempIds';
 import uploadDataUrlImages from '~/services/offline/uploadDataUrlImages';
 import sendChanges from '~/services/offline/sendChanges';
+import { serverTimeoutMs } from '~/services/offline/withOfflineFallback';
 import FailedFlashcardsDuck from '~/ducks/FailedFlashcardsDuck';
 
 const namespace = 'global.offline';
@@ -253,6 +254,12 @@ const getActions = (dispatch, getState) => {
     set({ nOfQueuedChanges: await storage.countQueuedChanges(), notices: await storage.getNotices() });
   });
 
+  // [claude comment] false when sending is still going after serverTimeoutMs - the changes stay queued and get sent once that request finishes
+  const sendQueuedChangesInTime = () => Promise.race([
+    sendQueuedChanges().then(() => true, () => true),
+    new Promise((resolve) => setTimeout(() => resolve(false), serverTimeoutMs))
+  ]);
+
   const onCourseCreated = async (courseDto) => {
     const meta = await fallbacks.getMeta();
     const newMeta = { ...meta, courseIds: [...meta.courseIds, courseDto.course.id] };
@@ -290,7 +297,7 @@ const getActions = (dispatch, getState) => {
     }
 
     awaitedQueueIds.add(queueId);
-    await sendQueuedChanges().catch(() => {});
+    await sendQueuedChangesInTime();
     awaitedQueueIds.delete(queueId);
     const outcome = outcomes.get(queueId);
     outcomes.delete(queueId);
@@ -503,7 +510,7 @@ const getActions = (dispatch, getState) => {
 
   return {
     loadState, download, turnOff, setIfWithImages, updateChangedCourses, downloadImages, pauseImages,
-    sendQueuedChanges, runChange, runChangeOnPageHide, dismissNotice,
+    sendQueuedChanges, sendQueuedChangesInTime, runChange, runChangeOnPageHide, dismissNotice,
     replaceTempIdsInThisTab
   };
 };
