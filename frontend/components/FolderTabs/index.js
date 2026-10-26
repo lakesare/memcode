@@ -28,13 +28,16 @@ class FolderTabs extends React.Component {
     // [claude comment] (close) => menu items of the "⋯" menu after "New folder"; (folder, close) => menu items of a folder's menu before the common ones; (folder) => something shown before a tab's name
     renderGeneralMenuItems: PropTypes.func,
     renderFolderMenuItems: PropTypes.func,
-    renderMark: PropTypes.func
+    renderMark: PropTypes.func,
+    // [claude comment] false while ownCountOf can still grow (the user page before its server copy arrives) - an open folder that looks empty then isn't swapped for its nested folder yet
+    ifCountsComplete: PropTypes.bool
   }
 
   static defaultProps = {
     renderGeneralMenuItems: () => null,
     renderFolderMenuItems: () => null,
-    renderMark: () => null
+    renderMark: () => null,
+    ifCountsComplete: true
   }
 
   state = {
@@ -49,6 +52,7 @@ class FolderTabs extends React.Component {
   }
 
   componentDidMount = () => {
+    this.avoidEmptySelection();
     document.addEventListener('pointerdown', this.onDocumentPointerDown);
     document.addEventListener('dragstart', this.closeMenu);
     document.addEventListener('dragend', this.onDocumentDragEnd);
@@ -75,10 +79,17 @@ class FolderTabs extends React.Component {
     this.props.folders.length === 0 || this.props.ownCountOf(null) > 0 || this.props.ifDragging
 
   componentDidUpdate = () => {
-    // [claude comment] "All" emptied while open (its last item moved into a folder) - the leftmost folder opens instead
-    if (this.props.selected === 'unsorted' && !this.ifShowingAll()) {
+    this.avoidEmptySelection();
+  }
+
+  // [claude comment] "All" emptied while open (its last item moved into a folder) - the leftmost folder opens instead; an open folder with nothing of its own but nested folders opens its first nested folder (as clicking its tab does)
+  avoidEmptySelection = () => {
+    const selected = this.props.selected;
+    if (selected === 'unsorted' && !this.ifShowingAll()) {
       const first = this.childrenOf(null)[0];
       if (first) this.props.onSelect(folderTree.folderToShow(this.props.folders, first.id, this.props.ownCountOf, this.props.ifPinned));
+    } else if (typeof selected === 'number' && this.props.ifCountsComplete && !this.props.ifDragging && this.ifEmptyWithFolders(selected)) {
+      this.props.onSelect(folderTree.folderToShow(this.props.folders, selected, this.props.ownCountOf, this.props.ifPinned));
     }
   }
 

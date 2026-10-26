@@ -34,6 +34,8 @@ class Courses extends React.Component {
     SettingsActions: PropTypes.object.isRequired,
     isCurrentUser: PropTypes.bool.isRequired,
     folderToOpen: PropTypes.object,
+    // [claude comment] false until the page's server copy brings createdCourses (on the user's own page they show before it)
+    ifCreatedCoursesLoaded: PropTypes.bool,
     createdCourses: PropTypes.array.isRequired
   }
 
@@ -254,6 +256,7 @@ class Courses extends React.Component {
       onRenameFolder={this.renameFolder}
       onMoveFolder={this.moveFolder}
       onDeleteFolder={this.deleteFolder}
+      ifCountsComplete={this.props.ifCreatedCoursesLoaded !== false}
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
       renderMark={(folder) => this.props.Settings.focusedFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}
