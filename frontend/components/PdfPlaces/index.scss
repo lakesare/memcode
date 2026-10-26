@@ -197,6 +197,10 @@
     h2.standard-modal__title{
       font-size: 24px;
       line-height: 1.3;
+      &.-book-title{
+        font-size: 17px;
+        line-height: 1.4;
+      }
     }
     .done{ flex-shrink: 0; }
   }

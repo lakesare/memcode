@@ -290,7 +290,7 @@ class PdfPlaces extends React.Component {
       return <OpenModal onClose={this.closeReview}>
         <section className={`standard-modal ${css.placesModal}`} aria-label="Bookmarks">
           <div className="standard-modal__header">
-            <h2 className="standard-modal__title">{this.props.title ? this.props.title : 'Bookmarks'}</h2>
+            <h2 className={`standard-modal__title ${this.props.title ? '-book-title' : ''}`}>{this.props.title ? this.props.title : 'Bookmarks'}</h2>
             {!this.props.ifAlwaysBig && <button type="button" className="button -purple done" onClick={this.closeReview}>Done</button>}
           </div>
           <div className="standard-modal__main">{list}</div>

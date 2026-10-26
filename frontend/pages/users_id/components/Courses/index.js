@@ -227,7 +227,7 @@ class Courses extends React.Component {
         Focus
         <span className={`focus-switch-dot ${ifFocused ? '-on' : ''}`} aria-hidden="true"/>
       </button>
-      <button type="button" role="menuitem" onClick={() => { close(); this.setState({ importIntoFolderId: folder.id }); }}>Import courses</button>
+      <button type="button" role="menuitem" onClick={() => { close(); this.setState({ importIntoFolderId: folder.id }); }}>Bulk import courses</button>
     </>;
   }
 

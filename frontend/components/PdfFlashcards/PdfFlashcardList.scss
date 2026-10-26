@@ -118,9 +118,9 @@
 }
 
 :local(.flashcardListModal){
-  h2.standard-modal__title{
-    font-size: 22px;
-    line-height: 1.35;
+  h2.standard-modal__title.-book-title{
+    font-size: 17px;
+    line-height: 1.4;
   }
   .standard-modal__main{
     padding: 12px 12px 20px;

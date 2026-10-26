@@ -51,7 +51,7 @@ class PdfFlashcardList extends React.Component {
       return <OpenModal onClose={this.props.onClose}>
         <section className={`standard-modal standard-modal--sm ${css.flashcardListModal}`} aria-label="Flashcards">
           <div className="standard-modal__header">
-            <h2 className="standard-modal__title">{this.props.title ? this.props.title : 'Flashcards'}</h2>
+            <h2 className={`standard-modal__title ${this.props.title ? '-book-title' : ''}`}>{this.props.title ? this.props.title : 'Flashcards'}</h2>
           </div>
           <div className="standard-modal__main">
             {this.renderList(groups)}
