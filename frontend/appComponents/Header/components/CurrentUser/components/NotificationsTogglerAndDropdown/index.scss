@@ -1,3 +1,4 @@
+@use '~/css/clickShine.scss';
 
 :local(.toggler){
   display: flex;
@@ -6,7 +7,8 @@
   height: 31px;
   width: 35px;
   margin-right: 10px;
-  position: relative;
+  border-radius: 3px;
+  @include clickShine.click-shine;
 
   &:hover, &:focus, &[aria-expanded=true]{
     border-radius: 3px;

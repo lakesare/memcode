@@ -1,4 +1,5 @@
 import withRouter from '~/services/withRouter';
+import clickShine from '~/services/clickShine';
 
 import StandardTooltip from '~/components/StandardTooltip';
 import CourseCard from './components/CourseCard';
@@ -16,8 +17,11 @@ class CoursesDropdown extends React.Component {
 
   state = {
     searchString: '',
-    isDropdownVisible: ''
+    isDropdownVisible: '',
+    ifShining: false
   }
+
+  shine = () => clickShine(this, 'ifShining')
 
   componentDidMount = () => {
     document.addEventListener('keydown', this.uiHideDropdownOnEsc, false);
@@ -31,6 +35,7 @@ class CoursesDropdown extends React.Component {
 
   componentWillUnmount = () => {
     document.removeEventListener('keydown', this.uiHideDropdownOnEsc, false);
+    clearTimeout(this.ifShiningTimeout);
   }
 
   uiHideDropdownOnEsc = (event) => {
@@ -154,7 +159,11 @@ class CoursesDropdown extends React.Component {
       width={window.innerWidth >= 500 ? 420 : 800}
     >
       <div className="my-courses-toggler">
-        <button type="button" className="button link courses" onClick={this.state.isDropdownVisible ? this.uiHideDropdown : this.uiShowDropdown}>
+        <button
+          type="button"
+          className={`button link courses ${this.state.ifShining ? '-shining' : ''}`}
+          onClick={() => { this.shine(); if (this.state.isDropdownVisible) { this.uiHideDropdown(); } else { this.uiShowDropdown(); } }}
+        >
           Courses
 
           {this.renderNOfProblemsToReview()}

@@ -1,10 +1,12 @@
 @use '~/css/variables.scss';
+@use '~/css/clickShine.scss';
 
 :local(.header){
   .my-courses-toggler{
     .link.courses{
       margin-right: 10px;
       min-width: 116px;
+      @include clickShine.click-shine;
       // padding-left: 0;
 
       .button.total-n-to-review-button{
@@ -71,7 +73,10 @@
     .my-courses-toggler{
       height: 100%;
     }
-    .link.create, .link.contact, .link.courses{
+    .link.create{
+      @include clickShine.click-shine;
+    }
+    .link.create, .link.contact, .link.courses, .link.books{
       margin-right: 10px;
       height: 100%;
       // border-radius: 0;
@@ -139,7 +144,7 @@
   @media(max-width: 500px){
     a.logo img.halloween{ width: 45px; }
 
-    .link.create, .notifications-toggler{
+    .link.create, .link.books, .notifications-toggler{
       display: none;
     }
     .button.sign-in, .link.courses{

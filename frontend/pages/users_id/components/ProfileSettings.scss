@@ -1,0 +1,28 @@
+:local(.profileSettings){
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 13px;
+
+  button{
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    font: inherit;
+    cursor: pointer;
+    &:hover{ color: #fff; }
+  }
+  .separator{ color: rgba(255, 255, 255, 0.3); }
+  .notice-dot{
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgb(148, 156, 248);
+  }
+}

@@ -1,80 +1,34 @@
 import { Link } from 'react-router';
-import StandardTooltip from '~/components/StandardTooltip';
 import NotificationsTogglerAndDropdown from './components/NotificationsTogglerAndDropdown';
-import SettingsModal from '~/appComponents/SettingsModal';
-import OfflineModal from '~/appComponents/OfflineModal';
 import getUserAvatar from '~/services/getUserAvatar';
-import ThemeToggleButton from '~/appComponents/ThemeToggleButton';
-import SettingsDuck from '~/ducks/SettingsDuck';
+import clickShine from '~/services/clickShine';
 
 import css from './index.scss';
 
+// [claude comment] the avatar only goes to the user's page - Settings, Offline and the theme are on that page (ProfileSettings)
 class CurrentUser extends React.Component {
   static propTypes = {
-    currentUser: PropTypes.object.isRequired,
-    Settings: PropTypes.object.isRequired,
-    SettingsActions: PropTypes.object.isRequired,
-    Offline: PropTypes.object.isRequired
+    currentUser: PropTypes.object.isRequired
   }
 
+  state = {
+    ifShining: false
+  }
 
-  renderDropdown = () =>
-    <ul className="standard-tooltip-dropdown">
-      <li>
-        <Link to={`/users/${this.props.currentUser.id}`} className="dropdown-item">Home</Link>
-      </li>
-      <li>
-        <SettingsModal toggler={<button type="button" className="dropdown-item">Settings</button>}/>
-      </li>
-      <li>
-        <OfflineModal toggler={
-          <button type="button" className="dropdown-item offline-item">
-            {this.props.Offline.notices.length > 0 && (
-              <span className="focus-indicator" aria-hidden="true">•</span>
-            )}
-            Offline
-          </button>
-        }/>
-      </li>
-      <li>
-        <Link to="/books" className="dropdown-item">Books</Link>
-      </li>
-      <li>
-        <ThemeToggleButton/>
-      </li>
-    </ul>
+  componentWillUnmount = () => {
+    clearTimeout(this.ifShiningTimeout);
+  }
 
-  renderAvatar = () =>
-    <StandardTooltip
-      tooltipEl={this.renderDropdown()}
-      tooltipProps={{
-        interactive: true,
-        placement: 'bottom-end',
-        trigger: 'mouseenter click',
-        arrow: false
-      }}
-      width={60}
-    >
-      <div className="_tippy-needs-this-div">
-        <Link className="avatar" to={`/users/${this.props.currentUser.id}`}>
-          <img src={getUserAvatar(this.props.currentUser)}/>
-        </Link>
-      </div>
-    </StandardTooltip>
+  // [claude comment] also when the click lands on the page that's already open
+  shine = () => clickShine(this, 'ifShining')
 
   render = () =>
     <section className={`current-user ${css.currentUser}`}>
       <NotificationsTogglerAndDropdown currentUser={this.props.currentUser}/>
-      {this.renderAvatar()}
+      <Link className={`avatar ${this.state.ifShining ? '-shining' : ''}`} to={`/users/${this.props.currentUser.id}`} onClick={this.shine}>
+        <img src={getUserAvatar(this.props.currentUser)}/>
+      </Link>
     </section>
 }
 
-export default connect(
-  (state) => ({
-    Settings: state.global.Settings,
-    Offline: state.global.Offline
-  }),
-  (dispatch) => ({
-    SettingsActions: SettingsDuck.getActions(dispatch)
-  })
-)(CurrentUser);
+export default CurrentUser;

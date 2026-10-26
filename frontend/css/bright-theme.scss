@@ -717,6 +717,14 @@ body.-bright-theme{
 
   .page-layout > .aside{
     .books-hint p{ color: rgb(118, 100, 86); }
+    // [claude comment] "Settings · Offline · Theme" under the avatar (ProfileSettings)
+    .user .user-details nav{
+      button{
+        color: rgb(118, 100, 86);
+        &:hover{ color: rgb(26, 18, 13); }
+      }
+      .separator{ color: rgba(65, 52, 44, 0.35); }
+    }
     .user, .skills, .stats, .books-hint{
       border-top-color: rgba(65, 52, 44, 0.12);
       h1{ color: rgb(118, 100, 86); }

@@ -1,6 +1,8 @@
 import capitalize from '~/services/capitalize';
 import getUserAvatar from '~/services/getUserAvatar';
 import MyModel from '~/models/MyModel';
+import ProfileSettings from './ProfileSettings';
+import clickShine from '~/services/clickShine';
 import { Link } from 'react-router';
 
 import { Pie } from 'react-chartjs-2';
@@ -25,7 +27,12 @@ class UserInfo extends React.Component {
 
   state = {
     // [claude comment] { text, x, y } - the hovered slice of the pie; drawn as html, because the pie's own tooltip gets cut off at the edges of its small canvas
-    pieTooltip: null
+    pieTooltip: null,
+    ifAvatarShining: false
+  }
+
+  componentWillUnmount = () => {
+    clearTimeout(this.ifAvatarShiningTimeout);
   }
 
   onPieTooltip = ({ tooltip }) => {
@@ -45,7 +52,10 @@ class UserInfo extends React.Component {
     <div className="user">
       <div className="user-details">
         <div className="username">{capitalize(user.username)}</div>
-        <img src={getUserAvatar(user)} alt="avatar"/>
+        <span className={`avatar ${this.state.ifAvatarShining ? '-shining' : ''}`} onClick={() => clickShine(this, 'ifAvatarShining')}>
+          <img src={getUserAvatar(user)} alt="avatar"/>
+        </span>
+        {this.props.isCurrentUser && <ProfileSettings/>}
       </div>
     </div>
 

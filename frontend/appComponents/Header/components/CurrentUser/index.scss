@@ -1,26 +1,11 @@
+@use '~/css/clickShine.scss';
+
 :local(.currentUser) {
-  .standard-tooltip-dropdown {
-    .toggle-button{
-      position: relative;
-      right: -9px;
-    }
+  display: flex;
+  align-items: center;
 
-    .offline-item {
-      display: flex;
-      align-items: center;
-      justify-content: end;
-
-      .focus-indicator {
-        width: 5px;
-        height: 5px;
-        background-color: rgb(148, 156, 248);
-        border-radius: 50%;
-        content: "";
-        font-size: 0;
-        line-height: 0;
-        margin-left: 5px;
-        margin-right: 5px;
-      }
-    }
+  .avatar{
+    border-radius: 50%;
+    @include clickShine.click-shine(0.7);
   }
 }

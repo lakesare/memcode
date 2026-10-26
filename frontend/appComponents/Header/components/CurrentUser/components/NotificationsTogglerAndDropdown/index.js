@@ -1,6 +1,7 @@
 import StandardTooltip from '~/components/StandardTooltip';
 import Loading from '~/components/Loading';
 import disableOnSpeRequest from '~/services/disableOnSpeRequest';
+import clickShine from '~/services/clickShine';
 
 import NotificationsDuck from '~/ducks/NotificationsDuck';
 
@@ -16,7 +17,12 @@ class NotificationsTogglerAndDropdown extends React.Component {
   }
 
   state = {
-    speLoadMoreNotifications: {}
+    speLoadMoreNotifications: {},
+    ifShining: false
+  }
+
+  componentWillUnmount = () => {
+    clearTimeout(this.ifShiningTimeout);
   }
 
   componentDidMount() {
@@ -85,7 +91,9 @@ class NotificationsTogglerAndDropdown extends React.Component {
           notifications-toggler
           ${css.toggler}
           ${shouldAnimate ? '-there-are-unread-notifications' : '-there-are-no-unread-notifications'}
+          ${this.state.ifShining ? '-shining' : ''}
         `}
+        onClick={() => clickShine(this, 'ifShining')}
         style={disableOnSpeRequest(spe, { opacity: 1 })}
       >
         <i className="material-icons">

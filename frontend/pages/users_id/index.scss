@@ -1,3 +1,5 @@
+@use '~/css/clickShine.scss';
+
 :local(.main){
   // [claude comment] the profile and its stats in a column on the left, the courses at the top on the right
   .container.page-layout{
@@ -65,11 +67,19 @@
         font-size: 26px;
         line-height: 1.1;
       }
-      img{
-        width: 100%;
-        aspect-ratio: 1;
-        object-fit: cover;
+      // [claude comment] the avatar shines when clicked, as the header's does
+      .avatar{
+        display: block;
         border-radius: 10px;
+        cursor: pointer;
+        @include clickShine.click-shine(0.7);
+        img{
+          display: block;
+          width: 100%;
+          aspect-ratio: 1;
+          object-fit: cover;
+          border-radius: 10px;
+        }
       }
     }
 
@@ -198,7 +208,7 @@
       flex: none;
       width: auto;
       margin-top: 20px;
-      .user img{ width: 160px; }
+      .user .avatar{ width: 160px; }
     }
   }
 }
