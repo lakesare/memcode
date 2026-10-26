@@ -271,7 +271,10 @@ class FolderTabs extends React.Component {
         {topRow.filter((f) => !this.props.ifPinned(f)).map(this.renderFolderTab)}
         {this.renderNewFolderInput(null)}
         {topRow.filter(this.props.ifPinned).map(this.renderFolderTab)}
-        <button
+        {
+          // [claude comment] with no folders yet, "All" would be a tab on its own - only the "⋯" (with "New folder") shows
+          this.props.folders.length > 0 &&
+          <button
           type="button"
           role="tab"
           aria-selected={selected === 'unsorted'}
@@ -282,6 +285,7 @@ class FolderTabs extends React.Component {
           All<span className="count">{this.props.ownCountOf(null)}</span>
           {this.renderSameFolderHint('unsorted')}
         </button>
+        }
         <span className="folder-menu-holder">
           <button
             type="button"

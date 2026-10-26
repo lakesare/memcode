@@ -16,6 +16,21 @@
 
   .empty{ opacity: 0.6; }
 
+  .no-courses{
+    .empty{ margin: 0 0 18px; }
+    .buttons{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      // [claude comment] white text on memcode's light purple is hard to read
+      .create-course{
+        background: rgb(98, 140, 159);
+        color: #fff;
+        &:hover{ background: rgb(112, 156, 176); }
+      }
+    }
+  }
+
   .list-of-courses{
     > .course-slot{
       position: relative;

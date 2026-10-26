@@ -723,7 +723,8 @@ body.-bright-theme{
   }
 
   .page-layout > .aside{
-    .user, .skills, .stats{
+    .books-hint p{ color: rgb(118, 100, 86); }
+    .user, .skills, .stats, .books-hint{
       border-top-color: rgba(65, 52, 44, 0.12);
       h1{ color: rgb(118, 100, 86); }
     }
@@ -823,4 +824,13 @@ body.-bright-theme main .container.pdfs-page{
 @keyframes book-highlight-bright{
   0%, 40%{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
   100%{ background: rgb(234, 225, 220); box-shadow: 0 0 0 2px transparent; }
+}
+
+// [claude comment] the user page with no courses yet, and its "Books" hint
+body.-bright-theme main .page-layout{
+  .no-courses .button.-white, .books-hint .button.-white{
+    background: rgb(234, 225, 220);
+    color: rgb(65, 52, 44);
+    &:hover{ background: rgba(214, 186, 175, 0.85); }
+  }
 }

@@ -1,6 +1,7 @@
 import capitalize from '~/services/capitalize';
 import getUserAvatar from '~/services/getUserAvatar';
 import MyModel from '~/models/MyModel';
+import { Link } from 'react-router';
 
 import { Pie } from 'react-chartjs-2';
 
@@ -13,6 +14,8 @@ class UserInfo extends React.Component {
     // [claude comment] skills and stats come with the page from the server - null while it loads
     skills: PropTypes.array,
     stats: PropTypes.object,
+    // [claude comment] how many books the user has on /books - null while unknown (and on other users' pages)
+    nOfBooks: PropTypes.number,
     isCurrentUser: PropTypes.bool.isRequired,
     My: PropTypes.object.isRequired,
     Settings: PropTypes.object.isRequired,
@@ -63,19 +66,7 @@ class UserInfo extends React.Component {
   }
 
   renderSkills = (skills) => {
-    let max;
-    if (!skills[0]) {
-      skills = [
-        { categoryName: 'Computer Science', nOfFlashcards: 0 },
-        { categoryName: 'Mathematics', nOfFlashcards: 0 },
-        { categoryName: 'Biology', nOfFlashcards: 0 },
-        { categoryName: 'Politics', nOfFlashcards: 0 },
-        { categoryName: 'Literature', nOfFlashcards: 0 },
-      ];
-      max = 1;
-    } else {
-      max = skills[0].nOfFlashcards;
-    }
+    const max = skills[0].nOfFlashcards;
 
     return <div className="skills">
       <h1>Skills</h1>
@@ -189,6 +180,7 @@ class UserInfo extends React.Component {
       { label: 'Learned', n: nLearned, color: 'rgb(88, 187, 125)' },
       { label: 'Not learned yet', n: nNotLearned, color: 'rgb(105, 104, 150)' }
     ];
+    if (nDue + nLearned + nNotLearned === 0) return null;
     return <div className="stats">
       <h1>
         Progress
@@ -222,11 +214,19 @@ class UserInfo extends React.Component {
     const skills = this.props.isCurrentUser && this.ownFolderSkills() ? this.ownFolderSkills() : this.props.skills;
     return <div className="wrapper">
       {this.renderUser(this.props.user)}
-      {skills && this.renderSkills(skills)}
+      {skills && skills.length > 0 && this.renderSkills(skills)}
       {
         this.props.isCurrentUser ?
           (this.props.My.coursesAlreadyFetched && this.renderOwnProgress()) :
           (this.props.stats && this.renderStats(this.props.stats))
+      }
+      {
+        this.props.isCurrentUser && this.props.nOfBooks === 0 &&
+        <div className="books-hint">
+          <h1>Books</h1>
+          <p>Read PDFs, EPUBs and articles in memcode, and turn the words you look up into flashcards.</p>
+          <Link to="/books" className="button -white">Add a book</Link>
+        </div>
       }
     </div>;
   }

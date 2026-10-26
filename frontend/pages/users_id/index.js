@@ -49,13 +49,14 @@ class Page_users_id extends React.Component {
   ifCurrentUser = () =>
     !!(this.props.currentUser && this.props.currentUser.id.toString() === this.props.match.params.id)
 
-  renderPage = ({ user, createdCourses, skills, stats }) =>
+  renderPage = ({ user, createdCourses, skills, stats, nOfBooks }) =>
     <div className="container page-layout">
       <aside className="aside">
         <UserInfo
           user={user}
           skills={skills}
           stats={stats}
+          nOfBooks={nOfBooks}
           isCurrentUser={this.ifCurrentUser()}
           onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
         />
@@ -80,7 +81,7 @@ class Page_users_id extends React.Component {
     return <Main className={css.main}>
       {
         payload ? this.renderPage(payload) :
-        this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, stats: null }) :
+        this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, stats: null, nOfBooks: null }) :
         <Loading spe={this.state.speGetPage}/>
       }
     </Main>;

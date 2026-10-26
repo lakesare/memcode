@@ -85,7 +85,12 @@ const getUserPage = async (request, response) => {
     nOfCoursesCreated
   };
 
-  response.success({ user, createdCourses, skills: folderSkills.length > 0 ? folderSkills : skillsOnly5, stats });
+  // [claude comment] only for the user's own page - while it's 0, the page offers to add a first book on /books
+  const nOfBooks = currentUser && currentUser.id === userId ?
+    parseInt((await knex('pdf').count().where({ userId }))[0].count) :
+    null;
+
+  response.success({ user, createdCourses, skills: folderSkills.length > 0 ? folderSkills : skillsOnly5, stats, nOfBooks });
 };
 
 export default getUserPage;

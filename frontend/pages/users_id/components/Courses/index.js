@@ -3,7 +3,9 @@ import MyModel from '~/models/MyModel';
 import MyDuck from '~/ducks/MyDuck';
 import SettingsDuck from '~/ducks/SettingsDuck';
 
+import { Link } from 'react-router';
 import ListOfCourseCards from '~/appComponents/ListOfCourseCards';
+import CreateCourseButton from '~/components/CreateCourseButton';
 import FolderTabs from '~/components/FolderTabs';
 import folderTree from '~/components/FolderTabs/folderTree';
 import ImportCoursesModal from './components/ImportCoursesModal';
@@ -281,8 +283,16 @@ class Courses extends React.Component {
             title="Show every course"
           >Courses</button>
         </h1>
-        {this.renderFolders(courseDtos)}
+        {(this.state.folders.length > 0 || courseDtos.length > 0) && this.renderFolders(courseDtos)}
         {
+          courseDtos.length === 0 ?
+            <div className="no-courses">
+              <p className="empty">No courses yet. Make your own, or start learning one of the courses other people made.</p>
+              <div className="buttons">
+                <CreateCourseButton><button type="button" className="button create-course">Create a course</button></CreateCourseButton>
+                <Link to="/courses" className="button -white">Browse courses</Link>
+              </div>
+            </div> :
           visible.length === 0 ?
             (
               selected === 'unsorted' ? <p className="empty">Every course is in a folder.</p> :

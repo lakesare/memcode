@@ -17,7 +17,7 @@
       flex-direction: column;
     }
 
-    .user, .skills, .stats{
+    .user, .skills, .stats, .books-hint{
       padding: 22px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.07);
       &:first-child{ padding-top: 0; border-top: none; }
@@ -43,6 +43,16 @@
         letter-spacing: 0.08em;
         text-transform: uppercase;
       }
+    }
+
+    .books-hint{
+      p{
+        margin: 0 0 14px;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .button{ display: inline-block; }
     }
 
     .user{
