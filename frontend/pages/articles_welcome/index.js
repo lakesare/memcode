@@ -106,7 +106,7 @@ class Page_articles_welcome extends React.Component {
               )}
               {this.renderFeature(
                 'Works offline',
-                'Review and edit your courses without internet. Changes sync once you\'re back online.',
+                'Review and edit your courses without internet.',
                 <Icon name="download_for_offline"/>,
                 'offline'
               )}
