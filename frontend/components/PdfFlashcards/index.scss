@@ -1,64 +1,26 @@
 @use '~/css/problemWrapper.scss';
 
 :local(.flashcards){
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  // [claude comment] pinned near the top rather than centred, so the modal doesn't move when the suggestions arrive and it grows
-  align-items: flex-start;
-  justify-content: center;
-  padding: min(8vh, 64px) 12px 12px;
-  background: rgba(20, 21, 24, 0.55);
-
-  .panel{
-    display: flex;
-    flex-direction: column;
-    width: min(1060px, 100%);
-    max-height: calc(100dvh - min(8vh, 64px) - 12px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0 0 14px;
-    border-radius: 12px;
-    background: #1f2340;
-    color: #fff;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-
-    header{
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 8px 8px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      h3{
-        margin: 0;
-        font-size: 15px;
-        font-weight: 700;
-        line-height: 1.6;
-        // [claude comment] the marked words as they look in the book: the marker's colour over the page, with the stroke's round ends
-        mark.marked{
-          padding: 1px 9px;
-          border-radius: 999px;
-          background: color-mix(in srgb, var(--mark-color) 45%, #fff);
-          color: #1f2340;
-          box-decoration-break: clone;
-          -webkit-box-decoration-break: clone;
-        }
-      }
-      .close{
-        width: 36px;
-        height: 36px;
-        border: none;
-        background: transparent;
-        font-size: 24px;
-        line-height: 1;
-        color: rgba(255, 255, 255, 0.6);
-        cursor: pointer;
-      }
+  // [claude comment] the marked words as they look in the book: the marker's colour over the page, with the stroke's round ends
+  h2.standard-modal__title{
+    line-height: 1.5;
+    mark.marked{
+      padding: 1px 12px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--mark-color) 45%, #fff);
+      color: #1f2340;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
     }
+  }
+
+  .standard-modal__main{
+    padding-top: 20px;
+    padding-bottom: 16px;
+    color: #fff;
 
     .status{
-      margin: 14px 16px;
+      margin: 0;
       color: rgba(255, 255, 255, 0.7);
       font-size: 14px;
       line-height: 1.5;
@@ -66,8 +28,8 @@
     }
 
     .cards{
-      margin: 12px 0 0;
-      padding: 0 16px;
+      margin: 0;
+      padding: 0;
       list-style: none;
 
       &.-stale{
@@ -115,7 +77,6 @@
 
     footer{
       margin-top: 14px;
-      padding: 0 16px;
       .footer-buttons{
         display: flex;
         align-items: center;

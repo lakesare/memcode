@@ -2,6 +2,7 @@ import api from '~/api';
 import { loadPdf } from '~/services/pdf/loadPdf';
 import { DEFAULT_TEXT_SIZE, epubDimsFor, ifNeedsAnchors, anchorOldMarks, indexOf, marksInLayout } from '~/services/epub/epubMarks';
 import PdfPlaces, { forgetSnapshots } from '~/components/PdfPlaces';
+import OpenModal from '~/components/OpenModal';
 
 import css from './BookmarksModal.scss';
 
@@ -25,19 +26,13 @@ class BookmarksModal extends React.Component {
   }
 
   componentDidMount = () => {
-    document.addEventListener('keydown', this.onKeyDown);
     this.load();
   }
 
   componentWillUnmount = () => {
     this.unmounted = true;
-    document.removeEventListener('keydown', this.onKeyDown);
     if (this.state.pdfDocument) forgetSnapshots(this.state.pdfDocument);
     if (this.loadingTask) this.loadingTask.destroy();
-  }
-
-  onKeyDown = (event) => {
-    if (event.key === 'Escape' && this.state.status !== 'success') this.props.onClose();
   }
 
   load = async () => {
@@ -81,12 +76,16 @@ class BookmarksModal extends React.Component {
         onClose={this.props.onClose}
       />;
     } else {
-      return <div className={css.loading} role="dialog" aria-label={`Bookmarks of ${this.props.title}`} onClick={this.props.onClose}>
-        <div className="card" onClick={(event) => event.stopPropagation()}>
-          <h3>{this.props.title}</h3>
-          <p>{this.state.status === 'failure' ? this.state.error : 'Opening the book…'}</p>
-        </div>
-      </div>;
+      return <OpenModal onClose={this.props.onClose}>
+        <section className={`standard-modal standard-modal--sm ${css.loading}`} aria-label={`Bookmarks of ${this.props.title}`}>
+          <div className="standard-modal__header">
+            <h2 className="standard-modal__title">{this.props.title}</h2>
+          </div>
+          <div className="standard-modal__main">
+            <p>{this.state.status === 'failure' ? this.state.error : 'Opening the book…'}</p>
+          </div>
+        </section>
+      </OpenModal>;
     }
   }
 }

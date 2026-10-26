@@ -1,43 +1,50 @@
-:local(.overlay){
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 10vh 16px 16px;
-  background: rgba(20, 21, 24, 0.55);
+// [claude comment] the words flashcards were made from, one per row with its page - in the reader's dropdown and in the library's modal
+@mixin word-list{
+  .list{
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    list-style: none;
+
+    button{
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 10px 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #fff;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      &:hover{ background: rgba(255, 255, 255, 0.08); }
+
+      .word{
+        font-size: 15px;
+        font-weight: 600;
+        .n-of-cards{
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 12px;
+          font-weight: 700;
+        }
+      }
+      .page{
+        flex-shrink: 0;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 12px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
 }
 
 :local(.flashcardList){
-  &.-modal{
-    position: static;
-    width: min(420px, 100%);
-    max-height: 75dvh;
-    header h3{
-      white-space: normal;
-      line-height: 1.35;
-    }
-  }
-
-  footer{
-    flex-shrink: 0;
-    padding: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    .course{
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 40px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      text-decoration: none;
-      &:hover{ background: rgba(255, 255, 255, 0.24); }
-    }
-  }
   position: absolute;
   top: calc(100% + 6px);
   right: 8px;
@@ -107,46 +114,26 @@
     }
   }
 
+  @include word-list;
+}
+
+:local(.flashcardListModal){
+  h2.standard-modal__title{
+    font-size: 22px;
+    line-height: 1.35;
+  }
+  .standard-modal__main{
+    padding: 12px 12px 20px;
+    color: #fff;
+  }
+  @include word-list;
   .list{
-    margin: 0;
-    padding: 6px;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    list-style: none;
-
-    button{
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      width: 100%;
-      padding: 10px 10px;
-      border: none;
-      border-radius: 7px;
-      background: transparent;
-      color: #fff;
-      font-family: inherit;
-      text-align: left;
-      cursor: pointer;
-      &:hover{ background: rgba(255, 255, 255, 0.08); }
-
-      .word{
-        font-size: 15px;
-        font-weight: 600;
-        .n-of-cards{
-          color: rgba(255, 255, 255, 0.5);
-          font-size: 12px;
-          font-weight: 700;
-        }
-      }
-      .page{
-        flex-shrink: 0;
-        color: rgba(255, 255, 255, 0.5);
-        font-size: 12px;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-      }
-    }
+    max-height: 55vh;
+    padding: 0;
+  }
+  .open-course{
+    display: block;
+    margin: 16px 8px 0;
+    text-align: center;
   }
 }

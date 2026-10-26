@@ -15,6 +15,10 @@
   justify-content: center;
   // This is necesssary for long modals!
   flex-wrap: wrap;
+  &.-pinned-to-top{
+    align-items: flex-start;
+    padding-top: min(6vh, 50px);
+  }
 
   // Animate opacity!
   opacity: 0;

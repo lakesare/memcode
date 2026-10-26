@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import api from '~/api';
 import Problem from '~/components/Problem';
 import MyDuck from '~/ducks/MyDuck';
+import OpenModal from '~/components/OpenModal';
 
 import css from './index.scss';
 
@@ -32,16 +33,7 @@ class PdfFlashcards extends React.Component {
   }
 
   componentDidMount = () => {
-    document.addEventListener('keydown', this.onKeyDown);
     if (this.props.marked) this.suggest();
-  }
-
-  componentWillUnmount = () => {
-    document.removeEventListener('keydown', this.onKeyDown);
-  }
-
-  onKeyDown = (event) => {
-    if (event.key === 'Escape') this.props.onClose();
   }
 
   suggest = () => {
@@ -156,18 +148,19 @@ class PdfFlashcards extends React.Component {
   }
 
   render = () =>
-    <div className={css.flashcards} onClick={(event) => event.target === event.currentTarget && this.props.onClose()}>
-      <section className="panel" role="dialog" aria-modal="true" aria-label="Add as flashcard">
-        <header>
-          <h3>
+    <OpenModal onClose={this.props.onClose} ifPinnedToTop>
+      <section className={`standard-modal ${css.flashcards}`} aria-label="Add as flashcard">
+        <div className="standard-modal__header">
+          <h2 className="standard-modal__title">
             Add as flashcard
             {this.props.marked && <>: <mark className="marked" style={{ '--mark-color': this.props.color ? this.props.color : '#6aaeff' }}>{this.props.marked}</mark></>}
-          </h3>
-          <button type="button" className="close" onClick={this.props.onClose} aria-label="Close">×</button>
-        </header>
-        {this.renderBody()}
+          </h2>
+        </div>
+        <div className="standard-modal__main">
+          {this.renderBody()}
+        </div>
       </section>
-    </div>
+    </OpenModal>
 }
 
 export default connect(

@@ -1,6 +1,8 @@
 import { textLinesOf, lineSpacingOf, SNAPSHOT_CONTEXT_LINES } from '~/services/pdf/textLinesOf';
 import { READ_MARK_COLOR } from '~/services/pdf/geometry';
 
+import OpenModal from '~/components/OpenModal';
+
 import css from './index.scss';
 
 
@@ -211,9 +213,17 @@ class PdfPlaces extends React.Component {
     if (this.state.menuKey && !event.target.closest('.place-menu, .place-menu-button')) this.setState({ menuKey: null });
   }
 
+  // [claude comment] the review modal handles Escape itself (closeReview)
   onKeyDown = (event) => {
-    if (event.key === 'Escape') {
-      if (this.state.ifReviewing && !this.props.ifAlwaysBig) { this.setState({ ifReviewing: false }); } else { this.props.onClose(); }
+    if (event.key === 'Escape' && !this.state.ifReviewing) this.props.onClose();
+  }
+
+  // [claude comment] in the reader, closing the review goes back to the dropdown; the library's bookmarks are only the review
+  closeReview = () => {
+    if (this.props.ifAlwaysBig) {
+      this.props.onClose();
+    } else {
+      this.setState({ ifReviewing: false });
     }
   }
 
@@ -228,20 +238,7 @@ class PdfPlaces extends React.Component {
     const currentIndex = places.findIndex((p) => p.page >= (this.props.currentPage || 1));
 
     const ifReviewing = this.state.ifReviewing;
-    return <div className={`${css.places} ${ifReviewing ? '-reviewing' : ''}`} role="dialog" aria-label="Bookmarks">
-      <header>
-        <h3>{this.props.title ? this.props.title : <>Bookmarks <span className="count">{places.length}</span></>}</h3>
-        <div className="header-buttons">
-          {
-            places.length > 0 && !this.props.ifAlwaysBig &&
-            <button type="button" className={`review ${ifReviewing ? '-active' : ''}`} onClick={() => this.setState({ ifReviewing: !ifReviewing })}>
-              {ifReviewing ? 'Done' : 'Review'}
-            </button>
-          }
-          <button type="button" className="close" onClick={this.props.onClose} aria-label="Close">×</button>
-        </div>
-      </header>
-
+    const list = (
       <div className="list" ref={this.setListEl}>
         {
           places.length === 0 &&
@@ -288,7 +285,29 @@ class PdfPlaces extends React.Component {
           )
         }
       </div>
-    </div>
+    );
+    if (ifReviewing) {
+      return <OpenModal onClose={this.closeReview}>
+        <section className={`standard-modal ${css.placesModal}`} aria-label="Bookmarks">
+          <div className="standard-modal__header">
+            <h2 className="standard-modal__title">{this.props.title ? this.props.title : 'Bookmarks'}</h2>
+            {!this.props.ifAlwaysBig && <button type="button" className="button -purple done" onClick={this.closeReview}>Done</button>}
+          </div>
+          <div className="standard-modal__main">{list}</div>
+        </section>
+      </OpenModal>;
+    } else {
+      return <div className={css.places} role="dialog" aria-label="Bookmarks">
+        <header>
+          <h3>Bookmarks <span className="count">{places.length}</span></h3>
+          <div className="header-buttons">
+            {places.length > 0 && <button type="button" className="review" onClick={() => this.setState({ ifReviewing: true })}>Review</button>}
+            <button type="button" className="close" onClick={this.props.onClose} aria-label="Close">×</button>
+          </div>
+        </header>
+        {list}
+      </div>;
+    }
   }
 }
 
