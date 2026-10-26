@@ -55,7 +55,7 @@ class Page_articles_welcome extends React.Component {
             </h2>
 
             <CreateCourseButton>
-              <button className="button -orange -move-up-on-hover -with-radius" type="button">Use for Free, Forever →</button>
+              <button className="button -orange -move-up-on-hover -with-radius" type="button">Create your first course →</button>
             </CreateCourseButton>
             {/* <hr/> */}
           </section>
@@ -105,10 +105,10 @@ class Page_articles_welcome extends React.Component {
                 'gifs'
               )}
               {this.renderFeature(
-                'Forever free',
-                'We won\'t charge. Not at any point.',
-                <Icon name="insert_emoticon"/>,
-                'free'
+                'Works offline',
+                'Review and edit your courses without internet. Changes sync once you\'re back online.',
+                <Icon name="download_for_offline"/>,
+                'offline'
               )}
             </ul>
           </section>

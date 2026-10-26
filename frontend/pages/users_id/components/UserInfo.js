@@ -53,7 +53,7 @@ class UserInfo extends React.Component {
       <div className="user-details">
         <div className="username">{capitalize(user.username)}</div>
         <span className={`avatar ${this.state.ifAvatarShining ? '-shining' : ''}`} onClick={() => clickShine(this, 'ifAvatarShining')}>
-          <img src={getUserAvatar(user)} alt="avatar"/>
+          <img src={getUserAvatar(user)} alt=""/>
         </span>
         {this.props.isCurrentUser && <ProfileSettings/>}
       </div>

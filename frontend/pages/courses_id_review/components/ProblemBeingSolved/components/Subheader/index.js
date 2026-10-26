@@ -5,6 +5,7 @@ import isPatreonUsername from '~/../services/isPatreonUsername';
 import ThemeToggleButton from '~/appComponents/ThemeToggleButton';
 import StandardTooltip from '~/components/StandardTooltip';
 import Icon from '~/components/Icon';
+import FileDropArea, { pasteShortcut } from '~/components/FileDropArea';
 import css from './index.scss';
 
 class Subheader extends React.Component {
@@ -27,7 +28,8 @@ class Subheader extends React.Component {
   }
 
   state = {
-    volume: localStorage.getItem('volume') || 'no'
+    volume: localStorage.getItem('volume') || 'no',
+    ifUploadingBackground: false
   }
 
   updateVolume = () => {
@@ -123,6 +125,20 @@ class Subheader extends React.Component {
       </button> :
       this.renderInaccessibleElement(element)
 
+  ifCanSetAnyBackground = () =>
+    !!(this.props.currentUser && isPatreonUsername(this.props.currentUser.username))
+
+  uploadBackground = (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    this.setState({ ifUploadingBackground: true });
+    fetch('/api/files/upload', { method: 'POST', body: formData })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Upload failed'))))
+      .then(({ url }) => this.props.SettingsActions.updateSetting('backgroundImage', url))
+      .catch((error) => console.log(error))
+      .finally(() => this.setState({ ifUploadingBackground: false }));
+  }
+
   renderBgImageButton = () =>
     <div>
       <StandardTooltip
@@ -134,18 +150,21 @@ class Subheader extends React.Component {
             {this.renderElement('Plasma', 'https://images.unsplash.com/photo-1461511669078-d46bf351cd6e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=2850&q=80')}
             {/* {this.renderElement('Halloween', 'https://www.simplebooth.com/blog/wp-content/uploads/2019/10/black-cat-halloween-photo-booth-backdrop.png')} */}
             {
-              this.props.currentUser &&
-              isPatreonUsername(this.props.currentUser.username) &&
+              this.ifCanSetAnyBackground() &&
               <input
                 type="text"
                 style={{ "width": 20, "paddingLeft": 3 }}
                 placeholder="url"
-                defaultValue={this.props.Settings.backgroundImage || ''}
+                value={this.props.Settings.backgroundImage || ''}
                 onChange={(e) => {
                   const url = e.target.value;
                   this.props.SettingsActions.updateSetting('backgroundImage', url);
                 }}
               />
+            }
+            {
+              this.ifCanSetAnyBackground() &&
+              <FileDropArea onFile={this.uploadBackground} className="bg-drop-area" label={`${pasteShortcut} or`} chooseLabel="upload"/>
             }
             {this.renderElement('╳', false)}
           </div>
@@ -163,7 +182,7 @@ class Subheader extends React.Component {
           type="button"
           className={`bg-image-button ${this.props.Settings.backgroundImage ? '-on' : '-off'}`}
         >
-          <i className="fa fa-picture-o"/>
+          <i className={this.state.ifUploadingBackground ? 'fa fa-spinner fa-spin' : 'fa fa-picture-o'}/>
         </button>
       </StandardTooltip>
     </div>

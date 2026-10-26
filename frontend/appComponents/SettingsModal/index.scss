@@ -61,12 +61,9 @@
         align-items: center;
         gap: 10px;
 
-        .file-input-button{
-          flex-shrink: 0;
-          padding: 8px 16px;
-          font-size: 14px;
-          cursor: pointer;
-          &:hover{ background-color: rgba(255, 255, 255, 0.1); }
+        .file-drop-area{
+          flex: 1;
+          min-height: 80px;
         }
       }
     }

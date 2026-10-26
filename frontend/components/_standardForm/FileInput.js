@@ -1,4 +1,5 @@
 import FormLineLayout from './components/FormLineLayout';
+import FileDropArea from '~/components/FileDropArea';
 
 class FileInput extends React.Component {
   static propTypes = {
@@ -23,18 +24,15 @@ class FileInput extends React.Component {
     previewSize: 80
   }
 
-  handleFileChange = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      // Update form state with the file
-      this.props.updateFormState({
-        ...this.props.formState,
-        [this.props.name]: file
-      });
+  selectFile = (file) => {
+    // Update form state with the file
+    this.props.updateFormState({
+      ...this.props.formState,
+      [this.props.name]: file
+    });
 
-      // Call optional callback
-      this.props.onFileSelected(file);
-    }
+    // Call optional callback
+    this.props.onFileSelected(file);
   }
 
   renderPreview = () => {
@@ -70,13 +68,6 @@ class FileInput extends React.Component {
     return null;
   }
 
-  triggerFileInput = () => {
-    const fileInput = document.getElementById(this.props.name);
-    if (fileInput) {
-      fileInput.click();
-    }
-  }
-
   render = () => {
 
     return (
@@ -87,23 +78,7 @@ class FileInput extends React.Component {
       >
         <div className="file-input-container">
           <div className="file-input-wrapper">
-            {/* Hidden file input */}
-            <input
-              type="file"
-              id={this.props.name}
-              accept={this.props.accept}
-              onChange={this.handleFileChange}
-              style={{ display: 'none' }}
-            />
-
-            {/* Custom button */}
-            <button
-              type="button"
-              className="button -white file-input-button"
-              onClick={this.triggerFileInput}
-            >
-              Choose File
-            </button>
+            <FileDropArea accept={this.props.accept} onFile={this.selectFile} className="file-drop-area"/>
           </div>
 
           {this.renderPreview()}

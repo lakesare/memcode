@@ -45,6 +45,14 @@
           background: rgba(255, 255, 255, 0.24);
         }
       }
+      .bg-drop-area{
+        flex-shrink: 0;
+        margin-left: 2px;
+        padding: 0 12px;
+        font-size: 12px;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
     }
 
     .needs-patreon{

@@ -1,0 +1,48 @@
+:local(.area) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 16px;
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  font-size: 13px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+  outline: none;
+
+  &:hover {
+    border-color: rgb(148, 156, 248);
+  }
+
+  // [claude comment] selected (also while its "click to choose" has the focus) - a paste now goes here
+  &:focus-within {
+    border-color: rgb(148, 156, 248);
+  }
+
+  .choose {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+
+    // [claude comment] bolder without font-weight, which would widen the text and shift the line on hover
+    &:hover {
+      -webkit-text-stroke: 0.5px currentColor;
+    }
+  }
+
+  .message {
+    color: rgb(175, 180, 242);
+  }
+
+  &.-dragging-over {
+    border-color: rgb(148, 156, 248);
+    background: rgba(148, 156, 248, 0.15);
+    color: white;
+  }
+}
