@@ -63,7 +63,7 @@ class CoursesDropdown extends React.Component {
       .filter((dto) => !this.props.Settings.pinnedCourseIds.includes(dto.course.id))
       .map(MyModel.dtoToCourseCardProps);
 
-    courseDtos = MyModel.coursesInFolderTree(courseDtos, this.props.Settings.focusedFolderId, this.props.My);
+    courseDtos = MyModel.filterCoursesByFolder(courseDtos, this.props.Settings.focusedFolderId, this.props.My);
 
     MyModel.sortByHowMuchToDo(courseDtos);
     return courseDtos;
@@ -74,7 +74,7 @@ class CoursesDropdown extends React.Component {
       this.props.Settings.pinnedCourseIds.includes(dto.course.id)
     );
 
-    pinned = MyModel.coursesInFolderTree(pinned, this.props.Settings.focusedFolderId, this.props.My);
+    pinned = MyModel.filterCoursesByFolder(pinned, this.props.Settings.focusedFolderId, this.props.My);
 
     pinned = pinned
       .map(MyModel.dtoToCourseCardProps)
@@ -128,7 +128,7 @@ class CoursesDropdown extends React.Component {
   renderNOfProblemsToReview = () => {
     let courses = this.props.My.courses;
 
-    courses = MyModel.coursesInFolderTree(courses, this.props.Settings.focusedFolderId, this.props.My);
+    courses = MyModel.filterCoursesByFolder(courses, this.props.Settings.focusedFolderId, this.props.My);
 
     const dtosToReview = MyModel.getDtosToReview(courses);
     const nOfProblems = MyModel.countAllProblemsToReview(dtosToReview);

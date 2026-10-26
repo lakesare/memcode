@@ -71,7 +71,7 @@ class UserInfo extends React.Component {
       .map((folder) => ({
         folderId: folder.id,
         categoryName: folder.name,
-        nOfFlashcards: MyModel.coursesInFolderTree(My.courses, folder.id, My).reduce((sum, dto) => sum + MyModel.getLearnedProblems(dto).length, 0)
+        nOfFlashcards: MyModel.filterCoursesByFolder(My.courses, folder.id, My).reduce((sum, dto) => sum + MyModel.getLearnedProblems(dto).length, 0)
       }))
       .filter((skill) => skill.nOfFlashcards > 0)
       .sort((a, b) => b.nOfFlashcards - a.nOfFlashcards);
@@ -186,7 +186,7 @@ class UserInfo extends React.Component {
     if (selected === 'unsorted') {
       return My.courses.filter((dto) => !(My.coursePlacements && My.coursePlacements[dto.course.id]));
     } else if (typeof selected === 'number') {
-      return MyModel.coursesInFolderTree(My.courses, selected, My);
+      return MyModel.filterCoursesByFolder(My.courses, selected, My);
     } else {
       return My.courses;
     }

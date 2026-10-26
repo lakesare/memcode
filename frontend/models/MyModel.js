@@ -153,7 +153,7 @@ const dtoToCourseCardProps = (dto) => {
 };
 
 // [claude comment] the courses in this folder (e.g. the focused one) and the folders nested in it; all courses when there's no folder, or the folders aren't loaded, or the folder is gone
-const coursesInFolderTree = (courses, folderId, My) => {
+const filterCoursesByFolder = (courses, folderId, My) => {
   const folders = My.courseFolders;
   if (!folderId || !folders || !folders.some((f) => f.id === folderId)) return courses;
   const folderIds = folderTree.treeOf(folders, folderId, () => false);
@@ -172,5 +172,5 @@ export default {
   nextDueDateInToString,
   dateToDueIn,
   dtoToCourseCardProps,
-  coursesInFolderTree,
+  filterCoursesByFolder,
 };
