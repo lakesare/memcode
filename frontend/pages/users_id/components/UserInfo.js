@@ -75,6 +75,22 @@ class UserInfo extends React.Component {
     return skills.length > 0 ? skills : null;
   }
 
+  // [claude comment] on the viewer's own page without folder skills, the top 5 categories counted from the courses in the app's state, so stopping a course changes them at once
+  ownCategorySkills = () => {
+    const My = this.props.My;
+    if (!My.coursesAlreadyFetched) return null;
+    const byName = {};
+    My.courses.forEach((dto) => {
+      const name = dto.courseCategory.name;
+      byName[name] = (byName[name] ? byName[name] : 0) + MyModel.getLearnedProblems(dto).length;
+    });
+    return Object.keys(byName)
+      .map((categoryName) => ({ categoryName, nOfFlashcards: byName[categoryName] }))
+      .filter((skill) => skill.nOfFlashcards > 0)
+      .sort((a, b) => b.nOfFlashcards - a.nOfFlashcards)
+      .slice(0, 5);
+  }
+
   renderSkills = (skills) => {
     const max = skills[0].nOfFlashcards;
 
@@ -221,7 +237,8 @@ class UserInfo extends React.Component {
   }
 
   render = () => {
-    const skills = this.props.isCurrentUser && this.ownFolderSkills() ? this.ownFolderSkills() : this.props.skills;
+    const ownSkills = this.props.isCurrentUser ? (this.ownFolderSkills() ? this.ownFolderSkills() : this.ownCategorySkills()) : null;
+    const skills = ownSkills ? ownSkills : this.props.skills;
     return <div className="wrapper">
       {this.renderUser(this.props.user)}
       {skills && skills.length > 0 && this.renderSkills(skills)}

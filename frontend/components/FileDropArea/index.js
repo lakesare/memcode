@@ -5,18 +5,23 @@ const pasteShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? 'cmd+v' : 'ct
 // [claude comment] clicking the area selects it, so Cmd+V / Ctrl+V pastes a file into it; a file can also be dropped on it, and chooseLabel opens the file picker
 class FileDropArea extends React.Component {
   static propTypes = {
-    onFile:      PropTypes.func.isRequired,
-    accept:      PropTypes.string,
-    className:   PropTypes.string,
-    label:       PropTypes.string,
-    chooseLabel: PropTypes.string
+    onFile:             PropTypes.func.isRequired,
+    accept:             PropTypes.string,
+    className:          PropTypes.string,
+    label:              PropTypes.string,
+    chooseLabel:        PropTypes.string,
+    // [claude comment] shown for a few seconds when a file that doesn't fit accept, or text, was dropped or pasted
+    notAcceptedMessage: PropTypes.string,
+    textPastedMessage:  PropTypes.string
   }
 
   static defaultProps = {
-    accept:      'image/*',
-    className:   '',
-    label:       `Drop an image, ${pasteShortcut}, or`,
-    chooseLabel: 'click to upload'
+    accept:             'image/*',
+    className:          '',
+    label:              `Drop an image, ${pasteShortcut}, or`,
+    chooseLabel:        'click to upload',
+    notAcceptedMessage: "That's not an image",
+    textPastedMessage:  "That's text, not an image"
   }
 
   state = {
@@ -49,7 +54,7 @@ class FileDropArea extends React.Component {
       this.setState({ message: null });
       this.props.onFile(file);
     } else {
-      this.showMessage("That's not an image");
+      this.showMessage(this.props.notAcceptedMessage);
     }
     return !!file;
   }
@@ -59,7 +64,7 @@ class FileDropArea extends React.Component {
   onPaste = (event) => {
     event.preventDefault();
     if (event.clipboardData.files.length === 0 && event.clipboardData.getData('text')) {
-      this.showMessage("That's text, not an image");
+      this.showMessage(this.props.textPastedMessage);
     } else {
       this.takeFirstAccepted(event.clipboardData.files);
     }

@@ -179,7 +179,7 @@ class CuilButtons extends React.Component {
               >
                 <div className="text">Import/Export</div>
                 <div className="comment -white">
-                  Import flashcards from text or excel.
+                  Import flashcards from Anki or text.
                 </div>
               </button>
             }

@@ -1,7 +1,7 @@
 import knex from '#~/db/knex.js';
 import { mustBeAuthorOrCoauthor } from '#~/services/auth.js';
 
-const importFromExcel = async (request, response) => {
+const createMany = async (request, response) => {
   const courseId = request.body['courseId'];
   const problems = request.body['problems'];
 
@@ -44,4 +44,4 @@ const importFromExcel = async (request, response) => {
   });
 };
 
-export default importFromExcel;
+export default createMany;

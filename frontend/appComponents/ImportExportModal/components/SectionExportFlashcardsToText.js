@@ -17,7 +17,7 @@ class SectionExportFlashcardsToText extends React.Component {
   }
 
   apiExportFlashcards = () =>
-    api.post.ProblemApi.exportToExcel(
+    api.post.ProblemApi.getAllForExport(
       (spe) => this.setState({ speGetFlashcards: spe }),
       { courseId: this.props.course.id }
     )

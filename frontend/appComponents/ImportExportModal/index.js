@@ -1,7 +1,7 @@
 import TogglerAndModal from '~/components/TogglerAndModal';
 import TabNavigation from '~/components/TabNavigation';
 import TabText from './components/TabText';
-import TabExcel from './components/TabExcel';
+import TabAnki from './components/TabAnki';
 import css from './index.scss';
 
 class ImportExportModal extends React.Component {
@@ -13,14 +13,14 @@ class ImportExportModal extends React.Component {
   }
 
   state = {
-    selectedTab: 'Text'
+    selectedTab: 'Anki'
   }
 
   renderTabNavigation = () =>
     <TabNavigation
       selectTab={(selectedTab) => this.setState({ selectedTab })}
       selectedTab={this.state.selectedTab}
-      tabs={['Text', 'Excel']}
+      tabs={['Anki', 'Text']}
     />
 
   renderSelectedTab = (closeModal) => {
@@ -34,7 +34,7 @@ class ImportExportModal extends React.Component {
 
     return {
       'Text': () => <TabText {...props} />,
-      'Excel': () => <TabExcel {...props} />
+      'Anki': () => <TabAnki {...props} />
     }[this.state.selectedTab]();
   }
 

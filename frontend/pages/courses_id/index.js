@@ -202,7 +202,27 @@ class Page_courses_id extends React.Component {
     this.setState({ lastClickedIndex: index });
   }
 
-  renderOldProblemsToEdit = () => {
+  // [claude comment] the same array as long as what it's made of is the same, so OldProblem.shouldComponentUpdate can skip the flashcards that didn't change
+  getCreatedCoursesForSelect = () => {
+    const inputs = [this.props.My.courses, this.props.My.courseFolders, this.props.My.coursePlacements, this.props.Settings.focusedFolderId, this.props.courseId];
+    if (!this.createdCoursesForSelectInputs || inputs.some((input, index) => input !== this.createdCoursesForSelectInputs[index])) {
+      this.createdCoursesForSelectInputs = inputs;
+      this.createdCoursesForSelect = this.computeCreatedCoursesForSelect();
+    }
+    return this.createdCoursesForSelect;
+  }
+
+  // [claude comment] OldProblem and its Checkbox only read ids and positions from problems, so the array is kept while just the content of a flashcard changes
+  getProblemsInOrder = (problems) => {
+    const key = problems.map((problem) => (problem._optimistic_id ? `optimistic-${problem._optimistic_id}` : problem.id)).join(',');
+    if (key !== this.problemsInOrderKey) {
+      this.problemsInOrderKey = key;
+      this.problemsInOrder = problems;
+    }
+    return this.problemsInOrder;
+  }
+
+  computeCreatedCoursesForSelect = () => {
     const createdCourseDtos = this.props.My.courses
       .filter((courseDto) => {
         const ifAuthor = courseDto.course.user_id === this.props.currentUser.id;
@@ -211,11 +231,16 @@ class Page_courses_id extends React.Component {
       });
     const focusedCourseDtos = MyModel.filterCoursesByFocus(createdCourseDtos, this.props.Settings.focusedFolderId, this.props.My);
     const unfocusedCourseDtos = createdCourseDtos.filter((courseDto) => !focusedCourseDtos.includes(courseDto));
-    const createdCoursesForSelect = [...focusedCourseDtos, ...unfocusedCourseDtos]
+    return [...focusedCourseDtos, ...unfocusedCourseDtos]
       .map((courseDto) => ({ value: courseDto.course.id, label: courseDto.course.title }));
+  }
+
+  renderOldProblemsToEdit = () => {
+    const createdCoursesForSelect = this.getCreatedCoursesForSelect();
 
     return <Loading spe={this.state.speGetProblems} enabledStatuses={['success', 'failure']}>{({ problems }) => {
       const displayOrderedProblems = !this.props.Settings.flashcardOrder ? problems : problems.slice(0).reverse();
+      const problemsInOrder = this.getProblemsInOrder(displayOrderedProblems);
 
       return <DragDropContext onDragEnd={this.onDragEnd}>
         <Droppable droppableId="problems">{(provided) =>
@@ -230,7 +255,7 @@ class Page_courses_id extends React.Component {
                 problem={problem}
                 index={index}
                 updateOldProblem={this.updateOldProblem}
-                problems={displayOrderedProblems}
+                problems={problemsInOrder}
                 idsOfCheckedProblems={this.state.idsOfCheckedProblems}
                 updateIdsOfCheckedProblems={(ids) => this.setState({ idsOfCheckedProblems: ids })}
                 uiRemoveOldProblems={this.uiRemoveOldProblems}

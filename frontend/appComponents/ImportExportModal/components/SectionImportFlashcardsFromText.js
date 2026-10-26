@@ -18,7 +18,7 @@ class SectionImportFlashcardsFromText extends React.Component {
   }
 
   apiImportFlashcards = () =>
-    api.post.ProblemApi.importFromExcel(
+    api.post.ProblemApi.createMany(
       (spe) => this.setState({ speImport: spe }),
       {
         courseId: this.props.courseId,

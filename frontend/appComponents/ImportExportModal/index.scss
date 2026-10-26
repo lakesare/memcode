@@ -4,8 +4,7 @@
   .background.-blue{
     // Support both direct children (old structure) and nested in tabs (new structure)
     > section.import-flashcards, > section.export-flashcards,
-    .tab-text section.import-flashcards, .tab-text section.export-flashcards,
-    .tab-excel section.import-flashcards, .tab-excel section.export-flashcards {
+    .tab-text section.import-flashcards, .tab-text section.export-flashcards {
       padding: 0 20px;
       > h2.title{
         font-size: 22px;
@@ -36,42 +35,10 @@
         }
         > div.second-column{
           width: 50%;
-          img{
-            max-width: 400px;
-            width: 100%;
-            opacity: 0.96;
-            &:hover{ opacity: 1; }    
-          }
-          figcaption{
-            margin-bottom: 5px;          
-          }
         }
       }
       > div.upload-excel-file-input-and-label{
         margin-top: 30px;
-        > label{
-          max-width: 300px;
-          margin: 0 auto;
-
-          border: 1px solid rgb(28, 38, 60);
-          max-width: 300px;
-
-          font-weight: bold;
-          text-transform: uppercase;
-          font-size: 12px;
-          letter-spacing: 1px;
-
-          padding: 10px 20px;
-          cursor: pointer;
-          user-select: none;
-
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          > i{
-            padding-right: 20px;
-          }
-        }
       }
       > button.create-flashcards-button{
         margin: 0 auto;
@@ -102,8 +69,7 @@
     }
     // HR elements (both old structure and new nested structure)
     > hr,
-    .tab-text hr,
-    .tab-excel hr {
+    .tab-text hr {
       margin-top: 30px;
       margin-bottom: 30px;
       border: none;

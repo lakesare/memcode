@@ -54,22 +54,48 @@ class OldProblem extends React.Component {
     saveQueuedAfterUploads: false
   }
 
+  // [claude comment] typing into one flashcard replaces the page's list of flashcards, so without this every flashcard re-renders on every keystroke - only the edited one has new props; the page keeps problems and createdCoursesForSelect the same arrays while typing
+  // [claude comment] isShiftPressed and hoveredIndex only show (as the range preview of Checkbox) while some flashcards are checked - otherwise typing a capital letter would re-render all of them too
+  shouldComponentUpdate = (nextProps, nextState) => {
+    if (nextState !== this.state) return true;
+    const ifRangePreviewShown = (props) => props.isShiftPressed && props.idsOfCheckedProblems.length > 0;
+    const ignoredProps = ifRangePreviewShown(this.props) || ifRangePreviewShown(nextProps) ? [] : ['isShiftPressed', 'hoveredIndex'];
+    return Object.keys(nextProps).some((key) =>
+      typeof nextProps[key] !== 'function' && !ignoredProps.includes(key) && nextProps[key] !== this.props[key]
+    );
+  }
+
   // Change the mode to 'edit'
   componentDidMount = () => {
-    setTimeout(() => {
-      this.setState({ mode: 'edit' });
-    }, 500);
+    this.editWhenNearlyVisible();
     document.addEventListener('keydown', this.saveOnCmdS, false);
     window.addEventListener('pagehide', this.saveOnLeavingThePage);
   }
 
   // [claude comment] clicking a <Link/> unmounts this flashcard without ever blurring its editor, so an unsaved edit is saved on the way out
   componentWillUnmount = () => {
+    if (this.visibilityObserver) this.visibilityObserver.disconnect();
     document.removeEventListener('keydown', this.saveOnCmdS, false);
     window.removeEventListener('pagehide', this.saveOnLeavingThePage);
     if (this.didProblemContentChange()) {
       this.apiSave();
     }
+  }
+
+  // [claude comment] a flashcard gets its two editors only once it comes within a screen of the visible part of the page ('show' renders the same html without them) - hundreds of editors created at once make big courses unusable
+  editWhenNearlyVisible = () => {
+    const element = document.getElementById(this.uniqueId);
+    if (!element) {
+      this.setState({ mode: 'edit' });
+      return;
+    }
+    this.visibilityObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        this.visibilityObserver.disconnect();
+        this.setState({ mode: 'edit' });
+      }
+    }, { rootMargin: '100% 0px' });
+    this.visibilityObserver.observe(element);
   }
 
   // [claude comment] closing the tab kills an ordinary fetch mid-flight - keepalive is what lets this one outlive the page

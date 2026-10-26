@@ -35,6 +35,8 @@ const copyFiles = (srcDir, destDir) => {
 copyFiles(path.join(__dirname, 'nonWebpackedFiles'), outputDir);
 // [claude comment] pdf.js parses pdfs in a web worker, loaded by url from /pdf.worker.min.mjs (see services/pdf/loadPdf.js)
 fs.copyFileSync(path.join(__dirname, '../node_modules/pdfjs-dist/build/pdf.worker.min.mjs'), path.join(outputDir, 'pdf.worker.min.mjs'));
+// [claude comment] sql.js (services/anki/readApkg.js) loads its SQLite build from /sql-wasm-browser.wasm
+fs.copyFileSync(path.join(__dirname, '../node_modules/sql.js/dist/sql-wasm-browser.wasm'), path.join(outputDir, 'sql-wasm-browser.wasm'));
 // [claude comment] fetched by pdf.js at runtime: wasm decoders (JBIG2/JPEG2000 scans render white without them), cmaps and standard fonts
 ['wasm', 'cmaps', 'standard_fonts', 'iccs'].forEach((dir) => copyFiles(path.join(__dirname, '../node_modules/pdfjs-dist', dir), path.join(outputDir, 'pdfjs', dir)));
 // [claude comment] fonts every epub page is laid out with, so a book paginates the same on every device (see services/epub/loadEpub.js)

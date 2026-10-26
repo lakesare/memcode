@@ -26,6 +26,8 @@
         width: 100%;
         margin-bottom: 6px;
         color: rgb(33, 165, 130);
+        // [claude comment] the icon's svg is a block, so the text-align above doesn't centre it
+        svg{ margin: 0 auto; }
       }
     }
   }

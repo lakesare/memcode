@@ -6,11 +6,15 @@ import SettingsDuck from '~/ducks/SettingsDuck';
 import { Link } from 'react-router';
 import ListOfCourseCards from '~/appComponents/ListOfCourseCards';
 import CreateCourseButton from '~/components/CreateCourseButton';
+import AnkiImportModal from '~/appComponents/AnkiImportModal';
 import FolderTabs from '~/components/FolderTabs';
 import folderTree from '~/components/FolderTabs/folderTree';
 import ImportCoursesModal from './components/ImportCoursesModal';
 
 import css from './index.scss';
+
+// [claude comment] given to every new user at signup (backend/api/AuthApi/services/setupNewUser.js)
+const welcomeCourseId = 6868;
 
 // [claude comment] the folder "Add as flashcard" in the reader puts book courses into (placeInBooksFolder in CourseFolderApi) - shown on the right, next to "All"
 const ifBooksFolder = (folder) => !folder.parentId && folder.name.trim().toLowerCase() === 'books';
@@ -289,6 +293,19 @@ class Courses extends React.Component {
     >{card}</div>;
   }
 
+  ifOnlyWelcomeCourse = (courseDtos) =>
+    courseDtos.length === 1 && courseDtos[0].course.id === welcomeCourseId
+
+  renderGetStarted = (text) =>
+    <div className="no-courses">
+      <p className="empty">{text}</p>
+      <div className="buttons">
+        <CreateCourseButton><button type="button" className="button create-course">Create a course</button></CreateCourseButton>
+        <Link to="/courses" className="button -white">Browse courses</Link>
+        <AnkiImportModal toggler={<button type="button" className="button -white">Import from Anki</button>}/>
+      </div>
+    </div>
+
   render = () => {
     if (this.props.isCurrentUser && !this.props.My.coursesAlreadyFetched) return <section className={css.main}><h1>Courses</h1></section>;
     const courseDtos = this.getCourseDtos();
@@ -308,23 +325,23 @@ class Courses extends React.Component {
           >Courses</button>
           {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
         </h1>
-        {(this.state.folders.length > 0 || courseDtos.length > 0) && this.renderFolders(courseDtos)}
+        {(this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos) && this.renderFolders(courseDtos)}
         {
           courseDtos.length === 0 ?
-            <div className="no-courses">
-              <p className="empty">No courses yet. Make your own, or start learning one of the courses other people made.</p>
-              <div className="buttons">
-                <CreateCourseButton><button type="button" className="button create-course">Create a course</button></CreateCourseButton>
-                <Link to="/courses" className="button -white">Browse courses</Link>
-              </div>
-            </div> :
+            this.renderGetStarted('No courses yet. Make your own, or start learning one of the courses other people made.') :
           visible.length === 0 ?
             (
               selected === 'unsorted' ? <p className="empty">Every course is in a folder.</p> :
               this.coursesInTree(courseDtos, selected).length > 0 ? null :
               <p className="empty">No courses in this folder yet.<br/>To move a course here, drag it to the tab "{this.state.folders.find((f) => f.id === selected).name}" above.</p>
             ) :
-            <ListOfCourseCards className="list-of-courses" courseDtos={visible} wrapCard={this.wrapCard}/>
+            <>
+              {
+                this.ifOnlyWelcomeCourse(courseDtos) &&
+                this.renderGetStarted('The welcome course below is a quick tour of Memcode - or skip it and make your first course.')
+              }
+              <ListOfCourseCards className="list-of-courses" courseDtos={visible} wrapCard={this.wrapCard}/>
+            </>
         }
         {
           importFolder &&
