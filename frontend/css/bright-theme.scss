@@ -719,6 +719,16 @@ body.-bright-theme{
       .count{ color: rgb(118, 100, 86); }
       .menu-arrow{ color: rgb(65, 52, 44); }
     }
+    // [claude comment] the open nested folder in the colour of the folder it is in, as in the dark theme
+    &.-nested{
+      border-top-color: rgba(65, 52, 44, 0.12);
+      .folder-tab.-active{
+        background: rgb(214, 200, 192);
+        color: rgb(65, 52, 44);
+        .count{ color: rgb(118, 100, 86); }
+        .menu-arrow{ color: rgb(65, 52, 44); }
+      }
+    }
     // [claude comment] the folder picker on a phone - through its holders, to outweigh the component's own selectors
     &.-picker .picker-holder .folder-picker-button{
       color: rgb(26, 18, 13);

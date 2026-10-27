@@ -39,7 +39,9 @@ class FolderTabs extends React.Component {
     // [claude comment] someone else's public folders - only opened, no menus
     ifReadOnly: PropTypes.bool,
     // [claude comment] the name of the tab of the items in no folder
-    allName: PropTypes.string
+    allName: PropTypes.string,
+    // [claude comment] the folder picker on every screen, as on a phone
+    ifPicker: PropTypes.bool
   }
 
   static defaultProps = {
@@ -49,7 +51,8 @@ class FolderTabs extends React.Component {
     renderMarkAfter: () => null,
     ifCountsComplete: true,
     ifReadOnly: false,
-    allName: 'All'
+    allName: 'All',
+    ifPicker: false
   }
 
   state = {
@@ -415,7 +418,7 @@ class FolderTabs extends React.Component {
   }
 
   render = () => {
-    if (this.state.ifPhone) return this.renderPicker();
+    if (this.state.ifPhone || this.props.ifPicker) return this.renderPicker();
     const selected = this.props.selected;
     const topRow = this.childrenOf(null);
     return <div className={css.folderTabs}>

@@ -103,8 +103,9 @@ const router =
       <Route path="/demo" element={<Navigate to="/courses/32019/test-drive" replace/>}/>
 
       <Route path="/users/:id" element={<SignInFromUrlToken><Page_users_id/></SignInFromUrlToken>}/>
-      <Route path="/users/:id/folders/:folderId" element={<Page_users_id/>}/>
-      <Route path="/folders/:folderId" element={<Page_users_id/>}/>
+      {/* [claude comment] the same wrapper on all three, so moving between them keeps the page instead of building it again */}
+      <Route path="/users/:id/folders/:folderId" element={<SignInFromUrlToken><Page_users_id/></SignInFromUrlToken>}/>
+      <Route path="/folders/:folderId" element={<SignInFromUrlToken><Page_users_id/></SignInFromUrlToken>}/>
       <Route path="/home" element={<Page_home/>}/>
 
       {/* static pages */}

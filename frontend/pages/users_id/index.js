@@ -26,7 +26,9 @@ class Page_users_id extends React.Component {
     // [claude comment] { folderId, key } - the folder a Skills bar asked the courses to open
     folderToOpen: null,
     // [claude comment] the folder the courses show, which Progress counts - see Courses' onSelectedFolderChange
-    selectedFolder: null
+    selectedFolder: null,
+    // [claude comment] opened by a folder's address (a shared link): someone else's courses then show that folder with a folder picker as its title, rather than the folder tabs
+    ifFolderLink: !!this.props.match.params.folderId
   }
 
   componentDidMount = () => {
@@ -34,9 +36,11 @@ class Page_users_id extends React.Component {
   }
 
   componentDidUpdate = (prevProps) => {
-    if (prevProps.match.params.id !== this.props.match.params.id || prevProps.match.params.folderId !== this.props.match.params.folderId) {
+    // [claude comment] another folder of the same user needs no new page - the page has all their public folders, and fetching again would show the spinner in place of the whole page
+    if (prevProps.match.params.id !== this.props.match.params.id || (!this.props.match.params.id && prevProps.match.params.folderId !== this.props.match.params.folderId)) {
       this.apiGetPage();
     }
+    if (prevProps.match.params.id !== this.props.match.params.id) this.setState({ ifFolderLink: !!this.props.match.params.folderId });
   }
 
   // [claude comment] /users/:id, /users/:id/folders/:folderId, or an old /folders/:folderId link - which gets the address of the folder once its user is known
@@ -88,6 +92,7 @@ class Page_users_id extends React.Component {
           isCurrentUser={this.ifCurrentUser()}
           onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
           selectedFolder={this.ifCurrentUser() ? this.state.selectedFolder : null}
+          onAvatarClick={() => this.setState({ ifFolderLink: false })}
         />
       </aside>
 
@@ -96,7 +101,7 @@ class Page_users_id extends React.Component {
           key={user.id}
           userId={user.id}
           initialFolderId={folderNotice ? null : this.folderIdToOpen()}
-          folderNotice={this.ifCurrentUser() ? null : folderNotice}
+          folderNotice={this.ifCurrentUser() || !this.props.match.params.folderId ? null : folderNotice}
           username={user.username}
           publicFolders={publicFolders}
           publicPlacements={publicPlacements}
@@ -105,6 +110,7 @@ class Page_users_id extends React.Component {
           isCurrentUser={this.ifCurrentUser()}
           createdCourses={createdCourses}
           ifCreatedCoursesLoaded={ifCreatedCoursesLoaded}
+          ifFolderLink={this.state.ifFolderLink}
         />
       </section>
 

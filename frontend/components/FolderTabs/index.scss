@@ -15,7 +15,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px 6px;
 
     .folder-tab{
       height: 34px;
@@ -216,7 +216,7 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 6px;
+        gap: 8px 6px;
         flex: 1;
         min-width: 0;
       }
@@ -229,8 +229,12 @@
     }
 
     &.-nested{
-      margin-top: 8px;
-      .folder-tab, .folder-input{ height: 30px; font-size: 13px; }
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      .folder-tab, .folder-input{ height: 30px; }
+      // [claude comment] the open nested folder in the colour of the folder it is in
+      .folder-tab.-active{ background: rgba(255, 255, 255, 0.14); }
     }
 
     .folder-input{

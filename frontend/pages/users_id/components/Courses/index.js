@@ -75,6 +75,7 @@ class Courses extends React.Component {
     folderToOpen: PropTypes.object,
     // [claude comment] /folders/:id - the folder the page opens on
     initialFolderId: PropTypes.number,
+    ifFolderLink: PropTypes.bool,
     // [claude comment] on someone else's page: their public folders ({ id, name, parentId, ifPublic }) and which of their public courses are in which ([{ courseId, folderId }]) - null on the user's own page
     publicFolders: PropTypes.array,
     publicPlacements: PropTypes.array,
@@ -118,6 +119,8 @@ class Courses extends React.Component {
     // [claude comment] a card dropped into another folder leaves the page before its own dragend - this one still comes
     document.addEventListener('dragend', this.onCardDragEnd);
     this.unsubscribePhoneMedia = phoneMedia.subscribe(() => this.setState({ ifPhone: phoneMedia.ifPhone() }));
+    // [claude comment] someone else's folders come with the page, so the folder of a shared link is open from the start
+    if (this.state.folders && this.props.onSelectedFolderChange) this.props.onSelectedFolderChange(this.state.selectedFolder);
     if (this.props.isCurrentUser) {
       // [claude comment] the folders loaded with the courses (MyDuck) show at once; load() brings a fresh copy
       if (this.props.My.courseFolders) this.showFolders(this.props.My.courseFolders, this.props.My.coursePlacements);
@@ -137,6 +140,10 @@ class Courses extends React.Component {
     }
     if (this.props.initialFolderId && this.props.initialFolderId !== prevProps.initialFolderId && this.state.folders && this.state.folders.some((f) => f.id === this.props.initialFolderId)) {
       this.setState({ selectedFolder: this.props.initialFolderId });
+    }
+    // [claude comment] a link to the plain /users/:id (the avatar) from a folder's address - picking "All" or "Other courses" also leaves the folder's address, but with no folder selected
+    if (!this.props.initialFolderId && prevProps.initialFolderId && this.state.folders && typeof this.state.selectedFolder === 'number') {
+      this.setState({ selectedFolder: this.defaultFolderIdOf(this.state.folders) });
     }
     // [claude comment] on the user's own page only while the address is already a folder's, so /users/:id stays as it is
     if (this.state.folders && this.state.selectedFolder !== prevState.selectedFolder && (!this.props.isCurrentUser || window.location.pathname.includes('/folders/'))) this.showFolderInUrl();
@@ -541,8 +548,9 @@ class Courses extends React.Component {
   renderMarkAfter = (folder) =>
     this.props.isCurrentUser && this.props.Settings.focusedFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>
 
-  renderFolders = (courseDtos) =>
+  renderFolders = (courseDtos, ifPicker = false) =>
     <FolderTabs
+      ifPicker={ifPicker}
       folders={this.state.folders}
       ifPinned={ifBooksFolder}
       selected={this.state.selectedFolder}
@@ -632,23 +640,28 @@ class Courses extends React.Component {
         this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
       const importFolder = this.state.folders.find((f) => f.id === this.state.importIntoFolderId);
       const ifShowingFolders = (this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos);
-      return <section className={`${css.main} ${this.state.ifPhone && ifShowingFolders ? '-with-picker' : ''}`}>
-        <h1>
-          <button
-            type="button"
-            className={`every-course ${selected === 'everything' ? '-active' : ''}`}
-            onClick={() => this.setState({ selectedFolder: 'everything' })}
-            title="Show every course"
-          >Courses</button>
-          {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
-        </h1>
+      // [claude comment] someone else's folder opened by its shared link: the folder picker is the title, on every screen
+      const ifSharedFolder = !this.props.isCurrentUser && !this.props.folderNotice && ifShowingFolders && this.props.ifFolderLink;
+      return <section className={`${css.main} ${(this.state.ifPhone || ifSharedFolder) && ifShowingFolders ? '-with-picker' : ''} ${ifSharedFolder ? '-shared-folder' : ''}`}>
+        {
+          !ifSharedFolder &&
+            <h1>
+              <button
+                type="button"
+                className={`every-course ${selected === 'everything' ? '-active' : ''}`}
+                onClick={() => this.setState({ selectedFolder: 'everything' })}
+                title="Show every course"
+              >Courses</button>
+              {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
+            </h1>
+        }
         {this.renderFolderNotice()}
-        {ifShowingFolders && this.renderFolders(courseDtos)}
+        {ifShowingFolders && this.renderFolders(courseDtos, ifSharedFolder)}
         {ifShowingFolders && this.renderFolderBar(courseDtos)}
         {
           courseDtos.length === 0 ?
             (this.props.isCurrentUser ? this.renderGetStarted('No courses yet. Make your own, or start learning one of the courses other people made.') : <p className="empty">No public courses yet.</p>) :
-          this.state.ifPhone && typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.coursesInTree(courseDtos, selected).length > 0 ?
+          (this.state.ifPhone || ifSharedFolder) && typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.coursesInTree(courseDtos, selected).length > 0 ?
             this.renderSections(courseDtos, selected) :
           visible.length === 0 ?
             (
