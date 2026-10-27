@@ -130,7 +130,7 @@ class CuilButtons extends React.Component {
         className="button -to-failed"
       >FAILED ({this.props.nOfFailedProblems})</Link>
 
-  // [claude comment] signed out, a test drive works as learning a course does: LEARN (n) opens its learn page, TEST DRIVE (n) reviews the learned flashcards not answered yet, FAILED (n) drills the ones gotten wrong - all kept in this browser (testDriveProgress)
+  // [claude comment] signed out, a test drive works as learning a course does: TEST DRIVE (n) opens its learn page and is LEARN (n) from then on, REVIEW (n) reviews the learned flashcards not answered yet, FAILED (n) drills the ones gotten wrong - all kept in this browser (testDriveProgress)
   renderTestDriveButtons = () => {
     const courseId = this.props.courseDto.course.id;
     const counts = this.props.testDrive ? this.props.testDrive : testDriveProgress.countsOf(courseId);
@@ -172,11 +172,11 @@ class CuilButtons extends React.Component {
       }
       {
         nToLearn > 0 &&
-        <Link to={`/courses/${courseId}/test-drive/learn`} className="button -to-learn">LEARN ({nToLearn})</Link>
+        <Link to={`/courses/${courseId}/test-drive/learn`} className="button -to-learn">{this.props.testDrive || ifStarted ? 'LEARN' : 'TEST DRIVE'} ({nToLearn})</Link>
       }
       {
         counts.nLeft > 0 &&
-        <Link to={`/courses/${courseId}/test-drive`} className="button -to-review">TEST DRIVE ({counts.nLeft})</Link>
+        <Link to={`/courses/${courseId}/test-drive`} className="button -to-review">REVIEW ({counts.nLeft})</Link>
       }
     </>;
   }

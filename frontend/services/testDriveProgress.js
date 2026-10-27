@@ -90,8 +90,16 @@ const learn = (courseId, problemId) => {
   if (!ids.includes(problemId)) writeLearned(courseId, [...ids, problemId]);
 };
 
-const unlearn = (courseId, problemId) =>
+// [claude comment] the flashcard goes back to how it was before it was learned: its answer and its place on the FAILED pile are forgotten too
+const unlearn = (courseId, problemId) => {
   writeLearned(courseId, readLearned(courseId).filter((id) => id !== problemId));
+  removeFailed(courseId, problemId);
+  const answers = readAnswers(courseId);
+  if (answers[problemId] !== undefined) {
+    delete answers[problemId];
+    try { localStorage.setItem(answersKeyOf(courseId), JSON.stringify(answers)); } catch { /* [claude comment] signing up then still counts the answer */ }
+  }
+};
 
 const clearLearned = (courseId) => {
   try { localStorage.removeItem(learnedKeyOf(courseId)); } catch { /* nothing to clear */ }

@@ -41,7 +41,7 @@ class TestDriveFlashcards extends React.Component {
       <nav>
         <section className="instructions container">
           Click flashcards to learn them.<br/>
-          After learning some cards, press <em className="review">test drive</em> to test yourself.
+          After learning some cards, press <em className="review">review</em> to test yourself.
         </section>
       </nav>
 

@@ -28,7 +28,7 @@ class Page_pleaseSignIn extends React.Component {
       </a>
       <AuthModal
         toggler={
-          <a className="sign-in button -move-up-on-hover -username">
+          <a className="sign-in button -move-up-on-hover -username" onClick={this.redirectBackTo}>
             {this.props.text} email <i className="fa fa-user"/>
           </a>
         }
