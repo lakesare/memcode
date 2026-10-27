@@ -1,4 +1,46 @@
 :local(.adminAnalyticsPage){
+  .tabs{
+    display: flex;
+    gap: 20px;
+    margin-bottom: 16px;
+    button{
+      padding: 4px 0;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-size: 16px;
+      opacity: 0.6;
+      cursor: pointer;
+      &.-active{ opacity: 1; border-bottom-color: currentColor; }
+    }
+  }
+
+  table.timeline{
+    td{ vertical-align: top; }
+    a{ color: inherit; }
+    .date, .who, .from{ width: 1%; white-space: nowrap; }
+    .date{ font-variant-numeric: tabular-nums; }
+    .who{
+      .user{
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        img{ width: 18px; height: 18px; border-radius: 50%; }
+      }
+      .anonymous{ opacity: 0.55; white-space: nowrap; }
+    }
+    .pages .sub{ opacity: 0.5; }
+    .actions .action{
+      &.-signed-up{ color: #6fd08c; }
+      &.-reviewed{ color: #7fb0ee; }
+      &.-started-learning{ color: #e6b84a; }
+      &.-created-a-course, &.-made-flashcards{ color: #c98be0; }
+    }
+  }
+
   .days{
     display: flex;
     gap: 6px;

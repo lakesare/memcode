@@ -3,11 +3,30 @@ import { Link } from 'react-router';
 
 import Loading from '~/components/Loading';
 import PageAdmin from '~/appComponents/PageAdmin';
+import getUserAvatar from '~/services/getUserAvatar';
 
 import css from './index.scss';
 
 const formatDay = (date) =>
   new Date(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+const formatTime = (date) =>
+  new Date(date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+const actionText = (action, courseTitleOf) => {
+  const course = action.courseId ? <Link to={`/courses/${action.courseId}`}>{courseTitleOf(action.courseId)}</Link> : null;
+  if (action.kind === 'signed up') {
+    return 'signed up';
+  } else if (action.kind === 'started learning') {
+    return <>started learning {course}</>;
+  } else if (action.kind === 'created a course') {
+    return <>created {course}</>;
+  } else if (action.kind === 'made flashcards') {
+    return <>made {action.n} flashcard{action.n === 1 ? '' : 's'} in {course}</>;
+  } else {
+    return <>reviewed {action.n} flashcard{action.n === 1 ? '' : 's'}</>;
+  }
+};
 
 const percentOf = (n, total) =>
   total > 0 ? `${Math.round((n / total) * 100)}%` : '';
@@ -23,7 +42,9 @@ const funnelSteps = [
 
 class Page_admin_analytics extends React.Component {
   state = {
-    days: 30,
+    tab: 'timeline',
+    days: 7,
+    speGetVisits: {},
     speGetAnalytics: {}
   }
 
@@ -32,12 +53,76 @@ class Page_admin_analytics extends React.Component {
   }
 
   load = () => {
-    api.get.AdminApi.getAnalytics((spe) => this.setState({ speGetAnalytics: spe }), { days: this.state.days });
+    if (this.state.tab === 'timeline') {
+      api.get.AdminApi.getVisits((spe) => this.setState({ speGetVisits: spe }), { days: this.state.days });
+    } else {
+      api.get.AdminApi.getAnalytics((spe) => this.setState({ speGetAnalytics: spe }), { days: this.state.days });
+    }
   }
 
   selectDays = (days) =>
     this.setState({ days }, this.load)
 
+  selectTab = (tab) =>
+    this.setState({ tab }, this.load)
+
+  renderTimeline = ({ visits, users, courses }) => {
+    const courseTitleOf = (id) => {
+      const course = courses.find((c) => c.id === id);
+      return course ? course.title : `course ${id}`;
+    };
+    const userOfVisitor = {};
+    visits.forEach((visit) => {
+      if (visit.userIds.length > 0) userOfVisitor[visit.visitorId] = users.find((user) => user.id === visit.userIds[visit.userIds.length - 1]);
+    });
+    const courseIdOf = (page) => {
+      const match = page && page.path.match(/^\/courses\/(\d+)/);
+      return match ? parseInt(match[1]) : null;
+    };
+
+    const renderPage = (page, previousPage) => {
+      const courseId = courseIdOf(page);
+      const subPath = courseId ? page.path.replace(/^\/courses\/\d+/, '') : '';
+      return <div key={page.at} className="page">
+        <Link to={page.path} title={page.path}>
+          {courseId && courseId === courseIdOf(previousPage) ? <span className="sub">{subPath || 'course page'}</span> :
+            courseId ? <>{courseTitleOf(courseId)}<span className="sub">{subPath}</span></> :
+              page.path}
+        </Link>
+      </div>;
+    };
+
+    return visits.length > 0 &&
+      <table className="timeline">
+        <thead>
+          <tr><th>When</th><th>Who</th><th>Came from</th><th>Opened</th><th>Did</th></tr>
+        </thead>
+        <tbody>
+          {visits.map((visit, index) => {
+            const user = userOfVisitor[visit.visitorId];
+            return <tr key={index}>
+              <td className="date">{formatDay(visit.startedAt)}, {formatTime(visit.startedAt)}</td>
+              <td className="who">
+                {user ?
+                  <Link to={`/users/${user.id}`} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
+                  <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
+              </td>
+              <td className="from">
+                {visit.referrer ?
+                  <a href={visit.referrer} target="_blank" rel="noopener noreferrer" title={visit.referrer}>{visit.source}</a> :
+                  visit.source}
+              </td>
+              <td className="pages">{visit.pages.map((page, i) => renderPage(page, visit.pages[i - 1]))}</td>
+              <td className="actions">
+                {visit.actions.map((action, i) =>
+                  <div key={i} className={`action -${action.kind.replace(/ /g, '-')}`}>{actionText(action, courseTitleOf)}</div>
+                )}
+              </td>
+            </tr>;
+          })}
+        </tbody>
+      </table>;
+  }
   renderFunnel = (funnel) =>
     <section>
       <h2>People who signed up in these days</h2>
@@ -110,11 +195,19 @@ class Page_admin_analytics extends React.Component {
   render = () =>
     <PageAdmin title="Analytics">
       <div className={css.adminAnalyticsPage}>
+        <div className="tabs">
+          {[['timeline', 'Timeline'], ['summaries', 'Summaries']].map(([tab, name]) =>
+            <button key={tab} type="button" className={this.state.tab === tab ? '-active' : ''} onClick={() => this.selectTab(tab)}>{name}</button>
+          )}
+        </div>
         <div className="days">
           {[7, 30, 90].map((days) =>
             <button key={days} type="button" className={this.state.days === days ? '-active' : ''} onClick={() => this.selectDays(days)}>Last {days} days</button>
           )}
         </div>
+        {this.state.tab === 'timeline' &&
+          <Loading spe={this.state.speGetVisits}>{this.renderTimeline}</Loading>}
+        {this.state.tab === 'summaries' &&
         <Loading spe={this.state.speGetAnalytics}>{({ perDay, sources, referrers, landingPages, funnel }) =>
           <>
             {this.renderFunnel(funnel)}
@@ -123,7 +216,7 @@ class Page_admin_analytics extends React.Component {
             {this.renderList('Pages visits started on', landingPages, 'Page', (row) => <Link to={row.path}>{row.path}</Link>)}
             {this.renderPerDay(perDay)}
           </>
-        }</Loading>
+        }</Loading>}
       </div>
     </PageAdmin>
 }
