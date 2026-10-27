@@ -1,3 +1,4 @@
+import fs from 'fs';
 import knex from '#~/db/knex.js';
 import router from '#~/router.js';
 import nocache from '#~/middlewares/nocache.js';
@@ -58,6 +59,12 @@ router.get('/robots.txt', (request, response) => {
     `Sitemap: ${siteUrl}/sitemap.xml`,
     ''
   ].join('\n'));
+});
+
+// [claude comment] IndexNow (indexnow.org) key - proves to Bing that a submitted list of memcode urls comes from memcode; public by design
+const indexNowKey = '6b3b1df61050e367955a0b36c7ca7102';
+router.get(`/${indexNowKey}.txt`, (request, response) => {
+  response.type('text/plain').send(indexNowKey);
 });
 
 router.get('/sitemap.xml', async (request, response, next) => {
@@ -141,6 +148,88 @@ router.get('/courses/:id', nocache(), async (request, response, next) => {
       </main>`;
 
     response.send(htmlFor({ title: escapeHtml(title), description: escapeHtml(metaDescription), headTags, rootHtml }));
+  } catch (error) {
+    next(error);
+  }
+});
+
+const prerenderedPage = (innerHtml) => `
+      <main class="prerendered-course" style="max-width: 900px; margin: 0 auto; padding: 40px 20px; color: #ddd; font-family: sans-serif; line-height: 1.5;">
+        ${innerHtml}
+      </main>`;
+
+// [claude comment] the text of the welcome and comparison articles, for crawlers that don't run javascript (as most AI assistants' crawlers don't) - copies of what frontend/pages/articles_welcome and articles_comparison show
+const welcomeHtml = fs.readFileSync(new URL('./seoPages/welcome.html', import.meta.url), 'utf8');
+const comparisonHtml = fs.readFileSync(new URL('./seoPages/comparison.html', import.meta.url), 'utf8');
+const llmsTxt = fs.readFileSync(new URL('./seoPages/llms.txt', import.meta.url), 'utf8');
+
+// [claude comment] llmstxt.org - a summary of memcode for AI assistants, including how to write flashcards memcode can import
+router.get('/llms.txt', (request, response) => {
+  response.type('text/plain').send(llmsTxt);
+});
+
+router.get(['/', '/articles/welcome'], nocache(), (request, response) => {
+  response.send(htmlFor({
+    headTags: `<link rel="canonical" href="${siteUrl}/"/>`,
+    rootHtml: prerenderedPage(welcomeHtml)
+  }));
+});
+
+router.get('/articles/comparison', nocache(), (request, response) => {
+  response.send(htmlFor({
+    title: 'Memrise vs Quizlet vs Brainscape vs Memcode',
+    description: 'Memrise vs Quizlet vs Brainscape vs Memcode: comparison of the most popular flashcard-based learning sites.',
+    headTags: `<link rel="canonical" href="${siteUrl}/articles/comparison"/>`,
+    rootHtml: prerenderedPage(comparisonHtml)
+  }));
+});
+
+// [claude comment] /courses and /courses?categoryId=n: the categories, and the public courses with the most learners
+router.get('/courses', nocache(), async (request, response, next) => {
+  try {
+    const categoryId = /^\d+$/.test(String(request.query.categoryId)) ? Number(request.query.categoryId) : null;
+    const category = categoryId ? await knex('courseCategory').where({ id: categoryId }).first('id', 'name') : null;
+    if (categoryId && !category) return next();
+    const courses = (await knex.raw(`
+      SELECT course.id, course.title, course_category.name AS category_name,
+        (SELECT count(*) FROM problem WHERE problem.course_id = course.id) AS n_of_problems,
+        (SELECT count(*) FROM course_user_is_learning WHERE course_user_is_learning.course_id = course.id AND course_user_is_learning.active) AS n_of_learners
+      FROM course
+      LEFT JOIN course_category ON course_category.id = course.course_category_id
+      WHERE course.if_public
+        AND (:categoryId::int IS NULL OR course.course_category_id = :categoryId::int)
+        AND EXISTS (SELECT 1 FROM problem WHERE problem.course_id = course.id)
+        AND NOT EXISTS (SELECT 1 FROM course original WHERE original.id = course.duplicated_from_course_id AND original.if_public)
+      ORDER BY n_of_learners DESC, course.id
+      LIMIT 200
+    `, { categoryId })).rows;
+    const categories = category ? [] : (await knex.raw(`
+      SELECT course_category.id, course_category.name, count(course.id) AS n_of_courses
+      FROM course_category
+      JOIN course ON course.course_category_id = course_category.id AND course.if_public
+      GROUP BY course_category.id, course_category.name
+      ORDER BY course_category.name
+    `)).rows;
+    const title = category ? `${category.name} flashcards | Memcode` : 'Flashcard courses | Memcode';
+    const description = category ?
+      `Public ${category.name} flashcard courses on Memcode - learn them with spaced repetition, no sign-up needed to try.` :
+      'Public flashcard courses on Memcode, by category - learn them with spaced repetition, no sign-up needed to try.';
+    const innerHtml = `
+        <h1>${escapeHtml(category ? `${category.name} flashcard courses` : 'Flashcard courses')}</h1>
+        ${categories.length ? `<h2>Categories</h2>
+        <ul>
+          ${categories.map((c) => `<li><a href="/courses?categoryId=${c.id}">${escapeHtml(c.name)}</a> · ${c.n_of_courses} courses</li>`).join('\n          ')}
+        </ul>` : ''}
+        <h2>${category ? 'Courses' : 'Popular courses'}</h2>
+        <ul>
+          ${courses.map((c) => `<li><a href="/courses/${c.id}">${escapeHtml(c.title)}</a> · ${c.n_of_problems} flashcards${!category && c.category_name ? ` · ${escapeHtml(c.category_name)}` : ''}</li>`).join('\n          ')}
+        </ul>`;
+    response.send(htmlFor({
+      title: escapeHtml(title),
+      description: escapeHtml(description),
+      headTags: `<link rel="canonical" href="${canonicalUrlOf(request.path, request.query)}"/>`,
+      rootHtml: prerenderedPage(innerHtml)
+    }));
   } catch (error) {
     next(error);
   }
