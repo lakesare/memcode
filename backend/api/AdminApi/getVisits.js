@@ -19,7 +19,7 @@ const getVisits = async (request, response) => {
   const days = Math.min(Math.max(parseInt(request.body['days']) || 7, 1), 90);
 
   const views = (await knex.raw(`
-    SELECT visitor_id, user_id, path, if_visit_start, referrer, utm_source, created_at FROM page_view
+    SELECT visitor_id, user_id, path, if_visit_start, referrer, utm_source, user_agent, ip_address, created_at FROM page_view
     WHERE created_at > now() - make_interval(days => :days::int)
       AND visitor_id NOT IN (
         SELECT DISTINCT page_view.visitor_id FROM page_view JOIN "user" ON "user".id = page_view.user_id
@@ -38,6 +38,8 @@ const getVisits = async (request, response) => {
       last.pages.push({ path: view.path, at: view.created_at });
       last.endedAt = view.created_at;
       if (view.user_id && !last.userIds.includes(view.user_id)) last.userIds.push(view.user_id);
+      if (!last.userAgent) last.userAgent = view.user_agent;
+      if (!last.ipAddress) last.ipAddress = view.ip_address;
     } else {
       visits.push({
         visitorId: view.visitor_id,
@@ -45,6 +47,8 @@ const getVisits = async (request, response) => {
         endedAt:   view.created_at,
         source:    sourceOf(view),
         referrer:  view.referrer,
+        userAgent: view.user_agent,
+        ipAddress: view.ip_address,
         pages:     [{ path: view.path, at: view.created_at }],
         userIds:   view.user_id ? [view.user_id] : [],
         actions:   []

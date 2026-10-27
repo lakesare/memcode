@@ -30,7 +30,7 @@ class Page_privacy extends React.Component {
 
               <p><strong>Books and Saved Pages:</strong> We store the books (PDF and EPUB files) you upload and the web pages you save, together with your reading position, marks, bookmarks and the address a saved page came from. They're private - only you can open them.</p>
 
-              <p><strong>Usage Information:</strong> We record which Memcode pages are opened, on our own servers. Each browser gets a random id kept in its local storage (no cookies, no IP addresses); for the first page of a visit we also record the site that linked to Memcode, if any. While you're logged in, the pages you open are linked to your account.</p>
+              <p><strong>Usage Information:</strong> We record which Memcode pages are opened, on our own servers. Each browser gets a random id kept in its local storage (no cookies), and with each page we record the browser's IP address and its user agent (the browser and operating system it reports); for the first page of a visit we also record the site that linked to Memcode, if any. While you're logged in, the pages you open are linked to your account.</p>
             </>
           )}
 

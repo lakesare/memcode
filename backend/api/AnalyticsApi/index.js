@@ -6,6 +6,12 @@ const ifBot = (userAgent) =>
 const textOrNull = (value, maxLength) =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, maxLength) : null;
 
+// [claude comment] Heroku's router appends the address it was connected from as the last entry of x-forwarded-for, so earlier entries can be faked by the client and the last one can't
+const ipAddressOf = (request) => {
+  const forwardedFor = request.headers['x-forwarded-for'];
+  return forwardedFor ? forwardedFor.split(',').pop().trim() : request.socket.remoteAddress;
+};
+
 // body: { visitorId, path, ifVisitStart, referrer, utmSource }
 const trackPageView = async (request, response) => {
   const visitorId = textOrNull(request.body['visitorId'], 64);
@@ -18,7 +24,9 @@ const trackPageView = async (request, response) => {
     userId: request.currentUser ? request.currentUser.id : null,
     ifVisitStart,
     referrer: ifVisitStart ? textOrNull(request.body['referrer'], 500) : null,
-    utmSource: ifVisitStart ? textOrNull(request.body['utmSource'], 100) : null
+    utmSource: ifVisitStart ? textOrNull(request.body['utmSource'], 100) : null,
+    userAgent: textOrNull(request.headers['user-agent'], 500),
+    ipAddress: textOrNull(ipAddressOf(request), 64)
   });
   response.success({});
 };

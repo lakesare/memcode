@@ -16,6 +16,15 @@ const formatTime = (date) =>
 // [claude comment] links here carry ?no-tracking, so opening one in a private window to look doesn't count as a visit (services/trackPageView.js)
 const untracked = (path) => `${path}${path.includes('?') ? '&' : '?'}no-tracking`;
 
+const browserOf = (userAgent) => {
+  const browser = [[/Edg\/(\d+)/, 'Edge'], [/OPR\/(\d+)/, 'Opera'], [/Firefox\/(\d+)/, 'Firefox'], [/Chrome\/(\d+)/, 'Chrome'], [/Version\/(\d+).*Safari/, 'Safari']]
+    .map(([regex, name]) => { const match = userAgent.match(regex); return match ? `${name} ${match[1]}` : null; })
+    .find(Boolean);
+  const os = [[/Android/, 'Android'], [/iPhone|iPad/, 'iOS'], [/Windows/, 'Windows'], [/Mac OS X/, 'Mac'], [/CrOS/, 'ChromeOS'], [/Linux/, 'Linux']]
+    .find(([regex]) => regex.test(userAgent));
+  return [browser ? browser : 'unknown browser', os ? os[1] : null].filter(Boolean).join(' · ');
+};
+
 const actionText = (action, courseTitleOf) => {
   const course = action.courseId ? <Link to={untracked(`/courses/${action.courseId}`)}>{courseTitleOf(action.courseId)}</Link> : null;
   if (action.kind === 'signed up') {
@@ -25,7 +34,7 @@ const actionText = (action, courseTitleOf) => {
   } else if (action.kind === 'created a course') {
     return <>created {course}</>;
   } else if (action.kind === 'test drive') {
-    return <>test-drove {course}: {action.ifFinished ? `all ${action.of} flashcards` : `${action.n} of ${action.of} flashcards`}</>;
+    return <>test-drove: {action.ifFinished ? `all ${action.of} flashcards` : `${action.n} of ${action.of} flashcards`}</>;
   } else if (action.kind === 'made flashcards') {
     return <>made {action.n} flashcard{action.n === 1 ? '' : 's'} in {course}</>;
   } else {
@@ -107,6 +116,8 @@ class Page_admin_analytics extends React.Component {
                 {user ?
                   <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
                   <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
+                {visit.userAgent && <div className="user-agent" title={visit.userAgent}>{browserOf(visit.userAgent)}</div>}
+                {visit.ipAddress && <div className="ip-address">{visit.ipAddress}</div>}
               </td>
               <td className="from">
                 {visit.referrer &&
