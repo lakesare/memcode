@@ -78,12 +78,44 @@ class Page_admin_reader extends React.Component {
       </table>
     </>
 
+  // [claude comment] the folders people made on their user page (for courses) and on /books, and what they put in them
+  renderFolders = (folders, owners) =>
+    folders.length > 0 &&
+    <>
+      <h2>Folders {folders.length}</h2>
+      <table className="events folders">
+        <thead>
+          <tr><th>Made</th><th>User</th><th>For</th><th>Folder</th><th>What's in it</th></tr>
+        </thead>
+        <tbody>
+          {folders.map((folder) => {
+            const owner = owners.find((u) => u.id === folder.userId);
+            const parent = folder.parentId ? folders.find((f) => f.kind === folder.kind && f.id === folder.parentId) : null;
+            return <tr key={`${folder.kind}-${folder.id}`}>
+              <td className="date">{formatDate(folder.createdAt)}</td>
+              <td><Link to={`/users/${folder.userId}`}>{owner ? owner.username : folder.userId}</Link></td>
+              <td className={`kind -${folder.kind}`}>{folder.kind === 'courses' ? 'Courses' : 'Books'}</td>
+              <td className="title">
+                {parent && <span className="parent">{parent.name} / </span>}
+                {folder.name}
+                {folder.ifMadeByMemcode && <span className="made-by-memcode"> · made by memcode</span>}
+              </td>
+              <td className="items">
+                {folder.nOfItems === 0 ? <span className="none">empty</span> : <>{folder.nOfItems}: {folder.itemTitles.join(', ')}</>}
+              </td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+    </>
+
   render = () =>
     <PageAdmin title="Reader">
       <div className={css.adminReaderPage}>
-        <Loading spe={this.state.speGetActivity}>{({ users, events }) =>
+        <Loading spe={this.state.speGetActivity}>{({ users, events, folders, folderOwners }) =>
           <>
             {this.renderUsers(users)}
+            {this.renderFolders(folders, folderOwners)}
             {this.renderEvents(events, users)}
           </>
         }</Loading>

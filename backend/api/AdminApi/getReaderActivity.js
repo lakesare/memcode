@@ -38,7 +38,38 @@ const getReaderActivity = async (request, response) => {
     LIMIT 300
   `)).rows;
 
+  // [claude comment] every folder of everyone but user 1 - on the user page (courses) and on /books - with what's in it; "Books" and "Articles" are made by memcode itself (the first flashcard from a book, the first article)
+  const folders = (await knex.raw(`
+    SELECT 'courses' AS kind, f.id, f.user_id, f.name, f.parent_id, f.created_at,
+      count(c.id)::int AS n_of_items,
+      coalesce(array_agg(c.title ORDER BY c.title) FILTER (WHERE c.id IS NOT NULL), '{}') AS item_titles,
+      (lower(trim(f.name)) = 'books' AND f.parent_id IS NULL) AS if_made_by_memcode
+    FROM course_folder f
+    LEFT JOIN course_placement cp ON cp.folder_id = f.id AND cp.user_id = f.user_id
+    LEFT JOIN course c ON c.id = cp.course_id
+    WHERE f.user_id <> 1
+    GROUP BY f.id
+    UNION ALL
+    SELECT 'books', f.id, f.user_id, f.name, f.parent_id, f.created_at,
+      count(p.id)::int,
+      coalesce(array_agg(p.title ORDER BY p.title) FILTER (WHERE p.id IS NOT NULL), '{}'),
+      (lower(trim(f.name)) = 'articles' AND f.parent_id IS NULL)
+    FROM pdf_folder f
+    LEFT JOIN pdf p ON p.folder_id = f.id
+    WHERE f.user_id <> 1
+    GROUP BY f.id
+    ORDER BY created_at DESC
+  `)).rows;
+
+  // [claude comment] the folders' owners who have no books are missing from users above
+  const folderOwners = await knex('user').whereIn('id', [...new Set(folders.map((f) => f.user_id))]).select('id', 'username', 'avatarUrl');
+
   response.success({
+    folders: folders.map((f) => ({
+      kind: f.kind, id: f.id, userId: f.user_id, name: f.name, parentId: f.parent_id, createdAt: f.created_at,
+      nOfItems: f.n_of_items, itemTitles: f.item_titles, ifMadeByMemcode: f.if_made_by_memcode
+    })),
+    folderOwners,
     users: users.map((u) => ({
       id: u.id, username: u.username, avatarUrl: u.avatar_url,
       nOfBooks: u.n_of_books, nOfArticles: u.n_of_articles, nOfBookmarks: u.n_of_bookmarks, nOfHighlights: u.n_of_highlights, nOfFlashcards: u.n_of_flashcards,

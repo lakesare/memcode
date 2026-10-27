@@ -18,6 +18,12 @@
       .kind.-book{ color: #8fd3a5; }
       .kind.-bookmark{ color: #f0b45a; }
       .kind.-flashcard{ color: #9aa3ff; }
+      .kind.-courses, .kind.-books{ color: #e6a3d8; }
+      .parent, .none, .made-by-memcode{ opacity: 0.55; }
+      .items{
+        max-width: 420px;
+        opacity: 0.85;
+      }
       .kind.-article{ color: #6fd0e0; }
       .title{
         opacity: 0.85;
