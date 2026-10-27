@@ -1,0 +1,73 @@
+import knex from '#~/db/knex.js';
+import { mustBeAdmin } from '#~/services/auth.js';
+
+// [claude comment] the last `days` days of page_view (from AnalyticsApi.trackPageView), leaving out user 1's browsers; the funnel is read from the users, courses and reviews themselves
+const getAnalytics = async (request, response) => {
+  await mustBeAdmin(request.currentUser);
+  const days = Math.min(Math.max(parseInt(request.body['days']) || 30, 1), 365);
+
+  const recentViews = `
+    own_visitors AS (SELECT DISTINCT visitor_id FROM page_view WHERE user_id = 1),
+    views AS (
+      SELECT * FROM page_view
+      WHERE created_at > now() - make_interval(days => :days::int) AND visitor_id NOT IN (SELECT visitor_id FROM own_visitors)
+    ),
+    visits AS (
+      SELECT views.*,
+        CASE
+          WHEN utm_source IS NOT NULL THEN 'utm: ' || utm_source
+          WHEN referrer IS NULL THEN 'direct'
+          ELSE regexp_replace(split_part(split_part(regexp_replace(referrer, '^[a-zA-Z]+://', ''), '/', 1), ':', 1), '^www[.]', '')
+        END AS source,
+        EXISTS (
+          SELECT 1 FROM page_view later JOIN "user" ON "user".id = later.user_id
+          WHERE later.visitor_id = views.visitor_id AND "user".created_at >= views.created_at - interval '1 hour'
+        ) AS if_signed_up_after
+      FROM views WHERE if_visit_start
+    )`;
+
+  const perDay = (await knex.raw(`
+    WITH ${recentViews}
+    SELECT day::date AS day,
+      (SELECT count(DISTINCT visitor_id) FROM views WHERE created_at::date = day::date)::int AS n_of_visitors,
+      (SELECT count(*) FROM visits WHERE created_at::date = day::date)::int AS n_of_visits,
+      (SELECT count(*) FROM views WHERE created_at::date = day::date)::int AS n_of_page_views,
+      (SELECT count(*) FROM "user" WHERE created_at::date = day::date)::int AS n_of_sign_ups
+    FROM generate_series(now() - make_interval(days => :days::int - 1), now(), interval '1 day') AS day
+    ORDER BY day DESC
+  `, { days })).rows;
+
+  const sources = (await knex.raw(`
+    WITH ${recentViews}
+    SELECT source, count(*)::int AS n_of_visits, count(DISTINCT visitor_id)::int AS n_of_visitors,
+      count(DISTINCT visitor_id) FILTER (WHERE if_signed_up_after)::int AS n_signed_up
+    FROM visits GROUP BY source ORDER BY n_of_visits DESC LIMIT 30
+  `, { days })).rows;
+
+  const referrers = (await knex.raw(`
+    WITH ${recentViews}
+    SELECT referrer, count(*)::int AS n_of_visits FROM visits
+    WHERE referrer IS NOT NULL AND referrer !~* '^https{0,1}://(www[.]){0,1}(google|bing|duckduckgo|yandex|yahoo|baidu|ecosia)[.]'
+    GROUP BY referrer ORDER BY n_of_visits DESC LIMIT 30
+  `, { days })).rows;
+
+  const landingPages = (await knex.raw(`
+    WITH ${recentViews}
+    SELECT path, count(*)::int AS n_of_visits FROM visits GROUP BY path ORDER BY n_of_visits DESC LIMIT 30
+  `, { days })).rows;
+
+  const funnel = (await knex.raw(`
+    SELECT
+      count(*)::int AS signed_up,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM course_user_is_learning cuil WHERE cuil.user_id = "user".id))::int AS learning_a_course,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM course WHERE course.user_id = "user".id))::int AS made_a_course,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM stats_problem_review r WHERE r.user_id = "user".id))::int AS reviewed,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM stats_problem_review r WHERE r.user_id = "user".id AND r.reviewed_at::date > "user".created_at::date))::int AS reviewed_on_a_later_day,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM stats_problem_review r WHERE r.user_id = "user".id AND r.reviewed_at > "user".created_at + interval '7 days'))::int AS reviewed_after_a_week
+    FROM "user" WHERE created_at > now() - make_interval(days => :days::int) AND id <> 1
+  `, { days })).rows[0];
+
+  response.success({ days, perDay, sources, referrers, landingPages, funnel });
+};
+
+export default getAnalytics;

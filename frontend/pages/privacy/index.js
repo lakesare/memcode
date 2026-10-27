@@ -19,7 +19,7 @@ class Page_privacy extends React.Component {
         <div className="container">
           <section className="article-headings">
             <h1 className="-glow">Privacy Policy</h1>
-            <h2 className="subtitle">Last updated: October 25, 2026</h2>
+            <h2 className="subtitle">Last updated: October 27, 2026</h2>
           </section>
 
           {this.renderSection('What Information We Collect',
@@ -30,7 +30,7 @@ class Page_privacy extends React.Component {
 
               <p><strong>Books and Saved Pages:</strong> We store the books (PDF and EPUB files) you upload and the web pages you save, together with your reading position, marks, bookmarks and the address a saved page came from. They're private - only you can open them.</p>
 
-              <p><strong>Usage Information:</strong> We collect basic analytics about how you use Memcode (pages visited, features used) to improve the platform.</p>
+              <p><strong>Usage Information:</strong> We record which Memcode pages are opened, on our own servers. Each browser gets a random id kept in its local storage (no cookies, no IP addresses); for the first page of a visit we also record the site that linked to Memcode, if any. While you're logged in, the pages you open are linked to your account.</p>
             </>
           )}
 
@@ -93,7 +93,7 @@ class Page_privacy extends React.Component {
 
               <p><strong>Amazon AWS:</strong> We use Amazon Web Services to store uploaded images, course data, and your books and saved pages. AWS provides secure, encrypted storage.</p>
 
-              <p><strong>Analytics:</strong> We use basic web analytics to understand site usage. This data is anonymized.</p>
+              <p><strong>Analytics:</strong> We don't use third-party analytics or tracking services - the page views described above stay with us.</p>
             </>
           )}
 

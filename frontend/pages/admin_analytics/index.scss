@@ -1,0 +1,53 @@
+:local(.adminAnalyticsPage){
+  .days{
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    button{
+      padding: 6px 12px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: inherit;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      &.-active{ background: rgba(255, 255, 255, 0.22); }
+    }
+  }
+
+  section{ margin-top: 30px; }
+
+  h2{
+    margin: 0 0 10px;
+    font-size: 18px;
+  }
+
+  table{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    th, td{
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+    th{
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.6;
+    }
+    .n, .share{
+      width: 110px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .share{ opacity: 0.55; }
+    .long{
+      max-width: 600px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+}
