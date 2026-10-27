@@ -5,12 +5,16 @@ import SettingsDuck from '~/ducks/SettingsDuck';
 
 import { Link } from 'react-router';
 import ListOfCourseCards from '~/appComponents/ListOfCourseCards';
+import Loading from '~/components/Loading';
+import StandardTooltip from '~/components/StandardTooltip';
 import CreateCourseButton from '~/components/CreateCourseButton';
 import AnkiImportModal from '~/appComponents/AnkiImportModal';
 import FolderTabs from '~/components/FolderTabs';
 import folderTree from '~/components/FolderTabs/folderTree';
 import ImportCoursesModal from './components/ImportCoursesModal';
+import PublicFolderModal from './components/PublicFolderModal';
 import phoneMedia from '~/services/phoneMedia';
+import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
@@ -31,14 +35,47 @@ const readIfShowingNotLearned = () => {
   }
 };
 
+// [claude comment] the leftmost folder of the top row, "All" when there's none
+const firstFolderIdOf = (folders) => {
+  const first = folders.find((f) => !f.parentId && !ifBooksFolder(f));
+  return first ? first.id : 'unsorted';
+};
+
+const publicFoldersOf = (props) =>
+  !props.isCurrentUser && props.publicFolders && props.publicFolders.length > 0 ? props.publicFolders : null;
+
+const publicPlacementsOf = (props) =>
+  !props.isCurrentUser && props.publicPlacements ? Object.fromEntries(props.publicPlacements.map((p) => [p.courseId, p.folderId])) : {};
+
+const initialSelectedFolderOf = (props) => {
+  const folders = publicFoldersOf(props);
+  if (props.initialFolderId) {
+    return props.initialFolderId;
+  } else if (props.isCurrentUser) {
+    return lastSelectedFolder;
+  } else {
+    return folders ? firstFolderIdOf(folders) : null;
+  }
+};
+
 class Courses extends React.Component {
   static propTypes = {
     My: PropTypes.object.isRequired,
     MyActions: PropTypes.object.isRequired,
+    currentUser: PropTypes.oneOfType([PropTypes.object, PropTypes.bool]),
     Settings: PropTypes.object.isRequired,
     SettingsActions: PropTypes.object.isRequired,
+    userId: PropTypes.number.isRequired,
     isCurrentUser: PropTypes.bool.isRequired,
     folderToOpen: PropTypes.object,
+    // [claude comment] /folders/:id - the folder the page opens on
+    initialFolderId: PropTypes.number,
+    // [claude comment] on someone else's page: their public folders ({ id, name, parentId, ifPublic }) and which of their public courses are in which ([{ courseId, folderId }]) - null on the user's own page
+    publicFolders: PropTypes.array,
+    publicPlacements: PropTypes.array,
+    // [claude comment] someone else's page opened by the link of a folder that is private ('private') or gone ('missing')
+    folderNotice: PropTypes.oneOf(['private', 'missing']),
+    username: PropTypes.string,
     // [claude comment] (selectedFolder) => the folder shown changed - 'everything', 'unsorted' or a folder id, null while the folders aren't loaded
     onSelectedFolderChange: PropTypes.func,
     // [claude comment] false until the page's server copy brings createdCourses (on the user's own page they show before it)
@@ -48,11 +85,11 @@ class Courses extends React.Component {
 
   state = {
     // [claude comment] null until loaded (or when they can't be loaded, e.g. offline) - courses then show without folders
-    folders: null,
+    folders: publicFoldersOf(this.props),
     // [claude comment] { [courseId]: folderId } - a course with none (or null) is in "All"
-    placements: {},
+    placements: publicPlacementsOf(this.props),
     // [claude comment] 'everything' (every course, by clicking the "Courses" heading), 'unsorted' (courses in no folder) or a folder id - starts on the leftmost folder
-    selectedFolder: lastSelectedFolder,
+    selectedFolder: initialSelectedFolderOf(this.props),
     draggedCourseId: null,
     // [claude comment] the folder "Import courses" moves courses into
     importIntoFolderId: null,
@@ -61,7 +98,15 @@ class Courses extends React.Component {
     // [claude comment] a folder change just failed because the server can't be reached - folders are read-only offline
     ifChangeFailedOffline: false,
     // [claude comment] on a phone the folder picker is the heading, and the folders nested in the open one show as sections under its courses
-    ifPhone: phoneMedia.ifPhone()
+    ifPhone: phoneMedia.ifPhone(),
+    speLearnFolder: {},
+    speMakePublic: {},
+    // [claude comment] courses made public from a folder's bar - public before the courses are loaded again
+    madePublicCourseIds: [],
+    // [claude comment] the folder being made public while it has private courses - see PublicFolderModal
+    publicFolderPrompt: null,
+    // [claude comment] the folder whose link was just copied, for "Link copied"
+    linkCopiedFolderId: null
   }
 
   componentDidMount = () => {
@@ -76,11 +121,25 @@ class Courses extends React.Component {
   }
 
   componentDidUpdate = (prevProps, prevState) => {
-    lastSelectedFolder = this.state.selectedFolder;
+    if (this.props.isCurrentUser) lastSelectedFolder = this.state.selectedFolder;
+    if (!this.props.isCurrentUser && (this.props.publicFolders !== prevProps.publicFolders || this.props.publicPlacements !== prevProps.publicPlacements)) {
+      const folders = publicFoldersOf(this.props);
+      this.setState((state) => ({
+        folders,
+        placements: publicPlacementsOf(this.props),
+        selectedFolder: folders && (state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder)) ? state.selectedFolder : initialSelectedFolderOf(this.props)
+      }));
+    }
+    if (this.props.initialFolderId && this.props.initialFolderId !== prevProps.initialFolderId && this.state.folders && this.state.folders.some((f) => f.id === this.props.initialFolderId)) {
+      this.setState({ selectedFolder: this.props.initialFolderId });
+    }
+    // [claude comment] on the user's own page only while the address is already a folder's, so /users/:id stays as it is
+    if (this.state.folders && this.state.selectedFolder !== prevState.selectedFolder && (!this.props.isCurrentUser || window.location.pathname.includes('/folders/'))) this.showFolderInUrl();
     if ((this.state.selectedFolder !== prevState.selectedFolder || !prevState.folders !== !this.state.folders) && this.props.onSelectedFolderChange) {
       this.props.onSelectedFolderChange(this.state.folders ? this.state.selectedFolder : null);
     }
     if (this.props.isCurrentUser && !prevProps.isCurrentUser) this.load();
+    if (!this.props.isCurrentUser && (prevProps.isCurrentUser || prevProps.userId !== this.props.userId)) this.loadPublicFolders();
     const folderToOpen = this.props.folderToOpen;
     if (folderToOpen && folderToOpen !== prevProps.folderToOpen && this.state.folders && this.state.folders.some((f) => f.id === folderToOpen.folderId)) {
       // [claude comment] clicking the bar of the folder already open goes back to the folder the page opens on
@@ -89,7 +148,7 @@ class Courses extends React.Component {
       }));
     }
     // [claude comment] the header's course list and the reviews narrow to the focused folder with this copy
-    if (this.state.folders && (this.state.folders !== prevState.folders || this.state.placements !== prevState.placements)) {
+    if (this.props.isCurrentUser && this.state.folders && (this.state.folders !== prevState.folders || this.state.placements !== prevState.placements)) {
       this.props.MyActions.setCourseFolders(this.state.folders, this.state.placements);
     }
   }
@@ -97,6 +156,7 @@ class Courses extends React.Component {
   componentWillUnmount = () => {
     this.unmounted = true;
     clearTimeout(this.offlineMessageTimeout);
+    clearTimeout(this.linkCopiedTimeout);
     document.removeEventListener('dragend', this.onCardDragEnd);
     this.unsubscribePhoneMedia();
   }
@@ -117,6 +177,14 @@ class Courses extends React.Component {
       .then(({ folders, placements }) => !this.unmounted && this.showFolders(folders, placements))
       .catch(() => {})
 
+  // [claude comment] on someone else's page a public folder has its own link, so the address follows the open folder - without the router, which would load the page again
+  showFolderInUrl = () => {
+    const path = typeof this.state.selectedFolder === 'number' ? this.urlOfFolder(this.state.selectedFolder) : `/users/${this.props.userId}`;
+    if (window.location.pathname !== path) window.history.replaceState(window.history.state, '', path);
+  }
+
+  urlOfFolder = (folderId) => `/users/${this.props.userId}/folders/${folderId}`
+
   saveFoldersOffline = () =>
     this.props.MyActions.saveCourseFoldersOffline(this.state.folders, this.state.placements)
 
@@ -132,24 +200,26 @@ class Courses extends React.Component {
 
   // [claude comment] the page opens on the focused folder, otherwise on the leftmost one
   defaultFolderIdOf = (folders) => {
-    const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedFolderId);
-    const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId && !ifBooksFolder(f));
-    return defaultFolder ? defaultFolder.id : 'unsorted';
+    const focusedFolder = this.props.isCurrentUser ? folders.find((f) => f.id === this.props.Settings.focusedFolderId) : null;
+    return focusedFolder ? focusedFolder.id : firstFolderIdOf(folders);
   }
 
+  // [claude comment] on the user's own page their public courses show a globe, as their public folders do
   getCourseDtos = () => {
+    const ifShowingPublicMark = this.props.isCurrentUser;
     const createdCourses = this.props.createdCourses
-      .map((dto) => ({ ...dto, type: 'simple' }));
+      .map((dto) => ({ ...dto, type: 'simple', ifShowingPublicMark: ifShowingPublicMark && dto.course.user_id === this.props.userId }));
     if (this.props.isCurrentUser) {
       const myCourses = this.props.My.courses.map(MyModel.dtoToCourseCardProps)
-        .map((dto) => ({ ...dto, type: 'learnReview' }));
+        .map((dto) => ({ ...dto, type: 'learnReview', ifShowingPublicMark: dto.course.user_id === this.props.userId }));
       MyModel.sortByHowMuchToDo(myCourses);
+      const withMadePublic = (dto) => (this.state.madePublicCourseIds.includes(dto.course.id) ? { ...dto, course: { ...dto.course, if_public: true } } : dto);
 
       const additionalCourses = this.state.ifShowingNotLearned ?
         createdCourses.filter((dto) => !myCourses.some((dto2) => dto2.course.id === dto.course.id)) :
         [];
 
-      return [...myCourses, ...additionalCourses];
+      return [...myCourses, ...additionalCourses].map(withMadePublic);
     } else {
       return createdCourses;
     }
@@ -214,6 +284,37 @@ class Courses extends React.Component {
     api.post.CourseFolderApi.deleteFolder(false, { folderId }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
+  setFolderPublic = (folderId, ifPublic) => {
+    this.setState((state) => ({ folders: state.folders.map((f) => (f.id === folderId ? { ...f, ifPublic } : f)) }));
+    api.post.CourseFolderApi.setFolderPublic(false, { folderId, ifPublic }).then(this.saveFoldersOffline, this.onChangeFailed);
+  }
+
+  // [claude comment] a folder with private courses asks first whether to make them public too
+  switchFolderPublic = (folder) => {
+    const privateCourses = this.coursesInTree(this.getCourseDtos(), folder.id).filter((dto) => !dto.course.if_public);
+    if (!folder.ifPublic && privateCourses.length > 0) {
+      this.setState({ publicFolderPrompt: { folderId: folder.id } });
+    } else {
+      this.setFolderPublic(folder.id, !folder.ifPublic);
+    }
+  }
+
+  renderPublicFolderModal = (courseDtos) => {
+    const folder = this.state.folders.find((f) => f.id === this.state.publicFolderPrompt.folderId);
+    const courses = this.coursesInTree(courseDtos, folder.id);
+    const privateCourses = courses.filter((dto) => !dto.course.if_public);
+    const close = () => this.setState({ publicFolderPrompt: null });
+    return <PublicFolderModal
+      folder={folder}
+      nOfCourses={courses.length}
+      nOfPrivate={privateCourses.length}
+      nOfOwnPrivate={privateCourses.filter((dto) => dto.course.user_id === this.props.userId).length}
+      onShareAll={() => { close(); this.setFolderPublic(folder.id, true); this.makeCoursesPublic(folder.id); }}
+      onShareOnlyPublic={() => { close(); this.setFolderPublic(folder.id, true); }}
+      onClose={close}
+    />;
+  }
+
   toggleFocus = (folderId) => {
     this.props.SettingsActions.updateSetting('focusedFolderId', this.props.Settings.focusedFolderId === folderId ? null : folderId);
   }
@@ -239,7 +340,145 @@ class Courses extends React.Component {
     this.setState({ draggedCourseId: null });
   }
 
+  globeRef = React.createRef()
+
+  // ___public folders
+  // [claude comment] whether the folder's link shows something: a public course in a public folder, in this folder or in one nested in it
+  ifHasSharedCourses = (folderId) =>
+    this.coursesInTree(this.getCourseDtos(), folderId).some((dto) => dto.course.if_public && this.publicFolderOf(this.folderIdOf(dto.course.id)))
+
+  // [claude comment] the folder that makes this one public - itself, or a folder it is nested in
+  publicFolderOf = (folderId) => this.pathOf(folderId).slice().reverse().find((f) => f.ifPublic)
+
+  copyLink = (folderId) => {
+    navigator.clipboard.writeText(`${window.location.origin}${this.urlOfFolder(folderId)}`).then(() => {
+      this.setState({ linkCopiedFolderId: folderId });
+      clearTimeout(this.linkCopiedTimeout);
+      this.linkCopiedTimeout = setTimeout(() => this.setState({ linkCopiedFolderId: null }), 2000);
+    }, () => {});
+  }
+
+  makeCoursesPublic = (folderId) => {
+    if (this.state.speMakePublic.status === 'request') return;
+    api.post.CourseFolderApi.makeCoursesPublic((speMakePublic) => this.setState({ speMakePublic }), { folderId })
+      .then(({ courseIds }) => {
+        this.setState((state) => ({ madePublicCourseIds: [...state.madePublicCourseIds, ...courseIds] }));
+        this.props.MyActions.apiGetCourses();
+      });
+  }
+
+  learnFolder = (folderId) => {
+    if (this.state.speLearnFolder.status === 'request') return;
+    api.post.CourseFolderApi.learnFolder(
+      (speLearnFolder) => {
+        this.setState({ speLearnFolder: { ...speLearnFolder, folderId } });
+        if (speLearnFolder.status === 'success') {
+          this.props.MyActions.apiGetCourses();
+          this.props.MyActions.apiGetCourseFolders().catch(() => {});
+        }
+      },
+      { folderId }
+    );
+  }
+
   // ___rendering
+  renderCopyLink = (folderId) =>
+    <button type="button" className="copy-link" onClick={() => this.copyLink(folderId)} aria-label="Copy link" title="Copy link">
+      <Icon name="link"/><span className="text">{this.state.linkCopiedFolderId === folderId ? 'Link copied' : 'Copy link'}</span>
+    </button>
+
+  // [claude comment] for the folders others see: what "Learn all" starts learning, the folder's courses and those of the folders nested in it
+  renderLearnAll = (folderId, courses) => {
+    const notLearned = courses.filter((dto) => !this.props.My.courses.some((myDto) => myDto.course.id === dto.course.id));
+    const spe = this.state.speLearnFolder.folderId === folderId ? this.state.speLearnFolder : {};
+    const coursesText = (n) => (n === 1 ? 'this course' : `all ${n} courses`);
+    if (!this.props.currentUser) {
+      return <Link to="/please-sign-in" className="button learn-all" onClick={() => sessionStorage.setItem('lastpage', window.location.pathname)}>
+        Learn {coursesText(courses.length)}
+      </Link>;
+    } else if (notLearned.length === 0) {
+      return <>
+        <span className="learning-all"><span className="check">✓</span>Learning {coursesText(courses.length)}</span>
+        <Link className="my-courses-link" to={`/users/${this.props.currentUser.id}`}>My courses →</Link>
+      </>;
+    } else {
+      return <button type="button" className="button learn-all" disabled={spe.status === 'request'} onClick={() => this.learnFolder(folderId)}>
+        {
+          spe.status === 'request' ? 'Starting...' :
+          notLearned.length === courses.length ? `Learn ${coursesText(courses.length)}` :
+          `Learn the other ${notLearned.length} ${notLearned.length === 1 ? 'course' : 'courses'}`
+        }
+      </button>;
+    }
+  }
+
+  // [claude comment] only the courses the user made can be made public from here - private courses of others are ones the user is a coauthor of
+  renderPrivateCoursesTooltip = (folderId, privateCourses, nOfCourses) => {
+    const ownCourses = privateCourses.filter((dto) => dto.course.user_id === this.props.userId);
+    const n = privateCourses.length;
+    return <div className="private-courses-tooltip">
+      <p>
+        {n} {n === 1 ? 'course in this folder is' : 'courses in this folder are'} private, so only you see {n === 1 ? 'it' : 'them'}.
+        {ownCourses.length > 0 && <><br/>If you want to make {ownCourses.length === 1 ? 'it' : 'them'} public, press the button below.</>}
+      </p>
+      {ownCourses.length < n && <p>{n - ownCourses.length} of them {n - ownCourses.length === 1 ? 'was' : 'were'} made by someone else - only the author can make {n - ownCourses.length === 1 ? 'it' : 'them'} public.</p>}
+      {
+        ownCourses.length > 0 &&
+        <button type="button" className="button -purple -move-up-on-hover make-public-button" disabled={this.state.speMakePublic.status === 'request'} onClick={() => this.makeCoursesPublic(folderId)}>
+          {this.state.speMakePublic.status === 'request' ? 'Making public...' : ownCourses.length === n ? (nOfCourses === 1 ? 'Make this course public' : `Make all ${nOfCourses} courses public`) : `Make your ${ownCourses.length} ${ownCourses.length === 1 ? 'course' : 'courses'} public`}
+        </button>
+      }
+      <Loading enabledStatuses={['failure']} spe={this.state.speMakePublic}/>
+    </div>;
+  }
+
+  // [claude comment] under the tabs, for a public folder: on someone else's page what's in it and "Learn all"; on the user's own page how much of it others see
+  renderFolderBar = (courseDtos) => {
+    const folderId = this.state.selectedFolder;
+    if (typeof folderId !== 'number' || !this.state.folders.some((f) => f.id === folderId)) return null;
+    const courses = this.coursesInTree(courseDtos, folderId);
+    const nOfProblemsOf = (dto) => (dto.amountOfProblems !== undefined ? dto.amountOfProblems : dto.problems.length);
+    if (this.props.isCurrentUser) {
+      const publicFolder = this.publicFolderOf(folderId);
+      if (!publicFolder) return null;
+      const privateCourses = courses.filter((dto) => !dto.course.if_public);
+      const note = <span className="public-note">
+        <span className="globe" ref={this.globeRef}><Icon name="public"/></span>
+        <span>
+          Public folder
+          {privateCourses.length > 0 && ` · others see ${courses.length - privateCourses.length} of ${courses.length} courses`}
+        </span>
+      </span>;
+      return <div className="folder-bar -own">
+        {
+          privateCourses.length > 0 ?
+            <StandardTooltip
+              width={340}
+              tooltipProps={{
+                interactive: true,
+                placement: 'bottom-start',
+                appendTo: () => document.body,
+                className: 'standard-tooltip -bright private-courses-tippy',
+                // [claude comment] the arrow points at the globe, while the whole note opens the tooltip
+                getReferenceClientRect: () => this.globeRef.current.getBoundingClientRect()
+              }}
+              tooltipEl={this.renderPrivateCoursesTooltip(folderId, privateCourses, courses.length)}
+            >{note}</StandardTooltip> :
+            note
+        }
+        {this.renderCopyLink(folderId)}
+      </div>;
+    } else {
+      const nOfProblems = courses.reduce((sum, dto) => sum + nOfProblemsOf(dto), 0);
+      return <div className="folder-bar">
+        <span className="folder-stats">{courses.length} {courses.length === 1 ? 'course' : 'courses'} · {nOfProblems} flashcards</span>
+        {courses.length > 0 && !this.state.folders.find((f) => f.id === folderId).ifContainer && this.renderLearnAll(folderId, courses)}
+        {this.renderCopyLink(folderId)}
+        <Loading enabledStatuses={['failure']} spe={this.state.speLearnFolder.folderId === folderId ? this.state.speLearnFolder : {}}/>
+      </div>;
+    }
+  }
+
   // [claude comment] the switch shows only when there are such courses to show or hide
   renderGeneralMenuItems = () =>
     this.props.createdCourses.some((dto) => !this.props.My.courses.some((myDto) => myDto.course.id === dto.course.id)) &&
@@ -256,8 +495,37 @@ class Courses extends React.Component {
         <span className={`focus-switch-dot ${ifFocused ? '-on' : ''}`} aria-hidden="true"/>
       </button>
       <button type="button" role="menuitem" onClick={() => { close(); this.setState({ importIntoFolderId: folder.id }); }}>Bulk import courses</button>
+      {this.renderPublicMenuItems(folder, close)}
     </>;
   }
+
+  // [claude comment] a folder nested in a public one is public with it - its own switch would change nothing
+  renderPublicMenuItems = (folder, close) => {
+    const publicParent = this.pathOf(folder.id).slice(0, -1).find((f) => f.ifPublic);
+    return <>
+      <span className="separator"/>
+      {
+        publicParent ?
+          <span className="menu-note">Public folder - switched on "{publicParent.name}"</span> :
+          <button type="button" role="menuitemcheckbox" aria-checked={!!folder.ifPublic} className="toggle" onClick={() => { if (!folder.ifPublic) close(); this.switchFolderPublic(folder); }}>
+            Public
+            <span className={`switch ${folder.ifPublic ? '-on' : ''}`}>{folder.ifPublic ? 'On' : 'Off'}</span>
+          </button>
+      }
+      {
+        this.ifHasSharedCourses(folder.id) &&
+        <button type="button" role="menuitem" onClick={() => this.copyLink(folder.id)}>
+          {this.state.linkCopiedFolderId === folder.id ? 'Link copied' : 'Copy link'}
+        </button>
+      }
+    </>;
+  }
+
+  renderMark = (folder) =>
+    <>
+      {this.props.isCurrentUser && this.props.Settings.focusedFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}
+      {this.props.isCurrentUser && folder.ifPublic && <span className="public-mark" title="Public"><Icon name="public"/></span>}
+    </>
 
   renderFolders = (courseDtos) =>
     <FolderTabs
@@ -279,8 +547,13 @@ class Courses extends React.Component {
       ifCountsComplete={this.props.ifCreatedCoursesLoaded !== false}
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
-      renderMark={(folder) => this.props.Settings.focusedFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}
+      renderMark={this.renderMark}
+      ifReadOnly={!this.props.isCurrentUser}
+      allName={this.props.isCurrentUser ? 'All' : 'Other courses'}
     />
+
+  // [claude comment] courses are dragged between folders only on the user's own page
+  cardWrapper = () => (this.props.isCurrentUser ? this.wrapCard : undefined)
 
   wrapCard = (courseDto, card) => {
     const courseId = courseDto.course.id;
@@ -296,7 +569,7 @@ class Courses extends React.Component {
   // [claude comment] on a phone: the folder's own courses, then a section for each folder nested in it that has courses
   renderSections = (courseDtos, folderId) =>
     <>
-      {this.coursesIn(courseDtos, folderId).length > 0 && <ListOfCourseCards className="list-of-courses" courseDtos={this.coursesIn(courseDtos, folderId)} wrapCard={this.wrapCard}/>}
+      {this.coursesIn(courseDtos, folderId).length > 0 && <ListOfCourseCards className="list-of-courses" courseDtos={this.coursesIn(courseDtos, folderId)} wrapCard={this.cardWrapper()}/>}
       {this.childrenOf(folderId).filter((f) => this.coursesInTree(courseDtos, f.id).length > 0).map((f) =>
         <section key={f.id} className="nested-folder">
           <h2>
@@ -304,13 +577,25 @@ class Courses extends React.Component {
               {f.name}<span className="count">{this.coursesInTree(courseDtos, f.id).length}</span>
             </button>
           </h2>
-          <ListOfCourseCards className="list-of-courses" courseDtos={this.coursesInTree(courseDtos, f.id)} wrapCard={this.wrapCard}/>
+          <ListOfCourseCards className="list-of-courses" courseDtos={this.coursesInTree(courseDtos, f.id)} wrapCard={this.cardWrapper()}/>
         </section>
       )}
     </>
 
+  renderFolderNotice = () =>
+    this.props.folderNotice &&
+    <div className="folder-notice" role="status">
+      <span className="notice-icon"><Icon name="lock"/></span>
+      <span className="notice-text">
+        <span className="notice-title">{this.props.folderNotice === 'private' ? 'This folder is private' : 'This folder doesn\'t exist anymore'}</span>
+        <span className="notice-description">
+          {this.props.folderNotice === 'private' ? `${this.props.username} keeps it to themselves for now.` : 'It may have been deleted or moved.'} Here are their public courses.
+        </span>
+      </span>
+    </div>
+
   ifOnlyWelcomeCourse = (courseDtos) =>
-    courseDtos.length === 1 && courseDtos[0].course.id === welcomeCourseId
+    this.props.isCurrentUser && courseDtos.length === 1 && courseDtos[0].course.id === welcomeCourseId
 
   renderGetStarted = (text) =>
     <div className="no-courses">
@@ -342,16 +627,19 @@ class Courses extends React.Component {
           >Courses</button>
           {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
         </h1>
+        {this.renderFolderNotice()}
         {ifShowingFolders && this.renderFolders(courseDtos)}
+        {ifShowingFolders && this.renderFolderBar(courseDtos)}
         {
           courseDtos.length === 0 ?
-            this.renderGetStarted('No courses yet. Make your own, or start learning one of the courses other people made.') :
+            (this.props.isCurrentUser ? this.renderGetStarted('No courses yet. Make your own, or start learning one of the courses other people made.') : <p className="empty">No public courses yet.</p>) :
           this.state.ifPhone && typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.coursesInTree(courseDtos, selected).length > 0 ?
             this.renderSections(courseDtos, selected) :
           visible.length === 0 ?
             (
               selected === 'unsorted' ? <p className="empty">Every course is in a folder.</p> :
               this.coursesInTree(courseDtos, selected).length > 0 ? null :
+              !this.props.isCurrentUser ? <p className="empty">No public courses in this folder.</p> :
               <p className="empty">No courses in this folder yet.<br/>To move a course here, drag it to the tab "{this.state.folders.find((f) => f.id === selected).name}" above.</p>
             ) :
             <>
@@ -359,9 +647,10 @@ class Courses extends React.Component {
                 this.ifOnlyWelcomeCourse(courseDtos) &&
                 this.renderGetStarted('The welcome course below is a quick tour of Memcode - or skip it and make your first course.')
               }
-              <ListOfCourseCards className="list-of-courses" courseDtos={visible} wrapCard={this.wrapCard}/>
+              <ListOfCourseCards className="list-of-courses" courseDtos={visible} wrapCard={this.cardWrapper()}/>
             </>
         }
+        {this.state.publicFolderPrompt && this.renderPublicFolderModal(courseDtos)}
         {
           importFolder &&
           <ImportCoursesModal
@@ -375,6 +664,7 @@ class Courses extends React.Component {
     } else {
       return <section className={css.main}>
         <h1>Courses</h1>
+        {this.renderFolderNotice()}
         {
           courseDtos.length === 0 ?
             <p className="empty">No public courses yet.</p> :
@@ -388,7 +678,8 @@ class Courses extends React.Component {
 export default connect(
   (state) => ({
     My: state.global.My,
-    Settings: state.global.Settings
+    Settings: state.global.Settings,
+    currentUser: state.global.Authentication.currentUser
   }),
   (dispatch) => ({
     MyActions: MyDuck.getActions(dispatch),

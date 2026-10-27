@@ -34,14 +34,20 @@ class FolderTabs extends React.Component {
     // [claude comment] how many items there are in all - given when the picker on a phone offers to show every item (selected 'everything')
     everythingCount: PropTypes.number,
     // [claude comment] false while ownCountOf can still grow (the user page before its server copy arrives) - an open folder that looks empty then isn't swapped for its nested folder yet
-    ifCountsComplete: PropTypes.bool
+    ifCountsComplete: PropTypes.bool,
+    // [claude comment] someone else's public folders - only opened, no menus
+    ifReadOnly: PropTypes.bool,
+    // [claude comment] the name of the tab of the items in no folder
+    allName: PropTypes.string
   }
 
   static defaultProps = {
     renderGeneralMenuItems: () => null,
     renderFolderMenuItems: () => null,
     renderMark: () => null,
-    ifCountsComplete: true
+    ifCountsComplete: true,
+    ifReadOnly: false,
+    allName: 'All'
   }
 
   state = {
@@ -262,7 +268,7 @@ class FolderTabs extends React.Component {
     } else {
       const ifOnPath = this.pathOf(selected).includes(f);
       // [claude comment] the tab that opens this folder's menu: the open folder's, or that of an empty folder above it (which can't be opened, see onTabClick)
-      const ifMenuTab = selected === f.id || (ifOnPath && this.ifEmptyWithFolders(f.id));
+      const ifMenuTab = !this.props.ifReadOnly && (selected === f.id || (ifOnPath && this.ifEmptyWithFolders(f.id)));
       const ifMenuOpen = ifMenuTab && !!this.state.menu && this.state.menu.kind === 'folder' && this.state.menu.folderId === f.id;
       return <span key={f.id} className={`folder-tab-holder ${this.props.ifPinned(f) ? '-pinned' : ''}`}>
         <button
@@ -319,6 +325,7 @@ class FolderTabs extends React.Component {
     typeof this.props.selected === 'number' ? this.props.folders.find((f) => f.id === this.props.selected) : null
 
   renderGeneralMenuHolder = (className) =>
+    !this.props.ifReadOnly &&
     <span className={`folder-menu-holder ${className}`}>
       <button
         type="button"
@@ -385,7 +392,7 @@ class FolderTabs extends React.Component {
               >
                 <span className="name">
                   {folder && this.props.renderMark(folder)}
-                  {folder ? folder.name : (selected === 'unsorted' ? 'All' : everything)}
+                  {folder ? folder.name : (selected === 'unsorted' ? this.props.allName : everything)}
                 </span>
                 <Icon name="expand_more" className="chevron"/>
               </button>
@@ -393,7 +400,7 @@ class FolderTabs extends React.Component {
                 ifOpen &&
                 <div className="folder-menu picker-list" role="listbox">
                   {this.renderPickerFolders(null, 0)}
-                  {this.ifShowingAll() && this.renderPickerItem('unsorted', 'All', this.props.ownCountOf(null), 0, null)}
+                  {this.ifShowingAll() && this.renderPickerItem('unsorted', this.props.allName, this.props.ownCountOf(null), 0, null)}
                   {this.props.everythingCount !== undefined && this.renderPickerItem('everything', everything, this.props.everythingCount, 0, null)}
                 </div>
               }
@@ -423,7 +430,7 @@ class FolderTabs extends React.Component {
             onClick={() => { this.setState({ menu: null }); this.props.onSelect('unsorted'); }}
             {...this.dropProps('unsorted')}
           >
-            All<span className="count">{this.props.ownCountOf(null)}</span>
+            {this.props.allName}<span className="count">{this.props.ownCountOf(null)}</span>
             {this.renderSameFolderHint('unsorted')}
           </button>
         }

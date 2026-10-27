@@ -386,6 +386,31 @@ body.-bright-theme .-articles-page{
     color: white;
   }
 
+  // [claude comment] the greys of the user page's courses (users_id Courses), as in its aside
+  .folder-bar{
+    .folder-stats, .public-note, .my-courses-link, .copy-link{ color: rgb(118, 100, 86); }
+    .my-courses-link:hover, .copy-link:hover{ color: rgb(26, 18, 13); }
+  }
+  .page-layout .created-courses{
+    .empty, h1 .offline-message{ color: rgb(118, 100, 86); }
+    .folder-notice{
+      border-color: rgba(65, 52, 44, 0.15);
+      background: rgb(234, 225, 220);
+      .notice-icon{ background: rgba(65, 52, 44, 0.1); color: rgb(65, 52, 44); }
+      .notice-description{ color: rgb(118, 100, 86); }
+    }
+  }
+
+  .folder-bar .learning-all{
+    color: rgb(22, 128, 99);
+    border-color: rgba(33, 165, 130, 0.5);
+  }
+
+  .folder-card{
+    background: rgb(254, 249, 246);
+    &:hover{ filter: none; background: rgb(250, 240, 235); }
+  }
+
   .standard-course-card{
     background: rgb(254, 249, 246);
     > .go{
@@ -708,7 +733,7 @@ body.-bright-theme{
     .folder-menu-holder .folder-menu, .folder-tab-holder .folder-menu{
       background: rgb(234, 225, 220);
       box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
-      .question{ color: rgb(118, 100, 86); }
+      .question, .menu-note{ color: rgb(118, 100, 86); }
       .separator{ background: rgba(65, 52, 44, 0.12); }
       button{
         color: rgb(65, 52, 44);

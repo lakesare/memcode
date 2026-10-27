@@ -8,6 +8,7 @@ import { Link }        from 'react-router';
 import StandardTooltip from '~/components/StandardTooltip';
 import MetaTags        from './components/MetaTags';
 import Loading         from '~/components/Loading';
+import Icon            from '~/components/Icon';
 
 import CourseModal from './components/CourseModal';
 import CuilButtons from './components/CuilButtons';
@@ -31,6 +32,11 @@ class CourseActions extends React.Component {
     onProblemsImported: PropTypes.func,
     restartReview: PropTypes.func,
     restartFailedReview: PropTypes.func
+  }
+
+  state = {
+    // [claude comment] the edit modal opened on its Sharing tab, from the globe's tooltip
+    ifSharingOpen: false
   }
 
   apiStartLearning = () =>
@@ -202,6 +208,8 @@ class CourseActions extends React.Component {
                 MyActions={this.props.MyActions}
                 author={courseDto.author}
                 coauthors={courseDto.coauthors}
+                amountOfProblems={courseDto.amountOfProblems}
+                amountOfLearners={courseDto.amountOfLearners}
               />
 
               <ImportExportModal
@@ -219,13 +227,35 @@ class CourseActions extends React.Component {
 
           {
             this.props.type === 'editOrShow' &&
-            !courseDto.course.ifPublic &&
+            courseDto.course.ifPublic &&
+            this.canIEditCourse() &&
             <StandardTooltip
-              tooltipEl={"Only you and coauthors of this course can access this course."}
-              tooltipProps={{ placement: 'bottom' }}
+              width={230}
+              tooltipEl={
+                <div className="public-mark-tooltip">
+                  <p>Public - anyone can find this course and start learning it.</p>
+                  <button type="button" className="button -purple -move-up-on-hover sharing-button" onClick={() => { if (this.globeTooltip) this.globeTooltip.hide(); this.setState({ ifSharingOpen: true }); }}>Sharing settings</button>
+                </div>
+              }
+              tooltipProps={{ placement: 'bottom', interactive: true, appendTo: () => document.body, onCreate: (instance) => { this.globeTooltip = instance; } }}
             >
-              <div className="course-label -private">PRIVATE</div>
+              <span className="public-mark" aria-label="Public"><Icon name="public"/></span>
             </StandardTooltip>
+          }
+
+          {
+            this.state.ifSharingOpen &&
+            <CourseModal
+              initialTab="Sharing"
+              onClose={() => this.setState({ ifSharingOpen: false })}
+              course={courseDto.course}
+              uiUpdateCourse={this.uiUpdateCourse}
+              MyActions={this.props.MyActions}
+              author={courseDto.author}
+              coauthors={courseDto.coauthors}
+              amountOfProblems={courseDto.amountOfProblems}
+              amountOfLearners={courseDto.amountOfLearners}
+            />
           }
 
           {

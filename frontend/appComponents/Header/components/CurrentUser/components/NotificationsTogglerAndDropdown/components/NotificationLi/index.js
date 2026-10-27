@@ -70,6 +70,21 @@ class NotificationLi extends React.Component {
             <Link to={`/courses/${notification.content.courseId}`}>{notification.content.courseTitle}</Link>
           </div>
         );
+      case 'someone_started_learning_your_folder':
+        return this.renderLi(
+          notification,
+          <i className="fa fa-user-plus" style={{ fontSize: 21, color: 'rgb(86, 209, 103)' }}/>,
+          <span style={{ color: 'rgb(78, 215, 76)' }}>{notification.content.ifOwnFolder ? 'Someone started learning your folder!' : 'Someone started learning your courses!'}</span>,
+          <div>
+            <Link className="learner-username" to={`/users/${notification.content.learnerId}`}>
+              {notification.content.learnerUsername}
+            </Link>
+            {notification.content.ifOwnFolder ?
+              ` started learning ${notification.content.nOfCourses} ${notification.content.nOfCourses === 1 ? 'course' : 'courses'} in ` :
+              ` started learning ${notification.content.nOfCourses} of your courses from the folder `}
+            <Link to={notification.content.folderOwnerId ? `/users/${notification.content.folderOwnerId}/folders/${notification.content.folderId}` : `/folders/${notification.content.folderId}`}>{notification.content.folderName}</Link>
+          </div>
+        );
       case 'someone_rated_your_course':
         return this.renderLi(
           notification,

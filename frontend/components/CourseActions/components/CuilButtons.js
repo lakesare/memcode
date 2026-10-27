@@ -151,7 +151,7 @@ class CuilButtons extends React.Component {
               >
                 <div className="text">Edit Course</div>
                 <div className="comment -white">
-                  Edit course title/privacy/category.
+                  Edit the course details and who can see it.
                 </div>
               </button>
             }
@@ -160,6 +160,8 @@ class CuilButtons extends React.Component {
             MyActions={this.props.MyActions}
             author={this.props.author}
             coauthors={this.props.coauthors}
+            amountOfProblems={this.props.courseDto.amountOfProblems}
+            amountOfLearners={this.props.courseDto.amountOfLearners}
           />
         </li>
       }
@@ -381,7 +383,7 @@ class CuilButtons extends React.Component {
           >
             <div className="text">Duplicate</div>
             <div className="comment -white">
-              Create own course with flashcards from this course.
+              Make your own private copy of this course.
             </div>
           </button>
         </li>

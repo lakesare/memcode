@@ -1,5 +1,13 @@
 :local(.modal){
-  .standard-modal__main{
-    min-height: 600px;
+  .standard-modal.course-modal{
+    max-width: 680px;
+    .standard-modal__header{
+      padding: 24px 28px 0;
+      h2.standard-modal__title{ font-size: 26px; margin-bottom: 14px; }
+    }
+    .standard-modal__main{
+      min-height: 420px;
+      padding: 26px 28px 28px;
+    }
   }
 }

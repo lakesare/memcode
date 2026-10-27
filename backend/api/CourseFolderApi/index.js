@@ -1,6 +1,8 @@
 import knex from '#~/db/knex.js';
 import { mustBeAuthenticated } from '#~/services/auth.js';
 import folderApi from '#~/services/folderApi.js';
+import publicFolders from '#~/services/publicFolders.js';
+import NotificationModel from '#~/models/NotificationModel.js';
 
 // [claude comment] "Books" holds the courses made by "Add as flashcard" in the reader - shown on the right, next to "All", like "Articles" on /books
 const folders = folderApi({
@@ -45,8 +47,102 @@ const placeCourses = async (request, response) => {
   response.success({});
 };
 
+const setFolderPublic = async (request, response) => {
+  const folder = await folders.mustOwnFolder(request.body['folderId'], request.currentUser);
+  const updated = (await knex('courseFolder').where({ id: folder.id }).update({ ifPublic: request.body['ifPublic'] === true }).returning('*'))[0];
+  response.success(updated);
+};
+
+// [claude comment] body: { folderId } - makes public the private courses the user made in the folder and in the folders nested in it; answers { courseIds }
+const makeCoursesPublic = async (request, response) => {
+  const folder = await folders.mustOwnFolder(request.body['folderId'], request.currentUser);
+  const courseIds = (await knex.raw(`
+    WITH RECURSIVE tree AS (
+      SELECT id FROM course_folder WHERE id = ?
+      UNION ALL
+      SELECT f.id FROM course_folder f JOIN tree ON f.parent_id = tree.id
+    )
+    UPDATE course SET if_public = true
+    WHERE NOT if_public AND user_id = ?
+      AND id IN (SELECT course_id FROM course_placement WHERE user_id = ? AND folder_id IN (SELECT id FROM tree))
+    RETURNING id
+  `, [folder.id, request.currentUser.id, request.currentUser.id])).rows.map((row) => row.id);
+  response.success({ courseIds });
+};
+
+const notFound = (response) => response.validation(['Folder not found']);
+
+// [claude comment] body: { searchString } | { userId } | { courseId }
+const getPublicFolders = async (request, response) => {
+  if (request.body['searchString'] && request.body['searchString'].trim()) {
+    response.success(await publicFolders.searchFolders(request.body['searchString'], 6));
+  } else if (request.body['userId']) {
+    response.success(await publicFolders.foldersOfUser(parseInt(request.body['userId'])));
+  } else if (request.body['courseId']) {
+    response.success(await publicFolders.foldersOfCourse(parseInt(request.body['courseId'])));
+  } else {
+    response.success([]);
+  }
+};
+
+// [claude comment] starts learning every public course in the folder; a course the learner hasn't put into a folder yet goes into a copy of the folder (same names) on the learner's page
+const learnFolder = async (request, response) => {
+  await mustBeAuthenticated(request.currentUser);
+  const learner = request.currentUser;
+  const visible = await publicFolders.visibleFolderOf(parseInt(request.body['folderId']));
+  if (!visible) return notFound(response);
+  const { folder } = visible;
+  const { folders: nestedFolders, courses } = await publicFolders.contentsOf(folder);
+  const courseIds = courses.map((dto) => dto.course.id);
+
+  const { startedCourses, myFolderId } = await knex.transaction(async (trx) => {
+    const cuils = courseIds.length ? await trx('courseUserIsLearning').where({ userId: learner.id }).whereIn('courseId', courseIds) : [];
+    const newCourseIds = courseIds.filter((id) => !cuils.some((cuil) => cuil.courseId === id));
+    const resumedCourseIds = cuils.filter((cuil) => !cuil.active).map((cuil) => cuil.courseId);
+    if (newCourseIds.length) await trx('courseUserIsLearning').insert(newCourseIds.map((courseId) => ({ courseId, userId: learner.id, active: true })));
+    if (resumedCourseIds.length) await trx('courseUserIsLearning').where({ userId: learner.id }).whereIn('courseId', resumedCourseIds).update({ active: true });
+
+    let copyId = null;
+    if (learner.id !== folder.userId && courseIds.length) {
+      const placedCourseIds = (await trx('coursePlacement').where({ userId: learner.id }).whereIn('courseId', courseIds).whereNotNull('folderId').select('courseId')).map((row) => row.courseId);
+      const toPlace = courses.filter((dto) => !placedCourseIds.includes(dto.course.id));
+      const copyIdOf = {};
+      const copyOf = async (folderId) => {
+        if (!copyIdOf[folderId]) {
+          const source = folderId === folder.id ? folder : nestedFolders.find((f) => f.id === folderId);
+          const parentCopyId = folderId === folder.id ? null : await copyOf(source.parentId);
+          copyIdOf[folderId] = await folders.findOrCreateFolder(trx, learner.id, source.name, parentCopyId);
+        }
+        return copyIdOf[folderId];
+      };
+      for (const dto of toPlace) {
+        await trx('coursePlacement')
+          .insert({ userId: learner.id, courseId: dto.course.id, folderId: await copyOf(dto.folderId) })
+          .onConflict(['userId', 'courseId']).merge();
+      }
+      copyId = toPlace.length ? copyIdOf[folder.id] : null;
+    }
+    return { startedCourses: courses.filter((dto) => newCourseIds.includes(dto.course.id)), myFolderId: copyId };
+  });
+
+  const authorIds = [...new Set([folder.userId, ...startedCourses.map((dto) => dto.course.user_id)])].filter((id) => id !== learner.id);
+  for (const authorId of authorIds) {
+    const nOfCourses = authorId === folder.userId ? startedCourses.length : startedCourses.filter((dto) => dto.course.user_id === authorId).length;
+    if (nOfCourses > 0) {
+      await NotificationModel.create({
+        type: 'someone_started_learning_your_folder',
+        content: { learnerId: learner.id, learnerUsername: learner.username, learnerAvatarUrl: learner.avatarUrl, folderId: folder.id, folderOwnerId: folder.userId, folderName: folder.name, nOfCourses, ifOwnFolder: authorId === folder.userId },
+        userId: authorId
+      });
+    }
+  }
+
+  response.success({ nOfStartedCourses: startedCourses.length, myFolderId });
+};
+
 export { placeInBooksFolder };
 export default {
   getMyCourseFolders, placeCourses,
+  setFolderPublic, makeCoursesPublic, getPublicFolders, learnFolder,
   createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder
 };

@@ -32,11 +32,14 @@ const htmlFor = ({ title = 'Memcode', description = defaultDescription, headTags
     <!-- data-react-helmet="true" for react-helmet to supersede it instead of adding a new description tag -->
     <meta name="description" content="${description}" data-react-helmet="true"/>
     ${headTags}
+    <!-- the text for search engines (rootHtml) stays hidden for browsers that run the app, which replaces it - otherwise it flashes before the app loads -->
+    <style>.-with-js .prerendered-course{ visibility: hidden; }</style>
   </head>
   <body>
     <!-- Theme flash prevention script (runs immediately when body is parsed) -->
     <script>
       (function() {
+        document.documentElement.classList.add('-with-js');
         var savedTheme = localStorage.getItem('theme') || 'dark';
         if (savedTheme === 'bright') {
           document.body.classList.add('-bright-theme');

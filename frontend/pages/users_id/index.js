@@ -17,7 +17,8 @@ import css from './index.scss';
 class Page_users_id extends React.Component {
   static propTypes = {
     match: PropTypes.object.isRequired,
-    currentUser: orFalse(PropTypes.object).isRequired,
+    history: PropTypes.object.isRequired,
+    currentUser: orFalse(PropTypes.object).isRequired
   }
 
   state = {
@@ -33,25 +34,48 @@ class Page_users_id extends React.Component {
   }
 
   componentDidUpdate = (prevProps) => {
-    if (prevProps.match.params.id !== this.props.match.params.id) {
+    if (prevProps.match.params.id !== this.props.match.params.id || prevProps.match.params.folderId !== this.props.match.params.folderId) {
       this.apiGetPage();
     }
   }
 
+  // [claude comment] /users/:id, /users/:id/folders/:folderId, or an old /folders/:folderId link - which gets the address of the folder once its user is known
   apiGetPage = () => {
-    const userId = this.props.match.params.id;
+    const { id, folderId } = this.props.match.params;
     withOfflineFallback(
       (spe) => this.setState({ speGetPage: spe }),
-      (dispatchSpe) => api.get.PageApi.getUserPage(dispatchSpe, { userId }),
-      () => offlineFallbacks.getUserPage(userId)
-    );
+      (dispatchSpe) => api.get.PageApi.getUserPage(dispatchSpe, { ...(id ? { userId: id } : {}), ...(folderId ? { folderId } : {}) }),
+      () => (id ? offlineFallbacks.getUserPage(id) : Promise.resolve(undefined))
+    ).then((payload) => {
+      if (!id && payload && payload.folder) this.props.history.replace(`/users/${payload.user.id}/folders/${payload.folder.id}`);
+    }, () => {});
+  }
+
+  payload = () =>
+    this.state.speGetPage.status === 'success' ? this.state.speGetPage.payload : null
+
+  pageUserId = () => {
+    if (this.props.match.params.id) {
+      return parseInt(this.props.match.params.id);
+    } else {
+      const payload = this.payload();
+      return payload && payload.folder && payload.folder.id === parseInt(this.props.match.params.folderId) ? payload.user.id : null;
+    }
   }
 
   ifCurrentUser = () =>
-    !!(this.props.currentUser && this.props.currentUser.id.toString() === this.props.match.params.id)
+    !!(this.props.currentUser && this.props.currentUser.id === this.pageUserId())
+
+  folderIdToOpen = () =>
+    this.props.match.params.folderId ? parseInt(this.props.match.params.folderId) : null
+
+  titleOf = (user, publicFolders) => {
+    const folder = typeof this.state.selectedFolder === 'number' && publicFolders ? publicFolders.find((f) => f.id === this.state.selectedFolder) : null;
+    return folder ? `${folder.name} · ${capitalize(user.username)}` : capitalize(user.username);
+  }
 
   // [claude comment] on the viewer's own page the username and avatar come from the login, which saving the profile settings updates - the page's server copy can be older (the service worker serves it from its cache first)
-  renderPage = ({ user: pageUser, createdCourses, skills, stats, nOfBooks, bookStats }, ifCreatedCoursesLoaded = true) => {
+  renderPage = ({ user: pageUser, createdCourses, skills, stats, nOfBooks, bookStats, publicFolders, publicPlacements, folderNotice }, ifCreatedCoursesLoaded = true) => {
     const user = this.ifCurrentUser() ? { ...pageUser, ...this.props.currentUser } : pageUser;
     return <div className="container page-layout">
       <aside className="aside">
@@ -63,12 +87,19 @@ class Page_users_id extends React.Component {
           bookStats={bookStats}
           isCurrentUser={this.ifCurrentUser()}
           onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
-          selectedFolder={this.state.selectedFolder}
+          selectedFolder={this.ifCurrentUser() ? this.state.selectedFolder : null}
         />
       </aside>
 
       <section className="created-courses">
         <Courses
+          key={user.id}
+          userId={user.id}
+          initialFolderId={folderNotice ? null : this.folderIdToOpen()}
+          folderNotice={this.ifCurrentUser() ? null : folderNotice}
+          username={user.username}
+          publicFolders={publicFolders}
+          publicPlacements={publicPlacements}
           folderToOpen={this.state.folderToOpen}
           onSelectedFolderChange={(selectedFolder) => this.setState({ selectedFolder })}
           isCurrentUser={this.ifCurrentUser()}
@@ -78,17 +109,17 @@ class Page_users_id extends React.Component {
       </section>
 
       <Helmet>
-        <title>{capitalize(user.username)}</title>
+        <title>{this.titleOf(user, publicFolders)}</title>
       </Helmet>
     </div>;
   }
 
   // [claude comment] the viewer's own page shows at once - the user from the login, the courses, folders, Skills and Progress from the app's state; what only the server knows (the courses they made but aren't learning) joins when the page arrives
   render = () => {
-    const payload = this.state.speGetPage.status === 'success' ? this.state.speGetPage.payload : null;
+    const payload = this.payload();
     return <Main className={css.main}>
       {
-        payload ? this.renderPage(payload) :
+        payload && this.pageUserId() !== null ? this.renderPage(payload) :
         this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, stats: null, nOfBooks: null, bookStats: null }, false) :
         <Loading spe={this.state.speGetPage}/>
       }

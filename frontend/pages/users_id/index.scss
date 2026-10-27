@@ -25,9 +25,9 @@
       &:first-child{ padding-top: 0; border-top: none; }
 
       h1{
-        .folder-name{ color: rgba(255, 255, 255, 0.8); }
+        .folder-name{ color: rgba(255, 255, 255, 0.7); }
         margin: 0 0 16px;
-        color: rgba(255, 255, 255, 0.5);
+        color: rgba(255, 255, 255, 0.7);
         font-size: 12px;
         font-weight: 700;
         letter-spacing: 0.08em;
@@ -43,10 +43,10 @@
         align-items: center;
         gap: 2px 8px;
         margin: 0 0 14px;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgba(255, 255, 255, 0.7);
         font-size: 13px;
         font-variant-numeric: tabular-nums;
-        .separator{ color: rgba(255, 255, 255, 0.3); }
+        .separator{ color: rgba(255, 255, 255, 0.7); }
       }
       .open-books{
         color: rgba(255, 255, 255, 0.7);
@@ -59,7 +59,7 @@
     .books-hint{
       p{
         margin: 0 0 14px;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgba(255, 255, 255, 0.7);
         font-size: 13px;
         line-height: 1.5;
       }
@@ -122,7 +122,7 @@
           position: absolute;
           right: 1px;
           top: -20px;
-          color: rgba(255, 255, 255, 0.5);
+          color: rgba(255, 255, 255, 0.7);
           font-size: 12px;
         }
 
@@ -138,7 +138,7 @@
 
     .stats{
       .flashcards-learned{
-        color: rgba(255, 255, 255, 0.5);
+        color: rgba(255, 255, 255, 0.7);
         font-size: 13px;
         .n{
           margin-right: 2px;
@@ -178,7 +178,7 @@
         margin: 0;
         padding: 0;
         list-style: none;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgba(255, 255, 255, 0.7);
         font-size: 13px;
         li + li{ margin-top: 8px; }
         .percent{

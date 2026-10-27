@@ -7,6 +7,7 @@ import CourseModal from '~/components/CourseActions/components/CourseModal';
 import LearnAndReviewButtons from './components/LearnAndReviewButtons';
 
 import css from './index.scss';
+import Icon from '~/components/Icon';
 
 class CourseCardLearnReview extends React.Component {
   static propTypes = {
@@ -39,7 +40,7 @@ class CourseCardLearnReview extends React.Component {
   // [claude comment] the learned courses come snake_cased (getMyEverything), the edit form wants the course as the course page has it
   courseForEditing = () => {
     const course = this.props.courseDto.course;
-    return { id: course.id, title: course.title, description: course.description, ifPublic: course.if_public, courseCategoryId: course.course_category_id };
+    return { id: course.id, title: course.title, description: course.description, ifPublic: course.if_public, courseCategoryId: course.course_category_id, userId: course.user_id };
   }
 
   // [claude comment] clicks in the menu happen inside the card's link, so they mustn't open the course
@@ -75,6 +76,7 @@ class CourseCardLearnReview extends React.Component {
     this.state.ifEditing &&
     <CourseModal
       course={this.courseForEditing()}
+      amountOfProblems={this.props.courseDto.problems.length}
       uiUpdateCourse={() => {}}
       MyActions={this.props.MyActions}
       onClose={() => this.setState({ ifEditing: false })}
@@ -102,7 +104,10 @@ class CourseCardLearnReview extends React.Component {
     <div className="main">
       <section className="category_and_author">
         <div className="category">{courseDto.courseCategory.name === 'Programming Languages' ? 'Programming' : courseDto.courseCategory.name}</div>
-        <div className="author">{courseDto.author.username}</div>
+        <div className="author">
+          {courseDto.ifShowingPublicMark && courseDto.course.if_public && <span className="public-mark" title="Public"><Icon name="public"/></span>}
+          {courseDto.author.username}
+        </div>
       </section>
 
       <h2 className="title">{courseDto.course.title}</h2>

@@ -1,4 +1,14 @@
 :local(.folderTabs){
+  .public-mark{
+    display: inline-flex;
+    margin-right: 6px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+    opacity: 0.6;
+    i{ font-size: 14px; }
+  }
+
   margin-bottom: 30px;
 
   .folder-tabs{
@@ -134,6 +144,11 @@
           height: 1px;
           margin: 4px 6px;
           background: rgba(255, 255, 255, 0.08);
+        }
+        .menu-note{
+          padding: 8px 12px;
+          color: rgba(255, 255, 255, 0.6);
+          font-size: 13px;
         }
         button{
           height: 38px;

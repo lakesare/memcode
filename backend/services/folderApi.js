@@ -33,6 +33,16 @@ const folderApi = ({ table, pinnedName, moveContentsUp }) => {
     }
   };
 
+  const findOrCreateFolder = async (db, userId, name, parentId) => {
+    const row = db(table).where({ userId, name });
+    const existing = await (parentId ? row.where({ parentId }) : row.whereNull('parentId')).orderBy('id').first();
+    if (existing && !ifPinned(existing)) {
+      return existing.id;
+    } else {
+      return (await db(table).insert({ userId, name, parentId, position: await nextPositionIn(db, userId, parentId) }).returning('*'))[0].id;
+    }
+  };
+
   const getMyFolders = (userId) =>
     knex(table).where({ userId }).orderBy(['position', 'createdAt']);
 
@@ -87,7 +97,7 @@ const folderApi = ({ table, pinnedName, moveContentsUp }) => {
     response.success({});
   };
 
-  return { mustOwnFolder, pinnedFolderIdOf, getMyFolders, createFolder, renameFolder, deleteFolder, moveFolder };
+  return { mustOwnFolder, pinnedFolderIdOf, findOrCreateFolder, getMyFolders, createFolder, renameFolder, deleteFolder, moveFolder };
 };
 
 export default folderApi;

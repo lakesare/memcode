@@ -3,8 +3,7 @@ import OpenModal from '~/components/OpenModal';
 import TabNavigation   from '~/components/TabNavigation';
 
 import TabEditCourseDetails from './components/TabEditCourseDetails';
-import TabInviteCoauthors from './components/TabInviteCoauthors';
-import TabEmbed from './components/TabEmbed';
+import TabSharing from './components/TabSharing';
 import TabManage from './components/TabManage';
 
 import css from './index.scss';
@@ -18,68 +17,61 @@ class CourseModal extends React.Component {
     onClose: PropTypes.func,
     MyActions: PropTypes.object.isRequired,
     author: PropTypes.object,
-    coauthors: PropTypes.array
+    coauthors: PropTypes.array,
+    amountOfProblems: PropTypes.number,
+    amountOfLearners: PropTypes.number,
+    initialTab: PropTypes.oneOf(['Details', 'Sharing', 'Manage']),
+    currentUser: PropTypes.object.isRequired
   }
 
   state = {
-    selectedTab: 'Course Details'
+    selectedTab: this.props.initialTab ? this.props.initialTab : 'Details',
+    // [claude comment] changed in the Sharing tab, which saves them at once - kept here so the modal shows them when opened again
+    coauthors: this.props.coauthors
   }
 
-  ifCanInviteCoauthors = () =>
-    Boolean(this.props.author && this.props.coauthors)
+  // [claude comment] only the author can delete the course
+  tabs = () =>
+    this.props.course.userId === this.props.currentUser.id ? ['Details', 'Sharing', 'Manage'] : ['Details', 'Sharing']
 
-  getTabs = () => [
-    'Course Details',
-    ...(this.ifCanInviteCoauthors() ? ['Invite Coauthors'] : []),
-    'Embed',
-    'Manage'
-  ]
-
-  renderTabNavigation = () =>
-    <TabNavigation
-      selectTab={(selectedTab) => this.setState({ selectedTab })}
-      selectedTab={this.state.selectedTab}
-      tabs={this.getTabs()}
-    />
-
-  renderSelectedTab = (closeModal) => {
-    const props = { closeModal };
-
-    return {
-      'Course Details': () =>
-        <TabEditCourseDetails
-          {...props}
-          course={this.props.course}
-          uiUpdateCourse={this.props.uiUpdateCourse}
-        />,
-      'Invite Coauthors': () =>
-        <TabInviteCoauthors
-          {...props}
-          course={this.props.course}
-          author={this.props.author}
-          coauthors={this.props.coauthors}
-        />,
-      'Embed': () =>
-        <TabEmbed
-          course={this.props.course}
-        />,
-      'Manage': () =>
-        <TabManage
-          {...props}
-          course={this.props.course}
-        />
-    }[this.state.selectedTab]();
+  renderTab = (closeModal) => {
+    if (this.state.selectedTab === 'Details') {
+      return <TabEditCourseDetails
+        closeModal={closeModal}
+        course={this.props.course}
+        uiUpdateCourse={this.props.uiUpdateCourse}
+      />;
+    } else if (this.state.selectedTab === 'Sharing') {
+      return <TabSharing
+        course={this.props.course}
+        uiUpdateCourse={this.props.uiUpdateCourse}
+        amountOfProblems={this.props.amountOfProblems}
+        author={this.props.author}
+        coauthors={this.state.coauthors}
+        onCoauthorsChange={(coauthors) => this.setState({ coauthors })}
+      />;
+    } else {
+      return <TabManage
+        course={this.props.course}
+        amountOfProblems={this.props.amountOfProblems}
+        amountOfLearners={this.props.amountOfLearners}
+      />;
+    }
   }
 
   renderModal = (closeModal) =>
-    <section className={"standard-modal " + css.tab}>
+    <section className="standard-modal course-modal">
       <div className="standard-modal__header">
-        <h2 className="standard-modal__title">Edit Course</h2>
-        {this.renderTabNavigation()}
+        <h2 className="standard-modal__title">Edit course</h2>
+        <TabNavigation
+          selectTab={(selectedTab) => this.setState({ selectedTab })}
+          selectedTab={this.state.selectedTab}
+          tabs={this.tabs()}
+        />
       </div>
 
       <div className="standard-modal__main">
-        {this.renderSelectedTab(closeModal)}
+        {this.renderTab(closeModal)}
       </div>
     </section>
 
@@ -92,4 +84,6 @@ class CourseModal extends React.Component {
   }
 }
 
-export default CourseModal;
+export default connect((state) => ({
+  currentUser: state.global.Authentication.currentUser
+}))(CourseModal);

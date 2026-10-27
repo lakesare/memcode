@@ -9,6 +9,7 @@ import Main from '~/appComponents/Main';
 import Loading from '~/components/Loading';
 import Pagination from '~/components/Pagination';
 import ListOfCourseCards from '~/appComponents/ListOfCourseCards';
+import FolderCard from '~/appComponents/FolderCard';
 import CourseCategories from '~/appComponents/CourseCategories';
 import SortBySelect from './components/SortBySelect';
 import Icon from '~/components/Icon';
@@ -64,7 +65,9 @@ class Page_courses extends React.Component {
     // to avoid blinking pagination
     amountOfPages: 1,
     ifCoursesAreLoading: false,
-    searchString: ''
+    searchString: '',
+    // [claude comment] public folders whose name matches the search
+    folderCards: []
   }
 
   componentDidMount = () => {
@@ -107,6 +110,7 @@ class Page_courses extends React.Component {
     }
 
     const searchString = this.state.searchString;
+    this.apiGetFolders(searchString);
     api.get.CourseApi.getPublicCourses(
       (spe) => {
         // if there are already some courses
@@ -137,6 +141,16 @@ class Page_courses extends React.Component {
         searchString
       }
     );
+  }
+
+  apiGetFolders = (searchString) => {
+    if (!searchString.trim()) {
+      this.setState({ folderCards: [] });
+    } else {
+      api.get.CourseFolderApi.getPublicFolders(false, { searchString })
+        .then((folderCards) => { if (this.state.searchString === searchString) this.setState({ folderCards }); })
+        .catch(() => {});
+    }
   }
 
   getUrlForNewPageNumber = (pageN) => {
@@ -271,6 +285,15 @@ class Page_courses extends React.Component {
             ) : (
               // Show regular paginated courses
               <>
+                {
+                  this.state.folderCards.length > 0 && getCurrentPage(this.props) === 1 &&
+                  <section className="matching-folders">
+                    <h2>Folders</h2>
+                    <div className="folder-cards">
+                      {this.state.folderCards.map((card) => <FolderCard key={card.folder.id} card={card}/>)}
+                    </div>
+                  </section>
+                }
                 {this.renderPagination("for-desktop")}
                 <Loading className="list-of-courses-loading" spe={this.state.speGetCourses}>{({ onePageOfCourses }) =>
                   <ListOfCourseCards

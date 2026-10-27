@@ -33,3 +33,35 @@
     }
   }
 }
+
+// [claude comment] the tooltip of a public folder's "others see N of M courses" on the user page (users_id Courses)
+.private-courses-tooltip{
+  padding: 6px 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  p{ margin: 0 0 10px; }
+  .make-public-button{
+    min-width: 0;
+    padding: 8px 16px;
+    margin-top: 2px;
+  }
+}
+
+// [claude comment] a shade lighter than the course cards it opens over
+.standard-tooltip.private-courses-tippy{
+  background-color: rgb(34, 39, 78);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  .tippy-arrow{ color: rgb(34, 39, 78); }
+}
+
+// [claude comment] the tooltip of the globe next to a public course's title (CourseActions)
+.public-mark-tooltip{
+  padding: 4px 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  p{ margin: 0 0 10px; }
+  .sharing-button{
+    min-width: 0;
+    padding: 7px 14px;
+  }
+}

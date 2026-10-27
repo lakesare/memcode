@@ -1,10 +1,11 @@
 import knex from '#~/db/knex.js';
+import { publicUserJson } from '#~/services/publicUser.js';
 
 const allCreated = async (userId) => {
   const courses = await knex
     .select(
       knex.raw('row_to_json(course.*) AS course'),
-      knex.raw('row_to_json("user".*) AS author'),
+      knex.raw(`${publicUserJson} AS author`),
       knex.raw('row_to_json(course_category.*) AS course_category'),
       knex.raw('COUNT(distinct problem.id) AS amount_of_problems')
     )
@@ -25,10 +26,11 @@ const allCreated = async (userId) => {
 // all public courses with 2 or more problems,
 // sorted by amount of learners
 // @sortBy = ['popular', 'new']
-const allPublic = async ({ sortBy, limit, offset, courseCategoryId, searchString, userId, courseIds }) => {
+// [claude comment] minAmountOfProblems: 0 for the courses of public folders, which show even nearly empty courses
+const allPublic = async ({ sortBy, limit, offset, courseCategoryId, searchString, userId, courseIds, minAmountOfProblems = 2 }) => {
+  const joinProblems = minAmountOfProblems > 0 ? 'innerJoin' : 'leftJoin';
   // Build base query for filtering
-  const baseQuery = knex('course')
-    .innerJoin('problem', 'problem.course_id', 'course.id')
+  const baseQuery = knex('course')[joinProblems]('problem', 'problem.course_id', 'course.id')
     .innerJoin('course_category', 'course.course_category_id', 'course_category.id')
     .where('course.if_public', true);
 
@@ -56,7 +58,7 @@ const allPublic = async ({ sortBy, limit, offset, courseCategoryId, searchString
         .clone()
         .select('course.id')
         .groupBy('course.id')
-        .havingRaw('COUNT(distinct problem.id) >= 2')
+        .havingRaw('COUNT(distinct problem.id) >= ?', [minAmountOfProblems])
         .as('filtered_courses')
     )
     .first();
@@ -65,7 +67,7 @@ const allPublic = async ({ sortBy, limit, offset, courseCategoryId, searchString
   let mainQuery = knex
     .select(
       knex.raw('row_to_json(course.*) AS course'),
-      knex.raw('row_to_json("user".*) AS author'),
+      knex.raw(`${publicUserJson} AS author`),
       knex.raw('row_to_json(course_category.*) AS course_category'),
       knex.raw('COUNT(distinct course_user_is_learning.user_id) AS amount_of_users_learning_this_course'),
       knex.raw('COUNT(distinct problem.id) AS amount_of_problems')
@@ -75,7 +77,7 @@ const allPublic = async ({ sortBy, limit, offset, courseCategoryId, searchString
       this.on('course_user_is_learning.course_id', 'course.id')
           .andOn('course_user_is_learning.active', knex.raw('true'));
     })
-    .innerJoin('problem', 'problem.course_id', 'course.id')
+    .joinRaw(`${minAmountOfProblems > 0 ? 'INNER' : 'LEFT'} JOIN problem ON problem.course_id = course.id`)
     .innerJoin('user', 'course.user_id', 'user.id')
     .innerJoin('course_category', 'course.course_category_id', 'course_category.id')
     .where('course.if_public', true);
@@ -100,7 +102,7 @@ const allPublic = async ({ sortBy, limit, offset, courseCategoryId, searchString
   // Add grouping and having
   mainQuery = mainQuery
     .groupBy('course.id', 'user.id', 'course_category.id')
-    .havingRaw('COUNT(distinct problem.id) >= 2');
+    .havingRaw('COUNT(distinct problem.id) >= ?', [minAmountOfProblems]);
 
   // Add sorting
   if (sortBy === 'popular') {

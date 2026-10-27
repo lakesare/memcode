@@ -29,6 +29,15 @@
     }
     > div.author{
       text-align: end;
+      .public-mark{
+        display: inline-flex;
+        margin-right: 5px;
+        vertical-align: middle;
+        position: relative;
+        top: -1px;
+        opacity: 0.6;
+        i{ font-size: 13px; }
+      }
     }
   }
 }

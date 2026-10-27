@@ -1,13 +1,22 @@
 :local(.tab){
   form.standard-form{
-    max-width: 680px;
-    margin: 0 auto;
-    > section.form-line{
-      > label{ width: 200px; flex-shrink: 0; flex-grow: 1; }
-      > div.input-and-validation-error{ width: 100%; flex-shrink: 1; flex-grow: 1; }
+    max-width: none;
+    .form-insides{
+      max-width: none;
+      > .form-line:first-child{ margin-top: 0; }
     }
     .quill > .ql-container > .ql-editor p{
       color: white !important;
+    }
+
+    .save-row{
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 28px;
+      .save-button{
+        min-width: 140px;
+      }
     }
   }
 }

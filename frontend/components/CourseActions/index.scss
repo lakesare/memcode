@@ -138,9 +138,16 @@
           margin-left: 10px;
         }
 
-        .-private{
-          color: rgb(236, 76, 123);
-          background: rgba(236, 76, 123, 0.18);
+        // [claude comment] at the height of the first line of the category and author next to it
+        .public-mark{
+          display: inline-flex;
+          align-self: flex-start;
+          margin-top: 2px;
+          margin-left: 12px;
+          font-size: 16px;
+          opacity: 0.55;
+          cursor: default;
+          &:hover{ opacity: 0.9; }
         }
 
         .-duplicated{
@@ -199,6 +206,14 @@
               .number{
                 font-size: 13px;
                 letter-spacing: 0;
+              }
+              &.folder-line .folder-name{
+                max-width: 240px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                font-size: 12px;
+                letter-spacing: 0;
+                text-transform: none;
               }
             }
           }

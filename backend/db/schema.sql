@@ -45,7 +45,7 @@ CREATE TABLE course (
   id SERIAL PRIMARY KEY,
   title VARCHAR NOT NULL CHECK (char_length(title) >= 2),
   description TEXT,
-  if_public BOOLEAN DEFAULT true,
+  if_public BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   duplicated_from_course_id INTEGER REFERENCES course (id) ON DELETE SET NULL DEFAULT NULL,
@@ -329,6 +329,8 @@ CREATE TABLE course_folder (
   -- [claude comment] the folder this one is nested in (null for a top-level folder); nested folders show as a second row of tabs
   parent_id INTEGER REFERENCES course_folder (id) ON DELETE SET NULL,
   position INTEGER NOT NULL DEFAULT 0,
+  -- [claude comment] a public folder (and the folders nested in it) has a page at /folders/:id that shows its public courses to anyone
+  if_public BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX course_folder_user_id ON course_folder (user_id);

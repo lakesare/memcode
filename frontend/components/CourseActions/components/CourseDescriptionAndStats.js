@@ -2,6 +2,9 @@ import dayjs from 'dayjs';
 import orFalse from '~/services/orFalse';
 import pluralize from '~/services/pluralize';
 import MyModel from '~/models/MyModel';
+import api from '~/api';
+
+import { Link } from 'react-router';
 
 import ReadonlyEditor from '~/components/ReadonlyEditor';
 import StandardTooltip from '~/components/StandardTooltip';
@@ -20,7 +23,33 @@ class CourseDescriptionAndStats extends React.Component {
     My: PropTypes.object.isRequired
   }
 
-  state = {}
+  state = {
+    // [claude comment] the public folders this course is in, the one with most courses first
+    folderCards: []
+  }
+
+  componentDidMount = () => {
+    this.apiGetFolders();
+  }
+
+  componentDidUpdate = (prevProps) => {
+    if (prevProps.courseDto.course.id !== this.props.courseDto.course.id) this.apiGetFolders();
+  }
+
+  componentWillUnmount = () => {
+    this.unmounted = true;
+  }
+
+  apiGetFolders = () => {
+    const courseId = this.props.courseDto.course.id;
+    if (!this.props.courseDto.course.ifPublic || courseId < 0) {
+      this.setState({ folderCards: [] });
+    } else {
+      api.get.CourseFolderApi.getPublicFolders(false, { courseId })
+        .then((folderCards) => { if (!this.unmounted && this.props.courseDto.course.id === courseId) this.setState({ folderCards }); })
+        .catch(() => {});
+    }
+  }
 
   ifCanRateCourse = () => (
     this.props.currentUser &&
@@ -123,6 +152,14 @@ class CourseDescriptionAndStats extends React.Component {
               <span className="number">{this.props.courseDto.amountOfProblems}</span>
               <span className="label">{pluralize(this.props.courseDto.amountOfProblems, 'flashcard', 'flashcards')}</span>
             </div>
+          )}
+
+          {this.state.folderCards.length > 0 && this.renderStat(
+            <i className="fa fa-folder-o"/>,
+            <Link className="stat-line folder-line -fade-out-on-hover" to={`/users/${this.state.folderCards[0].author.id}/folders/${this.state.folderCards[0].folder.id}`} title={`${this.state.folderCards[0].nOfCourses} courses in this folder`}>
+              <span className="label">In</span>
+              <span className="folder-name">{this.state.folderCards[0].folder.name}</span>
+            </Link>
           )}
 
           {/* <CourseStarRating */}

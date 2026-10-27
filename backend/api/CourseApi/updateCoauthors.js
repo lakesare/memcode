@@ -30,7 +30,7 @@ const updateCoauthors = async (request, response) => {
     if (!coauthorAlreadyExists) {
       promises.push(knex('coauthor').insert({ userId: newUserId, courseId }));
       // Create someone_added_you_as_coauthor notification
-      promises.push(NotificationModel.create({ type: 'someone_added_you_as_coauthor', content: { course, author: currentUser }, userId: newUserId }));
+      promises.push(NotificationModel.create({ type: 'someone_added_you_as_coauthor', content: { course, author: { id: currentUser.id, username: currentUser.username, avatarUrl: currentUser.avatarUrl } }, userId: newUserId }));
     }
   });
 
