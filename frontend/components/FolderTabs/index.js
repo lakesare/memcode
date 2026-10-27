@@ -419,25 +419,29 @@ class FolderTabs extends React.Component {
     const selected = this.props.selected;
     const topRow = this.childrenOf(null);
     return <div className={css.folderTabs}>
-      <div className="folder-tabs" role="tablist">
-        {topRow.filter((f) => !this.props.ifPinned(f)).map(this.renderFolderTab)}
-        {this.renderNewFolderInput(null)}
-        {topRow.filter(this.props.ifPinned).map(this.renderFolderTab)}
-        {
-          this.ifShowingAll() &&
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selected === 'unsorted'}
-            className={`folder-tab -all ${selected === 'unsorted' ? '-active' : ''} ${this.dropClassOf('unsorted')}`}
-            onClick={() => { this.setState({ menu: null }); this.props.onSelect('unsorted'); }}
-            {...this.dropProps('unsorted')}
-          >
-            {this.props.allName}<span className="count">{this.props.ownCountOf(null)}</span>
-            {this.renderSameFolderHint('unsorted')}
-          </button>
-        }
-        {this.renderGeneralMenuHolder(!this.ifShowingAll() && !topRow.some(this.props.ifPinned) ? '-on-the-right' : '')}
+      <div className="folder-tabs -top" role="tablist">
+        <div className="left-tabs">
+          {topRow.filter((f) => !this.props.ifPinned(f)).map(this.renderFolderTab)}
+          {this.renderNewFolderInput(null)}
+        </div>
+        <div className="right-tabs">
+          {topRow.filter(this.props.ifPinned).map(this.renderFolderTab)}
+          {
+            this.ifShowingAll() &&
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selected === 'unsorted'}
+              className={`folder-tab -all ${selected === 'unsorted' ? '-active' : ''} ${this.dropClassOf('unsorted')}`}
+              onClick={() => { this.setState({ menu: null }); this.props.onSelect('unsorted'); }}
+              {...this.dropProps('unsorted')}
+            >
+              {this.props.allName}<span className="count">{this.props.ownCountOf(null)}</span>
+              {this.renderSameFolderHint('unsorted')}
+            </button>
+          }
+          {this.renderGeneralMenuHolder(!this.ifShowingAll() && !topRow.some(this.props.ifPinned) ? '-on-the-right' : '')}
+        </div>
       </div>
       {this.renderNestedRows()}
     </div>;

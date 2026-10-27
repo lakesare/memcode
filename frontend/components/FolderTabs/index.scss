@@ -213,6 +213,26 @@
       &.-pinned .folder-menu{ left: auto; right: 0; }
     }
 
+    // [claude comment] the user's folders wrap on the left; pinned folders, "All" and "⋯" stay on the right of the first line
+    &.-top{
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      .left-tabs{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+      }
+      .right-tabs{
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+      }
+    }
+
     &.-nested{
       margin-top: 8px;
       .folder-tab, .folder-input{ height: 30px; font-size: 13px; }
