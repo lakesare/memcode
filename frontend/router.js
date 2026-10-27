@@ -70,7 +70,7 @@ const UnknownAddress = () => {
   return ifGivingUp ? <Navigate to="/courses" replace/> : null;
 };
 
-// [claude comment] test drives were /courses/:id/review/simulated(/failed) - the server redirects them too (seo.js), this is for links followed inside the app; ?embed=true goes on to /presentation from the test drive page
+// [claude comment] test drives were /courses/:id/review/simulated(/failed) - redirected here rather than by the server, so a browser still running an older cached version of the app (which knows only the old address) isn't sent to an address it doesn't know; ?embed=true goes on to /presentation from the test drive page
 const RedirectToTestDrive = () => {
   const location = useLocation();
   return <Navigate to={location.pathname.replace('/review/simulated', '/test-drive') + location.search} replace/>;
