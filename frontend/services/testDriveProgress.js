@@ -119,12 +119,24 @@ const countsOf = (courseId) => ({
   nAnswered: Object.keys(readAnswers(courseId)).length
 });
 
+// [claude comment] set by signing up from "Save my progress" - only then does signing in turn the test drive into learning the course (Page_courses_id_review's importTestDrive)
+const toKeepKey = 'testDriveToKeep';
+
+const keep = (courseId) => {
+  try { sessionStorage.setItem(toKeepKey, String(courseId)); } catch { /* [claude comment] the test drive then stays in this browser */ }
+};
+
+const ifToKeep = (courseId) => {
+  try { return sessionStorage.getItem(toKeepKey) === String(courseId); } catch { return false; }
+};
+
 // [claude comment] everything about the test drive of this course - Start over, and after its answers became the signed-up user's progress
 const clearAll = (courseId) => {
   clear(courseId);
   clearFailed(courseId);
   clearAnswers(courseId);
   clearLearned(courseId);
+  try { if (ifToKeep(courseId)) sessionStorage.removeItem(toKeepKey); } catch { /* nothing to clear */ }
 };
 
-export default { read, save, clear, readFailed, addFailed, removeFailed, clearFailed, readAnswers, recordAnswer, clearAnswers, readLearned, learn, unlearn, clearLearned, nToTestDrive, countsOf, clearAll };
+export default { read, save, clear, readFailed, addFailed, removeFailed, clearFailed, readAnswers, recordAnswer, clearAnswers, readLearned, learn, unlearn, clearLearned, nToTestDrive, countsOf, keep, ifToKeep, clearAll };

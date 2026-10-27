@@ -84,9 +84,8 @@ const enterPressed = () =>
     }
   };
 
-// [claude comment] a test drive's answer, while signed out, puts the flashcard on its FAILED pile or takes it off - as a review's answer does with the review's pile - and is kept for signing up
-const trackTestDrivePile = (problem, score, getState) => {
-  if (getState().global.Authentication.currentUser) return;
+// [claude comment] a test drive's answer puts the flashcard on its FAILED pile or takes it off - as a review's answer does with the review's pile - and is kept for signing up
+const trackTestDrivePile = (problem, score) => {
   testDriveProgress.recordAnswer(problem.courseId, problem.id, score);
   if (score < 5) {
     testDriveProgress.addFailed(problem.courseId, problem.id);
@@ -120,7 +119,7 @@ const enterPressedInFailedMode = (ifTrackingFailedPile = false, ifTrackingTestDr
           });
         }
 
-        if (ifTrackingTestDrivePile) trackTestDrivePile(currentProblem, score, getState);
+        if (ifTrackingTestDrivePile) trackTestDrivePile(currentProblem, score);
         // [claude comment] the red FAILED pile follows this drill too, so getting a flashcard right by heart is what takes it off the pile - a test drive is the one review that leaves the pile alone
         if (ifTrackingFailedPile) {
           const FailedFlashcardsActions = FailedFlashcardsDuck.getActions(dispatch, getState);
@@ -169,7 +168,7 @@ const enterPressedInSimulatedReview = (isPersistentReview = false, ifPresentatio
         case 'seeingAnswer': {
           const score = selectors.deriveScore(state, getState().global.Settings.clozeDeletionMode);
           const currentIndex = state.statusOfSolving.index;
-          if (!isPersistentReview && !ifPresentation) trackTestDrivePile(currentProblem, score, getState);
+          if (!isPersistentReview && !ifPresentation) trackTestDrivePile(currentProblem, score);
           // readd if it was bad again
           if (score < 5) {
             dispatch({
@@ -210,7 +209,7 @@ const getPage = (courseId, simulated, persistent, failed, presentation) =>
     if (simulated) {
       // [claude comment] simulated and failed: the test drive's FAILED pile (/courses/:id/test-drive/failed)
       // [claude comment] signed out, a test drive reviews the flashcards learned on its learn page that weren't answered yet - or carries on with the ones of the test drive in progress
-      const ifLearnedOnly = !failed && !presentation && !getState().global.Authentication.currentUser;
+      const ifLearnedOnly = !failed && !presentation;
       const onlyFailed = (payload) => {
         if (failed) {
           const ids = testDriveProgress.readFailed(courseId);

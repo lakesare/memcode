@@ -29,14 +29,8 @@ class Page extends React.Component {
     learnedIds: testDriveProgress.readLearned(this.props.courseId)
   }
 
-  // [claude comment] signed in, a test drive's learn page goes on to the test drive (which turns what was done signed out into learning the course) or to the course's own learn page
   componentDidMount = () => {
     this.props.MyActions.apiGetCourseForActions(this.props.courseId);
-    if (this.props.testDrive && this.props.currentUser) {
-      const counts = testDriveProgress.countsOf(this.props.courseId);
-      const url = counts.nLearned > 0 || counts.nAnswered > 0 ? `/courses/${this.props.courseId}/test-drive` : `/courses/${this.props.courseId}/learn`;
-      setTimeout(() => this.props.history.replace(url), 0);
-    }
   }
 
   toggleLearned = (problemId) => {

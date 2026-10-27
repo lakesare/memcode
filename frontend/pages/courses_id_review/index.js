@@ -143,7 +143,7 @@ class Page_courses_id_review extends React.Component {
 
   // [claude comment] back from signing up (or signed in by the email form here): the test drive done while signed out becomes the start of learning the course, and the course opens
   importTestDrive = () => {
-    if (!this.props.simulated || this.props.presentation || !this.props.currentUser || this.ifImporting) return;
+    if (!this.props.simulated || this.props.presentation || !this.props.currentUser || this.ifImporting || !testDriveProgress.ifToKeep(this.props.courseId)) return;
     const courseId = this.props.courseId;
     const answers = Object.entries(testDriveProgress.readAnswers(courseId)).map(([problemId, score]) => ({ problemId: parseInt(problemId), score }));
     const learnedIds = testDriveProgress.readLearned(courseId).filter((id) => !answers.some((answer) => answer.problemId === id));
@@ -175,7 +175,7 @@ class Page_courses_id_review extends React.Component {
 
   // [claude comment] signed out with no learned flashcards left to answer, the test drive starts on its learn page
   ifNothingToTestDrive = (prevProps) =>
-    this.props.simulated && !this.props.failed && !this.props.presentation && !this.props.currentUser &&
+    this.props.simulated && !this.props.failed && !this.props.presentation &&
     this.props.speGetPage.status === 'success' && prevProps.speGetPage.status !== 'success' &&
     this.props.speGetPage.payload.problems.length === 0
 

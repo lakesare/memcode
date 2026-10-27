@@ -143,7 +143,7 @@ class CuilButtons extends React.Component {
     };
     return <>
       {
-        counts.nAnswered > 0 &&
+        !this.props.currentUser && counts.nAnswered > 0 &&
         <StandardTooltip
           width={270}
           tooltipEl={
@@ -154,7 +154,9 @@ class CuilButtons extends React.Component {
                   `Sign up, and Memcode keeps the ${counts.nAnswered} flashcards you've answered and shows you each one again right before you'd forget it.`
                 }
               </p>
-              <SignInButtons text="Sign up with"/>
+              <div onClickCapture={() => testDriveProgress.keep(courseId)}>
+                <SignInButtons text="Sign up with"/>
+              </div>
             </div>
           }
           tooltipProps={{ interactive: true, trigger: 'click', placement: 'bottom-end', appendTo: () => document.body }}
@@ -563,7 +565,7 @@ class CuilButtons extends React.Component {
   render = () =>
     this.props.testDrive && this.props.testDrive.ifPresentation ?
       this.renderPresentationButtons() :
-    this.props.currentUser ?
+    this.props.currentUser && !this.props.testDrive ?
       <div className="buttons">
         <section className="start-stop-or-resume-learning-course">
           {
