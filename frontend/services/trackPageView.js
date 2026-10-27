@@ -23,20 +23,23 @@ const ifNotTracked = () => {
 
 const readVisitorId = () => readOrMake(localStorage, 'analyticsVisitorId', () => crypto.randomUUID());
 
-// [claude comment] marks the page view as one where the visitor did something - crawlers that render pages rarely scroll, move a mouse, touch or type
+// [claude comment] marks the page view as one where the visitor did something - crawlers that render pages rarely scroll, move a mouse, touch or type; listening starts with the page view, so a scroll before the server answered still counts
 const interactionEvents = ['scroll', 'mousemove', 'touchstart', 'keydown'];
 let disarmInteraction = () => {};
 
-const armInteraction = (visitorId, pageViewId) => {
+const armInteraction = (visitorId, pageViewIdPromise) => {
   disarmInteraction();
   const onInteraction = () => {
     disarmInteraction();
-    fetch('/api/AnalyticsApi.trackInteraction', {
-      method: 'POST',
-      keepalive: true,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ visitorId, pageViewId })
-    }).catch(() => {});
+    pageViewIdPromise.then((pageViewId) => {
+      if (!pageViewId) return;
+      fetch('/api/AnalyticsApi.trackInteraction', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitorId, pageViewId })
+      }).catch(() => {});
+    });
   };
   interactionEvents.forEach((name) => window.addEventListener(name, onInteraction, { passive: true, capture: true }));
   disarmInteraction = () => interactionEvents.forEach((name) => window.removeEventListener(name, onInteraction, { capture: true }));
@@ -51,18 +54,20 @@ const trackPageView = (path) => {
   }
   const referrer = document.referrer && new URL(document.referrer).host !== window.location.host ? document.referrer : null;
   const jwt = localStorage.getItem('jwt');
-  fetch('/api/AnalyticsApi.trackPageView', {
+  const pageViewIdPromise = fetch('/api/AnalyticsApi.trackPageView', {
     method: 'POST',
     keepalive: true,
     headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}) },
     body: JSON.stringify({
       visitorId, path, ifVisitStart, referrer,
-      utmSource: new URLSearchParams(window.location.search).get('utm_source')
+      utmSource: new URLSearchParams(window.location.search).get('utm_source'),
+      ifTracksInteraction: true
     })
   })
     .then((response) => response.json())
-    .then(({ pageViewId }) => { if (pageViewId) armInteraction(visitorId, pageViewId); })
-    .catch(() => {});
+    .then(({ pageViewId }) => pageViewId)
+    .catch(() => null);
+  armInteraction(visitorId, pageViewIdPromise);
 };
 
 export { readVisitorId, ifNotTracked };

@@ -60,6 +60,7 @@ class Page_admin_analytics extends React.Component {
   state = {
     tab: 'timeline',
     days: 7,
+    ifOnlyInteracted: false,
     speGetVisits: {},
     speGetAnalytics: {}
   }
@@ -104,13 +105,18 @@ class Page_admin_analytics extends React.Component {
       </div>;
     };
 
-    return visits.length > 0 &&
+    const shownVisits = this.state.ifOnlyInteracted ? visits.filter((visit) => visit.ifInteracted === true) : visits;
+
+    return visits.length > 0 && <>
+      <div className="days">
+        <button type="button" className={this.state.ifOnlyInteracted ? '-active' : ''} onClick={() => this.setState({ ifOnlyInteracted: !this.state.ifOnlyInteracted })}>With interaction</button>
+      </div>
       <table className="timeline">
         <thead>
           <tr><th>When</th><th>Who</th><th>Came from</th><th>Opened</th><th>Interacted</th><th>Did</th></tr>
         </thead>
         <tbody>
-          {visits.map((visit, index) => {
+          {shownVisits.map((visit, index) => {
             const user = userOfVisitor[visit.visitorId];
             return <tr key={index}>
               <td className="date">{formatDay(visit.startedAt)} {formatTime(visit.startedAt)}</td>
@@ -128,7 +134,7 @@ class Page_admin_analytics extends React.Component {
                 {visit.source && visit.source.startsWith('utm: ') && <div>{visit.source}</div>}
               </td>
               <td className="pages">{visit.pages.map(renderPage)}</td>
-              <td className="interacted" title="scrolled, moved the mouse, touched or typed - ? for visits from before this was recorded">{visit.ifInteracted === true ? <span className="-yes">YES</span> : (visit.ifInteracted === false ? <span className="-no">NO</span> : '?')}</td>
+              <td className="interacted" title="scrolled, moved the mouse, touched or typed - ? when unknown: before this was recorded, or a browser still running an older version of the app">{visit.ifInteracted === true ? <span className="-yes">YES</span> : (visit.ifInteracted === false ? <span className="-no">NO</span> : '?')}</td>
               <td className="actions">
                 {visit.actions.map((action, i) =>
                   <div key={i} className={`action -${action.kind.replace(/ /g, '-')}`}>{actionText(action, courseTitleOf)}</div>
@@ -137,7 +143,8 @@ class Page_admin_analytics extends React.Component {
             </tr>;
           })}
         </tbody>
-      </table>;
+      </table>
+    </>;
   }
   renderFunnel = (funnel) =>
     <section>

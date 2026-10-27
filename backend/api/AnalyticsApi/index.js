@@ -27,7 +27,8 @@ const trackPageView = async (request, response) => {
     utmSource: ifVisitStart ? textOrNull(request.body['utmSource'], 100) : null,
     userAgent: textOrNull(request.headers['user-agent'], 500),
     ipAddress: textOrNull(ipAddressOf(request), 64),
-    ifInteracted: false
+    // [claude comment] null (unknown) from a browser still running a cached version of the app that doesn't report interaction
+    ifInteracted: request.body['ifTracksInteraction'] === true ? false : null
   }).returning('id');
   response.success({ pageViewId: pageView.id });
 };
