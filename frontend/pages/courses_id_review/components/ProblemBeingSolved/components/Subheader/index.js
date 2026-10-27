@@ -222,8 +222,6 @@ class Subheader extends React.Component {
 
   renderAllButtons = () =>
     <div className="buttons">
-      {this.props.ifClozeFlashcard && this.renderClozeModeSwitch()}
-
       {this.renderBgImageButton()}
 
       {this.renderVolumeButton()}
@@ -239,11 +237,14 @@ class Subheader extends React.Component {
 
       {
         // if it's not the last problem we're reviewing - randomize
+        !this.props.ifReviewIsSimulated &&
         this.props.amountOfProblems !== this.props.statusOfSolving.index + 1 &&
         <button type="button" className="button -white randomize-button" onClick={this.props.randomizeProblems}>
           Randomize
         </button>
       }
+
+      {this.props.ifClozeFlashcard && this.props.ifReviewIsSimulated && this.renderClozeModeSwitch()}
     </div>
 
   renderUsualReview = () =>

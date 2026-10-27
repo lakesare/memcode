@@ -111,11 +111,12 @@
     }
     .cloze-mode-switch{
       display: flex;
-      margin-right: 18px;
+      margin-left: 10px;
       button{
         opacity: 0.6;
-        &:first-child{ border-radius: 4px 0 0 4px; }
-        &:last-child{ border-radius: 0 4px 4px 0; }
+        &:hover{ opacity: 1; }
+        &:first-child{ border-radius: 2px 0 0 2px; }
+        &:last-child{ border-radius: 0 2px 2px 0; }
         &.-active{
           opacity: 1;
           background: rgba(255, 255, 255, 0.24);

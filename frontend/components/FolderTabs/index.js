@@ -31,6 +31,7 @@ class FolderTabs extends React.Component {
     renderGeneralMenuItems: PropTypes.func,
     renderFolderMenuItems: PropTypes.func,
     renderMark: PropTypes.func,
+    renderMarkAfter: PropTypes.func,
     // [claude comment] how many items there are in all - given when the picker on a phone offers to show every item (selected 'everything')
     everythingCount: PropTypes.number,
     // [claude comment] false while ownCountOf can still grow (the user page before its server copy arrives) - an open folder that looks empty then isn't swapped for its nested folder yet
@@ -45,6 +46,7 @@ class FolderTabs extends React.Component {
     renderGeneralMenuItems: () => null,
     renderFolderMenuItems: () => null,
     renderMark: () => null,
+    renderMarkAfter: () => null,
     ifCountsComplete: true,
     ifReadOnly: false,
     allName: 'All'
@@ -281,8 +283,9 @@ class FolderTabs extends React.Component {
           onClick={() => this.onTabClick(f, ifMenuTab, ifMenuOpen)}
           {...this.dropProps(f.id)}
         >
-          {this.props.renderMark(f)}
           {f.name}
+          {this.props.renderMark(f)}
+          {this.props.renderMarkAfter(f)}
           <span className="count">
             {this.props.countOf(f.id)}
             {ifMenuTab && <span className="menu-arrow" aria-hidden="true">▾</span>}
@@ -337,7 +340,7 @@ class FolderTabs extends React.Component {
       {this.state.menu && this.state.menu.kind === 'general' && this.renderGeneralMenu()}
     </span>
 
-  renderPickerItem = (key, name, count, depth, mark) =>
+  renderPickerItem = (key, name, count, depth, mark, markAfter) =>
     <button
       key={key}
       type="button"
@@ -347,14 +350,14 @@ class FolderTabs extends React.Component {
       style={{ paddingLeft: 12 + (depth * 18) }}
       onClick={() => { this.setState({ menu: null }); this.props.onSelect(key); }}
     >
-      <span className="name">{mark}{name}</span>
+      <span className="name">{name}{mark}{markAfter}</span>
       <span className="count">{count}</span>
     </button>
 
   // [claude comment] every folder, the nested ones indented under the folder they are in
   renderPickerFolders = (parentId, depth) =>
     this.childrenOf(parentId).flatMap((f) => [
-      this.renderPickerItem(f.id, f.name, this.props.countOf(f.id), depth, this.props.renderMark(f)),
+      this.renderPickerItem(f.id, f.name, this.props.countOf(f.id), depth, this.props.renderMark(f), this.props.renderMarkAfter(f)),
       ...this.renderPickerFolders(f.id, depth + 1)
     ])
 
@@ -391,8 +394,8 @@ class FolderTabs extends React.Component {
                 onClick={() => this.setState({ menu: ifOpen ? null : { kind: 'picker' } })}
               >
                 <span className="name">
-                  {folder && this.props.renderMark(folder)}
                   {folder ? folder.name : (selected === 'unsorted' ? this.props.allName : everything)}
+                  {folder && this.props.renderMarkAfter(folder)}
                 </span>
                 <Icon name="expand_more" className="chevron"/>
               </button>

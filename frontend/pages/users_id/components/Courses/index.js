@@ -522,10 +522,10 @@ class Courses extends React.Component {
   }
 
   renderMark = (folder) =>
-    <>
-      {this.props.isCurrentUser && this.props.Settings.focusedFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}
-      {this.props.isCurrentUser && folder.ifPublic && <span className="public-mark" title="Public"><Icon name="public"/></span>}
-    </>
+    this.props.isCurrentUser && folder.ifPublic && <span className="public-mark" title="Public"><Icon name="public"/></span>
+
+  renderMarkAfter = (folder) =>
+    this.props.isCurrentUser && this.props.Settings.focusedFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>
 
   renderFolders = (courseDtos) =>
     <FolderTabs
@@ -548,6 +548,7 @@ class Courses extends React.Component {
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
       renderMark={this.renderMark}
+      renderMarkAfter={this.renderMarkAfter}
       ifReadOnly={!this.props.isCurrentUser}
       allName={this.props.isCurrentUser ? 'All' : 'Other courses'}
     />
