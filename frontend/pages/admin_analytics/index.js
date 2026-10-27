@@ -1,4 +1,5 @@
 import api from '~/api';
+import { Link } from 'react-router';
 
 import Loading from '~/components/Loading';
 import PageAdmin from '~/appComponents/PageAdmin';
@@ -119,7 +120,7 @@ class Page_admin_analytics extends React.Component {
             {this.renderFunnel(funnel)}
             {this.renderSources(sources)}
             {this.renderList('Other sites that linked here', referrers, 'Page', (row) => <a href={row.referrer} target="_blank" rel="noopener noreferrer">{row.referrer}</a>)}
-            {this.renderList('Pages visits started on', landingPages, 'Page', (row) => row.path)}
+            {this.renderList('Pages visits started on', landingPages, 'Page', (row) => <Link to={row.path}>{row.path}</Link>)}
             {this.renderPerDay(perDay)}
           </>
         }</Loading>
