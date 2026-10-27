@@ -29,31 +29,29 @@ class Page_admin_reader extends React.Component {
   }
 
   renderUsers = (users) =>
-    users.length === 0 ?
-      <p className="empty">Nobody but you has added a book yet.</p> :
-      <table className="users">
-        <thead>
-          <tr><th>User</th><th>Books</th><th>Articles</th><th>Bookmarks</th><th>Highlights</th><th>Flashcards</th><th>Last opened a book</th></tr>
-        </thead>
-        <tbody>
-          {users.map((user) =>
-            <tr key={user.id}>
-              <td>
-                <Link to={`/users/${user.id}`} className="user">
-                  <img src={getUserAvatar(user)} alt=""/>
-                  {user.username}
-                </Link>
-              </td>
-              <td>{user.nOfBooks}</td>
-              <td>{user.nOfArticles}</td>
-              <td>{user.nOfBookmarks}</td>
-              <td>{user.nOfHighlights}</td>
-              <td>{user.nOfFlashcards}</td>
-              <td>{formatDate(user.lastOpenedAt)}</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+    <table className="users">
+      <thead>
+        <tr><th>User</th><th>Books</th><th>Articles</th><th>Bookmarks</th><th>Highlights</th><th>Flashcards</th><th>Last opened a book</th></tr>
+      </thead>
+      <tbody>
+        {users.map((user) =>
+          <tr key={user.id}>
+            <td>
+              <Link to={`/users/${user.id}`} className="user">
+                <img src={getUserAvatar(user)} alt=""/>
+                {user.username}
+              </Link>
+            </td>
+            <td>{user.nOfBooks}</td>
+            <td>{user.nOfArticles}</td>
+            <td>{user.nOfBookmarks}</td>
+            <td>{user.nOfHighlights}</td>
+            <td>{user.nOfFlashcards}</td>
+            <td>{formatDate(user.lastOpenedAt)}</td>
+          </tr>
+        )}
+      </tbody>
+    </table>
 
   renderEvents = (events, users) =>
     events.length > 0 &&
@@ -80,7 +78,6 @@ class Page_admin_reader extends React.Component {
 
   // [claude comment] the folders people made on their user page (for courses) and on /books, and what they put in them
   renderFolders = (folders, owners) =>
-    folders.length > 0 &&
     <>
       <h2>Folders {folders.length}</h2>
       <table className="events folders">
