@@ -31,6 +31,10 @@
       &:hover{ text-decoration: underline; }
     }
     .date, .who, .interacted{ width: 1%; white-space: nowrap; }
+    .interacted{
+      .-yes{ color: rgb(90, 200, 130); }
+      .-no{ color: rgb(255, 120, 100); }
+    }
     .from{
       max-width: 280px;
       overflow-wrap: anywhere;

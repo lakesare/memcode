@@ -126,7 +126,7 @@ class Page_admin_analytics extends React.Component {
                 {visit.source && visit.source.startsWith('utm: ') && <div>{visit.source}</div>}
               </td>
               <td className="pages">{visit.pages.map(renderPage)}</td>
-              <td className="interacted" title="scrolled, moved the mouse, touched or typed - empty for visits from before this was recorded">{visit.ifInteracted === true ? 'yes' : (visit.ifInteracted === false ? 'no' : '')}</td>
+              <td className="interacted" title="scrolled, moved the mouse, touched or typed - ? for visits from before this was recorded">{visit.ifInteracted === true ? <span className="-yes">YES</span> : (visit.ifInteracted === false ? <span className="-no">NO</span> : '?')}</td>
               <td className="actions">
                 {visit.actions.map((action, i) =>
                   <div key={i} className={`action -${action.kind.replace(/ /g, '-')}`}>{actionText(action, courseTitleOf)}</div>
