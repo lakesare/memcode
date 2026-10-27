@@ -39,6 +39,12 @@ const PageViewTracker = () => {
   return null;
 };
 
+// [claude comment] test drives were /courses/:id/review/simulated(/failed) - the server redirects them too (seo.js), this is for links followed inside the app; ?embed=true goes on to /presentation from the test drive page
+const RedirectToTestDrive = () => {
+  const location = useLocation();
+  return <Navigate to={location.pathname.replace('/review/simulated', '/test-drive') + location.search} replace/>;
+};
+
 const router =
   <BrowserRouter>
     <PageViewTracker/>
@@ -51,7 +57,10 @@ const router =
       <Route path="/courses/:id/print" element={<RequireAuth><Page_courses_id_print kind="all"/></RequireAuth>}/>
       <Route path="/courses/:id/print-due" element={<RequireAuth><Page_courses_id_print kind="due"/></RequireAuth>}/>
       <Route path="/courses/:id/print-learned" element={<RequireAuth><Page_courses_id_print kind="learned"/></RequireAuth>}/>
-      <Route path="/courses/:id/review/simulated" element={<Page_courses_id_review simulated/>}/>
+      <Route path="/courses/:id/test-drive" element={<Page_courses_id_review simulated/>}/>
+      <Route path="/courses/:id/test-drive/failed" element={<Page_courses_id_review simulated failed/>}/>
+      <Route path="/courses/:id/review/simulated/*" element={<RedirectToTestDrive/>}/>
+      <Route path="/courses/:id/presentation" element={<Page_courses_id_review simulated presentation/>}/>
       <Route path="/courses/:id/review/persistent" element={<Page_courses_id_review persistent/>}/>
       <Route path="/courses/:id/review/failed" element={<RequireAuth><Page_courses_id_review failed/></RequireAuth>}/>
 
@@ -59,7 +68,7 @@ const router =
       <Route path="/books/:id"   element={<RequireAuth><Page_pdfs_id/></RequireAuth>}/>
 
       {/* demo route */}
-      <Route path="/demo" element={<Navigate to="/courses/32019/review/simulated" replace/>}/>
+      <Route path="/demo" element={<Navigate to="/courses/32019/test-drive" replace/>}/>
 
       <Route path="/users/:id" element={<SignInFromUrlToken><Page_users_id/></SignInFromUrlToken>}/>
       <Route path="/users/:id/folders/:folderId" element={<Page_users_id/>}/>

@@ -81,7 +81,20 @@ const getVisits = async (request, response) => {
     if (visit) visit.actions.push({ kind: action.kind, courseId: action.course_id, n: parseInt(action.n), at: action.at });
   });
 
-  const courseIds = new Set(actions.map((action) => action.course_id).filter(Boolean));
+  // [claude comment] test drives (simulated_review) go with the visit of the same visitor they happened in
+  const visitorIds = [...new Set(visits.map((visit) => visit.visitorId))];
+  const testDrives = visitorIds.length === 0 ? [] : await knex('simulatedReview').whereIn('visitorId', visitorIds).where('startedAt', '>', knex.raw('now() - make_interval(days => ?::int + 1)', [days])).orderBy('startedAt');
+  testDrives.forEach((testDrive) => {
+    const at = new Date(testDrive.startedAt);
+    const visit = visits.find((v) =>
+      v.visitorId === testDrive.visitorId &&
+      new Date(v.startedAt).getTime() - minutes30 <= at && at <= new Date(v.endedAt).getTime() + minutes30
+    );
+    if (visit) visit.actions.push({ kind: 'test drive', courseId: testDrive.courseId, n: testDrive.nAnswered, of: testDrive.nOfFlashcards, ifFinished: testDrive.ifFinished, at: testDrive.startedAt });
+  });
+  visits.forEach((visit) => visit.actions.sort((a, b) => new Date(a.at) - new Date(b.at)));
+
+  const courseIds = new Set([...actions.map((action) => action.course_id), ...testDrives.map((testDrive) => testDrive.courseId)].filter(Boolean));
   visits.forEach((visit) => visit.pages.forEach((page) => {
     const match = page.path.match(/^\/courses\/(\d+)/);
     if (match) courseIds.add(parseInt(match[1]));

@@ -27,7 +27,7 @@ class TabSharing extends React.Component {
   state = {
     speVisibility: {},
     speCoauthors: {},
-    // [claude comment] 'link' or 'embed' - what was just copied
+    // [claude comment] 'link', 'presentation' or 'embed' - what was just copied
     copied: null,
     // [claude comment] the user picked in the search, added only once confirmed
     pendingCoauthor: null
@@ -37,9 +37,11 @@ class TabSharing extends React.Component {
     clearTimeout(this.copiedTimeout);
   }
 
-  courseUrl = () => `https://www.memcode.com/courses/${this.props.course.id}`
+  courseUrl = () => `${window.location.origin}/courses/${this.props.course.id}`
 
-  embedCode = () => `<iframe src="${this.courseUrl()}/review/simulated?embed=true" scrolling="yes" style="width: 100%; height: 100%;"></iframe>`
+  presentationUrl = () => `${this.courseUrl()}/presentation`
+
+  embedCode = () => `<iframe src="${this.presentationUrl()}?embed=true" scrolling="yes" style="width: 100%; height: 100%;"></iframe>`
 
   setPublic = (ifPublic) => {
     if (ifPublic === ifPublicOf(this.props.course) || this.state.speVisibility.status === 'request') return;
@@ -135,6 +137,13 @@ class TabSharing extends React.Component {
           this.props.amountOfProblems !== undefined && this.props.amountOfProblems < 2 &&
           <p className="note">It appears among the public courses once it has at least 2 flashcards.</p>
         }
+
+        <h3>Present to a class</h3>
+        <p className="note">The flashcards one by one, with nothing recorded and nothing asked of the class.</p>
+        <div className="copy-row">
+          <input readOnly value={this.presentationUrl()} onFocus={(event) => event.target.select()} aria-label="Link to present the course"/>
+          <button type="button" className="copy-button" onClick={() => this.copy('presentation', this.presentationUrl())}>{this.state.copied === 'presentation' ? 'Copied' : 'Copy'}</button>
+        </div>
 
         <h3>Embed in a website</h3>
         <p className="note">The flashcards as a quiz inside a page or a presentation, e.g. in genial.ly.</p>

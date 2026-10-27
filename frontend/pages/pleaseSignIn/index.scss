@@ -8,15 +8,3 @@
     margin-top: 50px;
   }
 }
-
-:local(main.main){
-  @media(max-width: 420px){
-    .sign-in-buttons{
-      flex-wrap: wrap;
-      > .button.sign-in{
-        flex-basis: 100%;
-        margin-bottom: 20px;
-      }
-    }
-  }
-}

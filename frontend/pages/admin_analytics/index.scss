@@ -59,6 +59,7 @@
       .action{
         &.-signed-up{ color: #6fd08c; }
         &.-reviewed{ color: #7fb0ee; }
+        &.-test-drive{ color: rgb(92, 214, 170); }
         &.-started-learning{ color: #e6b84a; }
         &.-created-a-course, &.-made-flashcards{ color: #c98be0; }
       }

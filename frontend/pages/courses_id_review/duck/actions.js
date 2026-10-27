@@ -5,6 +5,7 @@ import offlineApi from '~/services/offline/offlineApi';
 import withOfflineFallback from '~/services/offline/withOfflineFallback';
 import offlineFallbacks from '~/services/offline/fallbacks';
 import tempIds from '~/services/offline/tempIds';
+import testDriveProgress from '~/services/testDriveProgress';
 
 import selectors from './selectors';
 
@@ -83,7 +84,18 @@ const enterPressed = () =>
     }
   };
 
-const enterPressedInFailedMode = (ifTrackingFailedPile = false) =>
+// [claude comment] a test drive's answer, while signed out, puts the flashcard on its FAILED pile or takes it off - as a review's answer does with the review's pile - and is kept for signing up
+const trackTestDrivePile = (problem, score, getState) => {
+  if (getState().global.Authentication.currentUser) return;
+  testDriveProgress.recordAnswer(problem.courseId, problem.id, score);
+  if (score < 5) {
+    testDriveProgress.addFailed(problem.courseId, problem.id);
+  } else {
+    testDriveProgress.removeFailed(problem.courseId, problem.id);
+  }
+};
+
+const enterPressedInFailedMode = (ifTrackingFailedPile = false, ifTrackingTestDrivePile = false) =>
   (dispatch, getState) => {
     const state = getState().pages.Page_courses_id_review;
     switch (state.statusOfSolving.status) {
@@ -108,6 +120,7 @@ const enterPressedInFailedMode = (ifTrackingFailedPile = false) =>
           });
         }
 
+        if (ifTrackingTestDrivePile) trackTestDrivePile(currentProblem, score, getState);
         // [claude comment] the red FAILED pile follows this drill too, so getting a flashcard right by heart is what takes it off the pile - a test drive is the one review that leaves the pile alone
         if (ifTrackingFailedPile) {
           const FailedFlashcardsActions = FailedFlashcardsDuck.getActions(dispatch, getState);
@@ -141,11 +154,12 @@ const enterPressedInPersistentReview = () => {
   return enterPressedInSimulatedReview(true);
 };
 
-const enterPressedInSimulatedReview = (isPersistentReview = false) =>
+// [claude comment] ifPresentation: /courses/:id/presentation, which keeps nothing
+const enterPressedInSimulatedReview = (isPersistentReview = false, ifPresentation = false) =>
   (dispatch, getState) => {
     const state = getState().pages.Page_courses_id_review;
     if (state.ifReviewingFailedProblems) {
-      enterPressedInFailedMode(isPersistentReview)(dispatch, getState);
+      enterPressedInFailedMode(isPersistentReview, !isPersistentReview && !ifPresentation)(dispatch, getState);
     } else {
       const currentProblem = selectors.deriveCurrentProblem(state);
       switch (state.statusOfSolving.status) {
@@ -155,6 +169,7 @@ const enterPressedInSimulatedReview = (isPersistentReview = false) =>
         case 'seeingAnswer': {
           const score = selectors.deriveScore(state, getState().global.Settings.clozeDeletionMode);
           const currentIndex = state.statusOfSolving.index;
+          if (!isPersistentReview && !ifPresentation) trackTestDrivePile(currentProblem, score, getState);
           // readd if it was bad again
           if (score < 5) {
             dispatch({
@@ -193,10 +208,16 @@ const getPage = (courseId, simulated, persistent, failed) =>
     const options = { ifOnlyOffline: tempIds.isTempId(courseId) };
 
     if (simulated) {
+      // [claude comment] simulated and failed: the test drive's FAILED pile (/courses/:id/test-drive/failed)
+      const onlyFailed = (payload) => {
+        if (!failed) return payload;
+        const ids = testDriveProgress.readFailed(courseId);
+        return { ...payload, problems: payload.problems.filter((problem) => ids.includes(problem.id)) };
+      };
       return withOfflineFallback(
         setSpe,
-        (dispatchSpe) => api.get.PageApi.getReviewSimulatedPage(dispatchSpe, { courseId }),
-        () => offlineFallbacks.getReviewSimulatedPage(courseId),
+        (dispatchSpe) => api.get.PageApi.getReviewSimulatedPage((spe) => dispatchSpe(spe.status === 'success' ? { ...spe, payload: onlyFailed(spe.payload) } : spe), { courseId }),
+        () => offlineFallbacks.getReviewSimulatedPage(courseId).then((payload) => (payload ? onlyFailed(payload) : payload)),
         options
       );
     } else if (persistent) {

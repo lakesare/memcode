@@ -56,6 +56,38 @@
           .button{
             margin-left: 10px;
           }
+          .save-progress-button{
+            align-self: center;
+            margin-right: 18px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: rgb(92, 214, 170);
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            text-underline-offset: 3px;
+            &:hover{ text-decoration: underline; }
+            body.-bright-theme &{ color: rgb(22, 128, 99); }
+          }
+          .start-over-button{
+            align-self: center;
+            margin-right: 8px;
+            &:last-child{ margin-right: 0; }
+            padding: 0;
+            text-underline-offset: 3px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.7);
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            &:hover{ color: #fff; text-decoration: underline; }
+            body.-bright-theme &{
+              color: rgb(118, 100, 86);
+              &:hover{ color: rgb(26, 18, 13); }
+            }
+          }
           .repetitions-due{
             display: flex;
             align-items: center;

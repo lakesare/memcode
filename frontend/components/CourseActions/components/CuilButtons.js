@@ -15,6 +15,8 @@ import ImportExportModal from '~/appComponents/ImportExportModal';
 import EditFlashcardModal from '~/appComponents/EditFlashcardModal';
 import DeleteFlashcardModal from '~/appComponents/DeleteFlashcardModal';
 import Icon from '~/components/Icon';
+import testDriveProgress from '~/services/testDriveProgress';
+import SignInButtons from '~/appComponents/SignInButtons';
 
 class CuilButtons extends React.Component {
   static propTypes = {
@@ -127,6 +129,64 @@ class CuilButtons extends React.Component {
         to={`/courses/${this.props.courseDto.course.id}/review/failed`}
         className="button -to-failed"
       >FAILED ({this.props.nOfFailedProblems})</Link>
+
+  // [claude comment] signed out, a test drive works as a review does: FAILED (n) drills the flashcards gotten wrong, TEST DRIVE (n) counts the ones not yet seen - both kept in this browser (testDriveProgress)
+  renderTestDriveButtons = () => {
+    const courseId = this.props.courseDto.course.id;
+    const saved = testDriveProgress.read(courseId);
+    const nFailed = testDriveProgress.readFailed(courseId).length;
+    const testDrive = this.props.testDrive ? this.props.testDrive : { nLeft: null, nFailed, ifStarted: nFailed > 0 || (!!saved && (saved.ifFinished || saved.index > 0 || saved.ifReviewingFailedProblems)) };
+    const nLeft = testDrive.nLeft !== null ? testDrive.nLeft : (saved ? testDriveProgress.nLeftOf(saved) : this.props.courseDto.amountOfProblems);
+    // [claude comment] outside the test drive (e.g. on the course page) starting over forgets it here and opens it
+    const startOver = this.props.restartReview ? this.props.restartReview : () => {
+      testDriveProgress.clearAll(courseId);
+      this.props.history.push(`/courses/${courseId}/test-drive`);
+    };
+    // [claude comment] from the first answered flashcard - there's nothing to save before it, also after Start over
+    const nAnswered = Object.keys(testDriveProgress.readAnswers(courseId)).length;
+    return <>
+      {
+        nAnswered > 0 &&
+        <StandardTooltip
+          width={270}
+          tooltipEl={
+            <div className="save-progress-tooltip">
+              <p>
+                {
+                  nAnswered === 1 ? 'Sign up, and Memcode keeps the 1 flashcard you\'ve answered and shows it to you again right before you\'d forget it.' :
+                  `Sign up, and Memcode keeps the ${nAnswered} flashcards you've answered and shows you each one again right before you'd forget it.`
+                }
+              </p>
+              <SignInButtons text="Sign up with"/>
+            </div>
+          }
+          tooltipProps={{ interactive: true, trigger: 'click', placement: 'bottom-end', appendTo: () => document.body }}
+        >
+          <button type="button" className="save-progress-button">Save my progress</button>
+        </StandardTooltip>
+      }
+      {
+        testDrive.ifStarted &&
+        <button type="button" className="start-over-button" onClick={startOver}>Start over</button>
+      }
+      {
+        testDrive.nFailed > 0 &&
+        <Link to={`/courses/${courseId}/test-drive/failed`} className="button -to-failed">FAILED ({testDrive.nFailed})</Link>
+      }
+      {
+        nLeft > 0 &&
+        <Link to={`/courses/${courseId}/test-drive`} className="button -to-learn">TEST DRIVE ({nLeft})</Link>
+      }
+    </>;
+  }
+
+  // [claude comment] /courses/:id/presentation - the bar at the bottom shows how far the class is, this starts again
+  renderPresentationButtons = () =>
+    <div className="buttons">
+      <div className="learn-and-review-buttons">
+        <button type="button" className="start-over-button" onClick={this.props.restartReview}>Start over</button>
+      </div>
+    </div>
 
   renderRepetitionsDue = () =>
     <StandardTooltip
@@ -245,13 +305,29 @@ class CuilButtons extends React.Component {
         this.props.courseDto.amountOfProblems > 0 && !this.ifCourseIsLearnedAndActive() &&
         <li>
           <Link
-            to={`/courses/${this.props.courseDto.course.id}/review/simulated`}
+            to={`/courses/${this.props.courseDto.course.id}/test-drive`}
             style={{ color: 'rgb(236, 236, 133)' }}
             onClick={this.closeDropdown}
           >
             <div className="text">Test Drive</div>
             <div className="comment -white">
               Review all flashcards of this course (results won't be recorded).
+            </div>
+          </Link>
+        </li>
+      }
+
+      {
+        this.props.courseDto.amountOfProblems > 0 &&
+        <li>
+          <Link
+            to={`/courses/${this.props.courseDto.course.id}/presentation`}
+            style={{ color: 'rgb(236, 236, 133)' }}
+            onClick={this.closeDropdown}
+          >
+            <div className="text">Present</div>
+            <div className="comment -white">
+              Go through the flashcards in front of a class - nothing is recorded.
             </div>
           </Link>
         </li>
@@ -484,6 +560,8 @@ class CuilButtons extends React.Component {
     </ul>
 
   render = () =>
+    this.props.testDrive && this.props.testDrive.ifPresentation ?
+      this.renderPresentationButtons() :
     this.props.currentUser ?
       <div className="buttons">
         <section className="start-stop-or-resume-learning-course">
@@ -542,10 +620,7 @@ class CuilButtons extends React.Component {
       </div> :
       <div className="buttons">
         <div className="learn-and-review-buttons">
-          <Link
-            to={`/courses/${this.props.courseDto.course.id}/review/simulated`}
-            className="button -to-learn"
-          >TEST DRIVE ({this.props.courseDto.amountOfProblems})</Link>
+          {this.renderTestDriveButtons()}
         </div>
       </div>
 }

@@ -15,6 +15,7 @@ class Subheader extends React.Component {
     switchQuestionAndAnswer: PropTypes.func.isRequired,
 
     ifReviewIsSimulated: PropTypes.bool.isRequired,
+    ifPresentation: PropTypes.bool,
     ifReviewIsPersistent: PropTypes.bool.isRequired,
     ifReviewIsFailed: PropTypes.bool.isRequired,
     ifReviewingFailedProblems: PropTypes.bool.isRequired,
@@ -45,8 +46,12 @@ class Subheader extends React.Component {
     <section className={`Subheader ${css.section} -simulated-review`}>
       <div className="container">
         <div className="instructions -desktop">
-          <em className="review-emphasis">Test drive</em> - results will not be recorded. Press <em className="review-emphasis">ENTER</em> to reveal answers.
-          Use arrows <span className="rate-worse">◄</span> <span className="rate-better">►</span> to rate yourself.
+          {
+            this.props.ifPresentation ?
+              <>Press <em className="review-emphasis">ENTER</em> to reveal answers.</> :
+              <><em className="review-emphasis">Test drive</em> - results will not be recorded. Press <em className="review-emphasis">ENTER</em> to reveal answers.</>
+          }
+          {' '}Use arrows <span className="rate-worse">◄</span> <span className="rate-better">►</span> to rate yourself.
         </div>
         {/* <div className="instructions -mobile"> */}
         {/*   <em className="yellow-emphasis">Test drive</em> - results are not recorded. */}

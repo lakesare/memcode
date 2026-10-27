@@ -23,4 +23,31 @@ const trackPageView = async (request, response) => {
   response.success({});
 };
 
-export default { trackPageView };
+const countOrNull = (value) => {
+  const n = parseInt(value);
+  return Number.isInteger(n) && n >= 0 && n < 100000 ? n : null;
+};
+
+// body: { sessionId, visitorId, courseId, nOfFlashcards, nAnswered, ifFinished } - sent a few times during one test drive, each time with the progress so far
+const trackSimulatedReview = async (request, response) => {
+  const sessionId = textOrNull(request.body['sessionId'], 64);
+  const visitorId = textOrNull(request.body['visitorId'], 64);
+  const courseId = countOrNull(request.body['courseId']);
+  const nOfFlashcards = countOrNull(request.body['nOfFlashcards']);
+  const nAnswered = countOrNull(request.body['nAnswered']);
+  if (!sessionId || !visitorId || !courseId || nOfFlashcards === null || nAnswered === null || ifBot(request.headers['user-agent'])) return response.success({});
+  if (!await knex('course').where({ id: courseId }).first('id')) return response.success({});
+  const ifFinished = request.body['ifFinished'] === true;
+  await knex.raw(`
+    INSERT INTO simulated_review (session_id, visitor_id, user_id, course_id, n_of_flashcards, n_answered, if_finished)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (session_id) DO UPDATE SET
+      n_answered = GREATEST(simulated_review.n_answered, EXCLUDED.n_answered),
+      if_finished = simulated_review.if_finished OR EXCLUDED.if_finished,
+      user_id = COALESCE(EXCLUDED.user_id, simulated_review.user_id),
+      updated_at = now()
+  `, [sessionId, visitorId, request.currentUser ? request.currentUser.id : null, courseId, nOfFlashcards, Math.min(nAnswered, nOfFlashcards), ifFinished]);
+  response.success({});
+};
+
+export default { trackPageView, trackSimulatedReview };

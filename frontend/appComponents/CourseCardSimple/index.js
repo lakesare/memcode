@@ -64,7 +64,7 @@ class CourseCardSimple extends React.Component {
 
       {
         // this.props.ifShowSimulatedReviewButton &&
-        // <Link to={`/courses/${this.props.courseDto.course.id}/review/simulated`} className="button -orange play-button" type="button">PLAY</Link>
+        // <Link to={`/courses/${this.props.courseDto.course.id}/test-drive`} className="button -orange play-button" type="button">PLAY</Link>
       }
 
       {

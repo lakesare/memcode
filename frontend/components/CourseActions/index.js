@@ -31,7 +31,9 @@ class CourseActions extends React.Component {
     updateCurrentProblem: PropTypes.func,
     onProblemsImported: PropTypes.func,
     restartReview: PropTypes.func,
-    restartFailedReview: PropTypes.func
+    restartFailedReview: PropTypes.func,
+    // [claude comment] on a test drive: { nLeft, nFailed, ifStarted } - see Page_courses_id_review's testDriveCounts
+    testDrive: PropTypes.object
   }
 
   state = {
@@ -291,6 +293,7 @@ class CourseActions extends React.Component {
           updateCurrentProblem={this.props.updateCurrentProblem}
           ignoreCurrentFlashcard={this.props.ignoreCurrentFlashcard}
           restartReview={this.props.restartReview}
+          testDrive={this.props.testDrive}
           restartFailedReview={this.props.restartFailedReview}
 
           canIEditCourse={this.canIEditCourse()}

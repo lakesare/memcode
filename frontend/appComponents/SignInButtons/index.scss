@@ -1,32 +1,20 @@
+// [claude comment] the sign-in buttons in a column of equal widths - on the sign-in page, the welcome page and at the end of a test drive
 :local(.local){
   display: flex;
-  justify-content: space-between;
-  max-width: 400px;
-  margin: 0 auto;
-  display: block;
+  flex-direction: column;
+  gap: 12px;
   max-width: 304px;
-  a{ font-size: 16px; }
-  a.-github, a.-username{ margin-top: 30px; }
-  > .button{
-    border-radius: 2px;
-  }
+  margin: 0 auto;
   > .button.sign-in{
-    flex-basis: 167px;
+    border-radius: 2px;
+    font-size: 16px;
+    color: white;
     i{
       font-size: 20px;
       padding-left: 10px;
     }
-    &.-gmail{
-      background: rgb(212, 70, 56);
-      color: white;
-    }
-    &.-github{
-      background: rgb(136, 125, 220);
-      color: white;
-    }
-    &.-username{
-      background: rgb(94, 175, 94);
-      color: white;
-    }
+    &.-gmail{ background: rgb(212, 70, 56); }
+    &.-github{ background: rgb(136, 125, 220); }
+    &.-username{ background: rgb(94, 175, 94); }
   }
 }

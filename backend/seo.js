@@ -50,6 +50,17 @@ router.use((request, response, next) => {
   }
 });
 
+// [claude comment] test drives were /courses/:id/review/simulated(/failed), embedded ones are presentations now
+router.get(/^\/courses\/(\d+)\/review\/simulated(\/failed)?$/, (request, response) => {
+  const [courseId, failed] = [request.params[0], request.params[1]];
+  const query = request.url.includes('?') ? request.url.slice(request.url.indexOf('?')) : '';
+  if (request.query.embed && !failed) {
+    response.redirect(301, `/courses/${courseId}/presentation${query}`);
+  } else {
+    response.redirect(301, `/courses/${courseId}/test-drive${failed ? '/failed' : ''}${query}`);
+  }
+});
+
 router.get('/robots.txt', (request, response) => {
   response.type('text/plain').send([
     'User-agent: *',

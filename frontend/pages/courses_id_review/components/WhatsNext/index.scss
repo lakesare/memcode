@@ -31,6 +31,35 @@
       }
     }
   }
+  // [claude comment] signed out - as "What's next?" below it and the sign-in on the welcome page: a light heading, a line, the sign-in buttons in their column
+  > section.sign-up-invitation{
+    margin: 44px auto 0;
+    text-align: center;
+    h3{
+      margin: 0 0 10px;
+      color: rgb(181, 213, 243);
+      font-size: 25px;
+      font-weight: 100;
+    }
+    p{
+      max-width: 430px;
+      margin: 0 auto 22px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+  }
+
+  &.-presentation-end > section.congratulations{
+    padding-top: 60px;
+  }
+
+  > .presentation-start-over{
+    display: flex;
+    justify-content: center;
+    margin-top: 30px;
+  }
+
   section.whats-next{
     > h2{
       margin: 0 auto;

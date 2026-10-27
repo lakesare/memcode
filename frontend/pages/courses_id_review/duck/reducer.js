@@ -174,6 +174,20 @@ const reducer = (state = initialState, action) => {
       }
     }
 
+    // [claude comment] a test drive carried on after a refresh (testDriveProgress) - payload: { problemIds, index, indexesOfFailedProblems, ifReviewingFailedProblems, amountOfFailedProblems }
+    case 'RESTORE_TEST_DRIVE': {
+      const saved = action.payload;
+      const problems = saved.problemIds.map((id) => state.speGetPage.payload.problems.find((problem) => problem.id === id));
+      return {
+        ...state,
+        speGetPage: { ...state.speGetPage, payload: { ...state.speGetPage.payload, problems } },
+        statusOfSolving: freshStatusOfSolving(problems[saved.index], saved.index),
+        indexesOfFailedProblems: saved.indexesOfFailedProblems,
+        ifReviewingFailedProblems: saved.ifReviewingFailedProblems,
+        amountOfFailedProblems: saved.amountOfFailedProblems
+      };
+    }
+
     case 'RANDOMIZE_PROBLEMS': {
       // there are always > 2 problems if this function is called
       const problems = state.speGetPage.payload.problems;

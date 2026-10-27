@@ -65,3 +65,21 @@
     padding: 7px 14px;
   }
 }
+
+// [claude comment] "Save my progress" next to TEST DRIVE (n) while signed out (CuilButtons)
+.save-progress-tooltip{
+  padding: 6px 4px 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  p{ margin: 0 0 12px; }
+  .sign-in-buttons{
+    max-width: none;
+    gap: 8px;
+    > .button.sign-in{
+      min-width: 0;
+      padding: 9px 12px;
+      font-size: 12px;
+      i{ font-size: 15px; }
+    }
+  }
+}

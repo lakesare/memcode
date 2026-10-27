@@ -11,8 +11,10 @@ const readOrMake = (storage, key, make) => {
 };
 
 // [claude comment] the visitor's random id stays in localStorage; a visit starts with the first page of a browser tab (sessionStorage), and only then is the referrer sent
+const readVisitorId = () => readOrMake(localStorage, 'analyticsVisitorId', () => crypto.randomUUID());
+
 const trackPageView = (path) => {
-  const visitorId = readOrMake(localStorage, 'analyticsVisitorId', () => crypto.randomUUID());
+  const visitorId = readVisitorId();
   const ifVisitStart = readOrMake(sessionStorage, 'analyticsVisitStarted', () => 'new') === 'new';
   if (ifVisitStart) {
     try { sessionStorage.setItem('analyticsVisitStarted', 'yes'); } catch { /* the next page then counts as a visit start too */ }
@@ -30,4 +32,5 @@ const trackPageView = (path) => {
   }).catch(() => {});
 };
 
+export { readVisitorId };
 export default trackPageView;

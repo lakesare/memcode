@@ -406,6 +406,11 @@ body.-bright-theme .-articles-page{
     border-color: rgba(33, 165, 130, 0.5);
   }
 
+  .sign-up-invitation{
+    h3{ color: rgb(65, 52, 44) !important; }
+    p{ color: rgb(118, 100, 86) !important; }
+  }
+
   .folder-card{
     background: rgb(254, 249, 246);
     &:hover{ filter: none; background: rgb(250, 240, 235); }
