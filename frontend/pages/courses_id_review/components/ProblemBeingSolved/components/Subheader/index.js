@@ -5,7 +5,6 @@ import isPatreonUsername from '~/../services/isPatreonUsername';
 import ThemeToggleButton from '~/appComponents/ThemeToggleButton';
 import StandardTooltip from '~/components/StandardTooltip';
 import Icon from '~/components/Icon';
-import FileDropArea, { pasteShortcut } from '~/components/FileDropArea';
 import css from './index.scss';
 
 class Subheader extends React.Component {
@@ -139,6 +138,23 @@ class Subheader extends React.Component {
       .finally(() => this.setState({ ifUploadingBackground: false }));
   }
 
+  // [claude comment] an image pasted (Cmd+V / Ctrl+V) or dropped into the url field is uploaded and becomes the background; pasted or dropped text is typed in as a url
+  onBackgroundPaste = (event) => {
+    const image = [...event.clipboardData.files].find((file) => file.type.startsWith('image/'));
+    if (image) {
+      event.preventDefault();
+      this.uploadBackground(image);
+    }
+  }
+
+  onBackgroundDrop = (event) => {
+    const image = [...event.dataTransfer.files].find((file) => file.type.startsWith('image/'));
+    if (image) {
+      event.preventDefault();
+      this.uploadBackground(image);
+    }
+  }
+
   renderBgImageButton = () =>
     <div>
       <StandardTooltip
@@ -160,11 +176,10 @@ class Subheader extends React.Component {
                   const url = e.target.value;
                   this.props.SettingsActions.updateSetting('backgroundImage', url);
                 }}
+                onPaste={this.onBackgroundPaste}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={this.onBackgroundDrop}
               />
-            }
-            {
-              this.ifCanSetAnyBackground() &&
-              <FileDropArea onFile={this.uploadBackground} className="bg-drop-area" label={`${pasteShortcut} or`} chooseLabel="upload"/>
             }
             {this.renderElement('╳', false)}
           </div>
