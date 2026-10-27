@@ -8,10 +8,10 @@ import getUserAvatar from '~/services/getUserAvatar';
 import css from './index.scss';
 
 const formatDay = (date) =>
-  new Date(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 const formatTime = (date) =>
-  new Date(date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  new Date(date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 const actionText = (action, courseTitleOf) => {
   const course = action.courseId ? <Link to={`/courses/${action.courseId}`}>{courseTitleOf(action.courseId)}</Link> : null;
@@ -80,15 +80,11 @@ class Page_admin_analytics extends React.Component {
       return match ? parseInt(match[1]) : null;
     };
 
-    const renderPage = (page, previousPage) => {
+    const renderPage = (page) => {
       const courseId = courseIdOf(page);
-      const subPath = courseId ? page.path.replace(/^\/courses\/\d+/, '') : '';
       return <div key={page.at} className="page">
-        <Link to={page.path} title={page.path}>
-          {courseId && courseId === courseIdOf(previousPage) ? <span className="sub">{subPath || 'course page'}</span> :
-            courseId ? <>{courseTitleOf(courseId)}<span className="sub">{subPath}</span></> :
-              page.path}
-        </Link>
+        <Link to={page.path}>{page.path}</Link>
+        {courseId && <div className="course-title">course "{courseTitleOf(courseId)}"</div>}
       </div>;
     };
 
@@ -101,18 +97,18 @@ class Page_admin_analytics extends React.Component {
           {visits.map((visit, index) => {
             const user = userOfVisitor[visit.visitorId];
             return <tr key={index}>
-              <td className="date">{formatDay(visit.startedAt)}, {formatTime(visit.startedAt)}</td>
+              <td className="date">{formatDay(visit.startedAt)} {formatTime(visit.startedAt)}</td>
               <td className="who">
                 {user ?
                   <Link to={`/users/${user.id}`} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
                   <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
               </td>
               <td className="from">
-                {visit.referrer ?
-                  <a href={visit.referrer} target="_blank" rel="noopener noreferrer" title={visit.referrer}>{visit.source}</a> :
-                  visit.source}
+                {visit.referrer &&
+                  <a href={visit.referrer} target="_blank" rel="noopener noreferrer">{visit.referrer.replace(/^[a-zA-Z]+:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
+                {visit.source && visit.source.startsWith('utm: ') && <div>{visit.source}</div>}
               </td>
-              <td className="pages">{visit.pages.map((page, i) => renderPage(page, visit.pages[i - 1]))}</td>
+              <td className="pages">{visit.pages.map(renderPage)}</td>
               <td className="actions">
                 {visit.actions.map((action, i) =>
                   <div key={i} className={`action -${action.kind.replace(/ /g, '-')}`}>{actionText(action, courseTitleOf)}</div>

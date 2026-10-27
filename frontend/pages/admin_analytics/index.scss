@@ -2,7 +2,7 @@
   .tabs{
     display: flex;
     gap: 20px;
-    margin-bottom: 16px;
+    margin: 24px 0 18px;
     button{
       padding: 4px 0;
       border: none;
@@ -18,26 +18,50 @@
   }
 
   table.timeline{
-    td{ vertical-align: top; }
-    a{ color: inherit; }
-    .date, .who, .from{ width: 1%; white-space: nowrap; }
+    margin-top: 24px;
+    th, td{ padding: 14px 24px 14px 0; }
+    th{ padding-top: 0; padding-bottom: 8px; white-space: nowrap; }
+    td{
+      vertical-align: top;
+      line-height: 1.4;
+    }
+    a{
+      color: inherit;
+      text-decoration: none;
+      &:hover{ text-decoration: underline; }
+    }
+    .date, .who{ width: 1%; white-space: nowrap; }
+    .from{
+      max-width: 280px;
+      overflow-wrap: anywhere;
+    }
     .date{ font-variant-numeric: tabular-nums; }
     .who{
       .user{
         display: flex;
         align-items: center;
-        gap: 6px;
-        white-space: nowrap;
-        img{ width: 18px; height: 18px; border-radius: 50%; }
+        gap: 7px;
+        img{ width: 20px; height: 20px; border-radius: 50%; }
       }
-      .anonymous{ opacity: 0.55; white-space: nowrap; }
+      .anonymous{ opacity: 0.5; }
     }
-    .pages .sub{ opacity: 0.5; }
-    .actions .action{
-      &.-signed-up{ color: #6fd08c; }
-      &.-reviewed{ color: #7fb0ee; }
-      &.-started-learning{ color: #e6b84a; }
-      &.-created-a-course, &.-made-flashcards{ color: #c98be0; }
+    .pages{
+      .page + .page{ margin-top: 10px; }
+      .course-title{
+        margin-top: 2px;
+        font-size: 12px;
+        opacity: 0.5;
+      }
+    }
+    .actions{
+      padding-right: 0;
+      .action + .action{ margin-top: 6px; }
+      .action{
+        &.-signed-up{ color: #6fd08c; }
+        &.-reviewed{ color: #7fb0ee; }
+        &.-started-learning{ color: #e6b84a; }
+        &.-created-a-course, &.-made-flashcards{ color: #c98be0; }
+      }
     }
   }
 
