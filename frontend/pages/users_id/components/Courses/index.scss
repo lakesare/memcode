@@ -221,10 +221,16 @@
       right: 15px;
     }
   }
-  // [claude comment] in one column the cards are full width and as short as on a phone (css/standard-course-card.scss), taller only when the title needs more lines
-  @media(max-width: 720px){
+  // [claude comment] narrower cards on tablets, so another column fits before the cards get much wider than on a computer
+  @media(max-width: 1000px){
+    .list-of-courses{ grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  }
+  @media(max-width: 760px){
     padding: 0;
     .folder-tabs:not(.-picker) > .folder-menu-holder{ right: 0; }
+  }
+  // [claude comment] where two cards don't fit side by side, the cards are full width and as short as on a phone (css/standard-course-card.scss), taller only when the title needs more lines
+  @media(max-width: 470px){
     .list-of-courses{
       grid-template-columns: minmax(0, 1fr);
       > .course-slot{

@@ -160,5 +160,9 @@
   @media(max-width: 350px){
     a.logo img.christmas-icon{ width: 36px; }
   }
+  // [claude comment] the logo without the word MEMCODE, so the links still fit on a 320px-wide phone
+  @media(max-width: 360px){
+    a.logo{ font-size: 0; }
+  }
 
 }

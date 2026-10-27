@@ -252,12 +252,12 @@ class UserInfo extends React.Component {
     const skills = ownSkills ? ownSkills : this.props.skills;
     return <div className="wrapper">
       {this.renderUser(this.props.user)}
-      {skills && skills.length > 0 && this.renderSkills(skills)}
       {
         this.props.isCurrentUser ?
           (this.props.My.coursesAlreadyFetched && this.renderOwnProgress()) :
           (this.props.stats && this.props.stats.nOfProblemsLearned > 0 && this.renderStats(this.props.stats))
       }
+      {skills && skills.length > 0 && this.renderSkills(skills)}
       {this.props.isCurrentUser && this.props.nOfBooks > 0 && this.props.bookStats && this.renderBooks()}
       {
         this.props.isCurrentUser && this.props.nOfBooks === 0 &&

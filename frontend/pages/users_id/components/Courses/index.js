@@ -245,8 +245,11 @@ class Courses extends React.Component {
     folderTree.treeOf(this.state.folders, folderId, ifBooksFolder).flatMap((id) => this.coursesIn(courseDtos, id))
 
   // [claude comment] every course, folder by folder in the order of the tabs, "All" last
-  everyCourse = (courseDtos) =>
-    this.childrenOf(null).flatMap((f) => this.coursesInTree(courseDtos, f.id)).concat(this.coursesIn(courseDtos, null))
+  // [claude comment] in the "most to review" order of getCourseDtos, not grouped by folder
+  everyCourse = (courseDtos) => {
+    const shownCourses = this.childrenOf(null).flatMap((f) => this.coursesInTree(courseDtos, f.id)).concat(this.coursesIn(courseDtos, null));
+    return courseDtos.filter((dto) => shownCourses.includes(dto));
+  }
 
   placeCourses = (courseIds, folderId) => {
     this.setState((state) => ({ placements: { ...state.placements, ...Object.fromEntries(courseIds.map((courseId) => [courseId, folderId])) } }));

@@ -212,7 +212,7 @@
       width: 220px;
     }
   }
-  @media(min-width: 721px) and (max-width: 1000px){
+  @media(min-width: 761px) and (max-width: 1000px){
     .aside .stats .pie_and_legend{
       gap: 14px;
       .pie{ flex-basis: 76px; width: 76px; }
@@ -220,12 +220,13 @@
   }
 
   // [claude comment] on a phone the profile is a row at the top (avatar, name, settings), then the courses, then skills and progress
-  @media(max-width: 720px){
+  @media(max-width: 760px){
     .container.page-layout{
       flex-direction: column;
       align-items: stretch;
       gap: 0;
       padding-top: 24px;
+      padding-bottom: 14px;
     }
     .aside, .aside > .wrapper{ display: contents; }
     .aside .user{
@@ -253,18 +254,23 @@
       }
     }
     .created-courses{ order: 2; }
-    .aside .skills, .aside .stats, .aside .books, .aside .books-hint{ order: 3; }
-    .aside .skills{ margin-top: 10px; }
+    .aside .skills, .aside .stats, .aside .books, .aside .books-hint{
+      order: 3;
+      margin-top: 14px;
+      padding: 18px 20px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+    }
   }
 
   // [claude comment] wide enough for skills and progress next to each other under the courses
-  @media(min-width: 561px) and (max-width: 720px){
+  @media(min-width: 561px) and (max-width: 760px){
     .container.page-layout{
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      column-gap: 40px;
+      column-gap: 14px;
     }
     .aside .user, .created-courses, .aside .books, .aside .books-hint{ grid-column: 1 / -1; }
-    .aside .stats{ margin-top: 10px; }
   }
 }
