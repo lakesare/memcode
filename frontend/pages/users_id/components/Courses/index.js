@@ -15,6 +15,7 @@ import ImportCoursesModal from './components/ImportCoursesModal';
 import PublicFolderModal from './components/PublicFolderModal';
 import phoneMedia from '~/services/phoneMedia';
 import Icon from '~/components/Icon';
+import SignInButtons from '~/appComponents/SignInButtons';
 
 import css from './index.scss';
 
@@ -57,6 +58,10 @@ const initialSelectedFolderOf = (props) => {
     return folders ? firstFolderIdOf(folders) : null;
   }
 };
+
+// [claude comment] "Ch. 2" before "Ch. 10"
+const byTitle = (courseDtos) =>
+  [...courseDtos].sort((a, b) => a.course.title.localeCompare(b.course.title, undefined, { numeric: true, sensitivity: 'base' }));
 
 class Courses extends React.Component {
   static propTypes = {
@@ -216,12 +221,12 @@ class Courses extends React.Component {
       const withMadePublic = (dto) => (this.state.madePublicCourseIds.includes(dto.course.id) ? { ...dto, course: { ...dto.course, if_public: true } } : dto);
 
       const additionalCourses = this.state.ifShowingNotLearned ?
-        createdCourses.filter((dto) => !myCourses.some((dto2) => dto2.course.id === dto.course.id)) :
+        byTitle(createdCourses.filter((dto) => !myCourses.some((dto2) => dto2.course.id === dto.course.id))) :
         [];
 
       return [...myCourses, ...additionalCourses].map(withMadePublic);
     } else {
-      return createdCourses;
+      return byTitle(createdCourses);
     }
   }
 
@@ -396,9 +401,18 @@ class Courses extends React.Component {
     const spe = this.state.speLearnFolder.folderId === folderId ? this.state.speLearnFolder : {};
     const coursesText = (n) => (n === 1 ? 'this course' : `all ${n} courses`);
     if (!this.props.currentUser) {
-      return <Link to="/please-sign-in" className="button learn-all" onClick={() => sessionStorage.setItem('lastpage', window.location.pathname)}>
-        Learn {coursesText(courses.length)}
-      </Link>;
+      return <StandardTooltip
+        width={270}
+        tooltipEl={
+          <div className="save-progress-tooltip">
+            <p>Sign up, and Memcode adds {coursesText(courses.length)} to your courses and shows you each flashcard again right before you'd forget it.</p>
+            <SignInButtons text="Sign up with"/>
+          </div>
+        }
+        tooltipProps={{ interactive: true, trigger: 'click', placement: 'bottom', appendTo: () => document.body }}
+      >
+        <button type="button" className="button learn-all">Learn {coursesText(courses.length)}</button>
+      </StandardTooltip>;
     } else if (notLearned.length === 0) {
       return <>
         <span className="learning-all"><span className="check">✓</span>Learning {coursesText(courses.length)}</span>
