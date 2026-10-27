@@ -1,9 +1,10 @@
-import { readVisitorId } from './trackPageView';
+import { readVisitorId, ifNotTracked } from './trackPageView';
 
 // [claude comment] the test drive (/courses/:id/test-drive) going on: { sessionId, courseId, nOfFlashcards, answeredIndexes, ifFinished, nSent, ifFinishedSent }
 let session = null;
 
 const send = () => {
+  if (ifNotTracked()) return;
   const nAnswered = session.answeredIndexes.size;
   session.nSent = nAnswered;
   session.ifFinishedSent = session.ifFinished;

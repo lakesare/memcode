@@ -11,9 +11,20 @@ const readOrMake = (storage, key, make) => {
 };
 
 // [claude comment] the visitor's random id stays in localStorage; a visit starts with the first page of a browser tab (sessionStorage), and only then is the referrer sent
+// [claude comment] a browser that opened any page with ?no-tracking (the links on /admin/analytics, opened in a private window to look) isn't tracked from then on
+const ifNotTracked = () => {
+  try {
+    if (new URLSearchParams(window.location.search).has('no-tracking')) localStorage.setItem('analyticsNoTracking', 'yes');
+    return localStorage.getItem('analyticsNoTracking') === 'yes';
+  } catch {
+    return false;
+  }
+};
+
 const readVisitorId = () => readOrMake(localStorage, 'analyticsVisitorId', () => crypto.randomUUID());
 
 const trackPageView = (path) => {
+  if (ifNotTracked()) return;
   const visitorId = readVisitorId();
   const ifVisitStart = readOrMake(sessionStorage, 'analyticsVisitStarted', () => 'new') === 'new';
   if (ifVisitStart) {
@@ -32,5 +43,5 @@ const trackPageView = (path) => {
   }).catch(() => {});
 };
 
-export { readVisitorId };
+export { readVisitorId, ifNotTracked };
 export default trackPageView;

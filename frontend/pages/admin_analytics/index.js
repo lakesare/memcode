@@ -13,8 +13,11 @@ const formatDay = (date) =>
 const formatTime = (date) =>
   new Date(date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
+// [claude comment] links here carry ?no-tracking, so opening one in a private window to look doesn't count as a visit (services/trackPageView.js)
+const untracked = (path) => `${path}${path.includes('?') ? '&' : '?'}no-tracking`;
+
 const actionText = (action, courseTitleOf) => {
-  const course = action.courseId ? <Link to={`/courses/${action.courseId}`}>{courseTitleOf(action.courseId)}</Link> : null;
+  const course = action.courseId ? <Link to={untracked(`/courses/${action.courseId}`)}>{courseTitleOf(action.courseId)}</Link> : null;
   if (action.kind === 'signed up') {
     return 'signed up';
   } else if (action.kind === 'started learning') {
@@ -85,7 +88,7 @@ class Page_admin_analytics extends React.Component {
     const renderPage = (page) => {
       const courseId = courseIdOf(page);
       return <div key={page.at} className="page">
-        <Link to={page.path}>{page.path}</Link>
+        <Link to={untracked(page.path)}>{page.path}</Link>
         {courseId && <div className="course-title">course "{courseTitleOf(courseId)}"</div>}
       </div>;
     };
@@ -102,7 +105,7 @@ class Page_admin_analytics extends React.Component {
               <td className="date">{formatDay(visit.startedAt)} {formatTime(visit.startedAt)}</td>
               <td className="who">
                 {user ?
-                  <Link to={`/users/${user.id}`} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
+                  <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
                   <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
               </td>
               <td className="from">
@@ -211,7 +214,7 @@ class Page_admin_analytics extends React.Component {
             {this.renderFunnel(funnel)}
             {this.renderSources(sources)}
             {this.renderList('Other sites that linked here', referrers, 'Page', (row) => <a href={row.referrer} target="_blank" rel="noopener noreferrer">{row.referrer}</a>)}
-            {this.renderList('Pages visits started on', landingPages, 'Page', (row) => <Link to={row.path}>{row.path}</Link>)}
+            {this.renderList('Pages visits started on', landingPages, 'Page', (row) => <Link to={untracked(row.path)}>{row.path}</Link>)}
             {this.renderPerDay(perDay)}
           </>
         }</Loading>}

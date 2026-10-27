@@ -39,6 +39,37 @@ const PageViewTracker = () => {
   return null;
 };
 
+// [claude comment] an address this version of the app doesn't know may belong to a newer one that the service worker hasn't switched to yet (it serves the cached app first) - the newest version is loaded once for this address before going to /courses
+const UnknownAddress = () => {
+  const [ifGivingUp, setIfGivingUp] = React.useState(false);
+  React.useEffect(() => {
+    const key = `reloadedFor:${window.location.pathname}`;
+    let ifTrying = false;
+    try {
+      ifTrying = !!navigator.serviceWorker && !!navigator.serviceWorker.controller && !sessionStorage.getItem(key);
+      if (ifTrying) sessionStorage.setItem(key, 'yes');
+    } catch { /* [claude comment] without sessionStorage it could reload forever - go to /courses */ }
+    if (!ifTrying) {
+      setIfGivingUp(true);
+      return;
+    }
+    const reload = () => window.location.reload();
+    setTimeout(reload, 4000);
+    navigator.serviceWorker.getRegistration()
+      .then((registration) => (registration ? registration.update().then(() => registration) : null))
+      .then((registration) => {
+        const worker = registration && (registration.installing || registration.waiting);
+        if (worker) {
+          worker.addEventListener('statechange', () => { if (worker.state === 'activated') reload(); });
+        } else {
+          reload();
+        }
+      })
+      .catch(reload);
+  }, []);
+  return ifGivingUp ? <Navigate to="/courses" replace/> : null;
+};
+
 // [claude comment] test drives were /courses/:id/review/simulated(/failed) - the server redirects them too (seo.js), this is for links followed inside the app; ?embed=true goes on to /presentation from the test drive page
 const RedirectToTestDrive = () => {
   const location = useLocation();
@@ -93,7 +124,7 @@ const router =
       <Route path="/admin/analytics" element={<RequireAdmin><Page_admin_analytics/></RequireAdmin>}/>
 
       {/* Catch-all route - redirect any unmatched routes to /courses */}
-      <Route path="*" element={<Navigate to="/courses" replace/>}/>
+      <Route path="*" element={<UnknownAddress/>}/>
     </Routes>
   </BrowserRouter>;
 
