@@ -47,10 +47,19 @@ const placeCourses = async (request, response) => {
   response.success({});
 };
 
+// [claude comment] body: { folderId, ifPublic } - switches the folder and every folder nested in it; answers { folderIds }
 const setFolderPublic = async (request, response) => {
   const folder = await folders.mustOwnFolder(request.body['folderId'], request.currentUser);
-  const updated = (await knex('courseFolder').where({ id: folder.id }).update({ ifPublic: request.body['ifPublic'] === true }).returning('*'))[0];
-  response.success(updated);
+  const folderIds = (await knex.raw(`
+    WITH RECURSIVE tree AS (
+      SELECT id FROM course_folder WHERE id = ?
+      UNION ALL
+      SELECT f.id FROM course_folder f JOIN tree ON f.parent_id = tree.id
+    )
+    UPDATE course_folder SET if_public = ? WHERE id IN (SELECT id FROM tree)
+    RETURNING id
+  `, [folder.id, request.body['ifPublic'] === true])).rows.map((row) => row.id);
+  response.success({ folderIds });
 };
 
 // [claude comment] body: { folderId } - makes public the private courses the user made in the folder and in the folders nested in it; answers { courseIds }

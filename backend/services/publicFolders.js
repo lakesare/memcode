@@ -4,7 +4,7 @@ import { publicUserColumns } from '#~/services/publicUser.js';
 
 const byTitle = (a, b) => a.course.title.localeCompare(b.course.title, undefined, { numeric: true, sensitivity: 'base' });
 
-// [claude comment] the folder, if it or a folder it is nested in is public - with path, the folders from that public one down to this one's parent
+// [claude comment] the folder, if it is public - with path, the public folders it is nested in, from the highest one whose own parent isn't public down to its parent
 const visibleFolderOf = async (folderId) => {
   if (!Number.isInteger(folderId) || folderId <= 0) return null;
   const ancestors = (await knex.raw(`
@@ -15,21 +15,23 @@ const visibleFolderOf = async (folderId) => {
     )
     SELECT * FROM up ORDER BY depth DESC
   `, [folderId])).rows;
-  const publicIndex = ancestors.findIndex((f) => f.if_public);
-  if (publicIndex === -1) return null;
   const self = ancestors[ancestors.length - 1];
+  if (!self || !self.if_public) return null;
+  let top = ancestors.length - 1;
+  while (top > 0 && ancestors[top - 1].if_public) top--;
   return {
     folder: { id: self.id, name: self.name, parentId: self.parent_id, ifPublic: self.if_public, userId: self.user_id },
-    path: ancestors.slice(publicIndex, -1).map((f) => ({ id: f.id, name: f.name }))
+    path: ancestors.slice(top, -1).map((f) => ({ id: f.id, name: f.name }))
   };
 };
 
+// [claude comment] the public folders nested in this one, down to the first private folder on each branch
 const nestedFoldersOf = async (folderId) =>
   (await knex.raw(`
     WITH RECURSIVE tree AS (
-      SELECT id, name, parent_id, position, created_at FROM course_folder WHERE parent_id = ?
+      SELECT id, name, parent_id, position, created_at FROM course_folder WHERE parent_id = ? AND if_public
       UNION ALL
-      SELECT f.id, f.name, f.parent_id, f.position, f.created_at FROM course_folder f JOIN tree ON f.parent_id = tree.id
+      SELECT f.id, f.name, f.parent_id, f.position, f.created_at FROM course_folder f JOIN tree ON f.parent_id = tree.id WHERE f.if_public
     )
     SELECT id, name, parent_id FROM tree ORDER BY position, created_at
   `, [folderId])).rows.map((f) => ({ id: f.id, name: f.name, parentId: f.parent_id }));
@@ -53,7 +55,7 @@ const summariesOf = async (folderIds) => {
     WITH RECURSIVE tree AS (
       SELECT id, id AS root_id, user_id FROM course_folder WHERE id = ANY(?::int[])
       UNION ALL
-      SELECT f.id, tree.root_id, tree.user_id FROM course_folder f JOIN tree ON f.parent_id = tree.id
+      SELECT f.id, tree.root_id, tree.user_id FROM course_folder f JOIN tree ON f.parent_id = tree.id WHERE f.if_public
     ),
     courses AS (
       SELECT DISTINCT tree.root_id, course.id AS course_id
@@ -83,13 +85,8 @@ const cardsOf = async (folders) => {
 
 const searchFolders = async (searchString, limit) => {
   const folders = (await knex.raw(`
-    WITH RECURSIVE visible AS (
-      SELECT id FROM course_folder WHERE if_public
-      UNION
-      SELECT f.id FROM course_folder f JOIN visible ON f.parent_id = visible.id
-    )
-    SELECT f.id, f.name, f.user_id FROM course_folder f JOIN visible ON visible.id = f.id
-    WHERE f.name ILIKE ?
+    SELECT f.id, f.name, f.user_id FROM course_folder f
+    WHERE f.if_public AND f.name ILIKE ?
     LIMIT 200
   `, [`%${searchString.trim()}%`])).rows;
   return (await cardsOf(folders)).sort((a, b) => b.nOfCourses - a.nOfCourses).slice(0, limit);
@@ -99,14 +96,7 @@ const foldersOfUser = async (userId) => {
   const folders = (await knex.raw(`
     SELECT f.id, f.name, f.user_id FROM course_folder f
     WHERE f.user_id = ? AND f.if_public
-      AND NOT EXISTS (
-        WITH RECURSIVE up AS (
-          SELECT parent_id FROM course_folder WHERE id = f.id
-          UNION ALL
-          SELECT p.parent_id FROM course_folder p JOIN up ON p.id = up.parent_id
-        )
-        SELECT 1 FROM up JOIN course_folder a ON a.id = up.parent_id WHERE a.if_public
-      )
+      AND NOT EXISTS (SELECT 1 FROM course_folder parent WHERE parent.id = f.parent_id AND parent.if_public)
     ORDER BY f.position, f.created_at
   `, [userId])).rows;
   return cardsOf(folders);
@@ -124,15 +114,11 @@ const foldersOfCourse = async (courseId) => {
     .slice(0, 5);
 };
 
-// [claude comment] for someone else's page: their public folders and the folders nested in them (a public folder inside a private one shows on the top row), and which of their public courses are in which
+// [claude comment] for someone else's page: their public folders, and which of their public courses are in which
 const visibleTreeOfUser = async (userId) => {
   const folders = (await knex.raw(`
-    WITH RECURSIVE visible AS (
-      SELECT id FROM course_folder WHERE user_id = ? AND if_public
-      UNION
-      SELECT f.id FROM course_folder f JOIN visible ON f.parent_id = visible.id
-    )
-    SELECT f.id, f.name, f.parent_id, f.if_public FROM course_folder f JOIN visible ON visible.id = f.id
+    SELECT f.id, f.name, f.parent_id, f.if_public FROM course_folder f
+    WHERE f.user_id = ? AND f.if_public
     ORDER BY f.position, f.created_at
   `, [userId])).rows;
   const ids = folders.map((f) => f.id);
@@ -168,18 +154,19 @@ const visibleTreeOfUser = async (userId) => {
   };
 };
 
+// [claude comment] the public folders that show a public course, in them or in the public folders nested in them
 const allVisibleFolders = async () =>
   (await knex.raw(`
-    WITH RECURSIVE visible AS (
-      SELECT id, user_id FROM course_folder WHERE if_public
-      UNION
-      SELECT f.id, f.user_id FROM course_folder f JOIN visible ON f.parent_id = visible.id
+    WITH RECURSIVE tree AS (
+      SELECT id AS root_id, id, user_id FROM course_folder WHERE if_public
+      UNION ALL
+      SELECT tree.root_id, f.id, f.user_id FROM course_folder f JOIN tree ON f.parent_id = tree.id WHERE f.if_public
     )
-    SELECT DISTINCT visible.id, visible.user_id FROM visible
-    JOIN course_placement ON course_placement.folder_id = visible.id AND course_placement.user_id = visible.user_id
+    SELECT DISTINCT tree.root_id, tree.user_id FROM tree
+    JOIN course_placement ON course_placement.folder_id = tree.id AND course_placement.user_id = tree.user_id
     JOIN course ON course.id = course_placement.course_id AND course.if_public
-    ORDER BY visible.id
-  `)).rows.map((row) => ({ id: row.id, userId: row.user_id }));
+    ORDER BY tree.root_id
+  `)).rows.map((row) => ({ id: row.root_id, userId: row.user_id }));
 
 export default {
   visibleFolderOf, contentsOf, visibleTreeOfUser, urlOfFolder,

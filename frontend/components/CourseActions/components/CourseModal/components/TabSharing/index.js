@@ -1,7 +1,6 @@
 import offlineApi from '~/services/offline/offlineApi';
 import api from '~/api';
 import getUserAvatar from '~/services/getUserAvatar';
-import folderTree from '~/components/FolderTabs/folderTree';
 
 import Icon from '~/components/Icon';
 import Loading from '~/components/Loading';
@@ -90,13 +89,12 @@ class TabSharing extends React.Component {
     </button>;
   }
 
-  // [claude comment] the user's folder the course is in, when that folder (or one it's nested in) is public
+  // [claude comment] the user's folder the course is in, when that folder is public
   publicFolderOfCourse = () => {
     const folders = this.props.My.courseFolders;
     const folderId = this.props.My.coursePlacements[this.props.course.id];
-    if (!folders || !folderId) return null;
-    const path = folderTree.pathOf(folders, folderId);
-    return path.some((f) => f.ifPublic) ? path[path.length - 1] : null;
+    const folder = folders && folderId ? folders.find((f) => f.id === folderId) : null;
+    return folder && folder.ifPublic ? folder : null;
   }
 
   renderVisibility = () => {

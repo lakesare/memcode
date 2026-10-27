@@ -292,8 +292,13 @@ class Courses extends React.Component {
     api.post.CourseFolderApi.deleteFolder(false, { folderId }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
+  // [claude comment] the folder and every folder nested in it
   setFolderPublic = (folderId, ifPublic) => {
-    this.setState((state) => ({ folders: state.folders.map((f) => (f.id === folderId ? { ...f, ifPublic } : f)) }));
+    this.setState((state) => {
+      const ids = [folderId];
+      for (let i = 0; i < ids.length; i++) state.folders.filter((f) => f.parentId === ids[i]).forEach((f) => ids.push(f.id));
+      return { folders: state.folders.map((f) => (ids.includes(f.id) ? { ...f, ifPublic } : f)) };
+    });
     api.post.CourseFolderApi.setFolderPublic(false, { folderId, ifPublic }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
@@ -355,8 +360,7 @@ class Courses extends React.Component {
   ifHasSharedCourses = (folderId) =>
     this.coursesInTree(this.getCourseDtos(), folderId).some((dto) => dto.course.if_public && this.publicFolderOf(this.folderIdOf(dto.course.id)))
 
-  // [claude comment] the folder that makes this one public - itself, or a folder it is nested in
-  publicFolderOf = (folderId) => this.pathOf(folderId).slice().reverse().find((f) => f.ifPublic)
+  publicFolderOf = (folderId) => this.state.folders.find((f) => f.id === folderId && f.ifPublic)
 
   copyLink = (folderId) => {
     navigator.clipboard.writeText(`${window.location.origin}${this.urlOfFolder(folderId)}`).then(() => {
@@ -516,27 +520,20 @@ class Courses extends React.Component {
     </>;
   }
 
-  // [claude comment] a folder nested in a public one is public with it - its own switch would change nothing
-  renderPublicMenuItems = (folder, close) => {
-    const publicParent = this.pathOf(folder.id).slice(0, -1).find((f) => f.ifPublic);
-    return <>
+  renderPublicMenuItems = (folder, close) =>
+    <>
       <span className="separator"/>
-      {
-        publicParent ?
-          <span className="menu-note">Public folder - switched on "{publicParent.name}"</span> :
-          <button type="button" role="menuitemcheckbox" aria-checked={!!folder.ifPublic} className="toggle" onClick={() => { if (!folder.ifPublic) close(); this.switchFolderPublic(folder); }}>
-            Public
-            <span className={`switch ${folder.ifPublic ? '-on' : ''}`}>{folder.ifPublic ? 'On' : 'Off'}</span>
-          </button>
-      }
+      <button type="button" role="menuitemcheckbox" aria-checked={!!folder.ifPublic} className="toggle" onClick={() => { if (!folder.ifPublic) close(); this.switchFolderPublic(folder); }}>
+        Public
+        <span className={`switch ${folder.ifPublic ? '-on' : ''}`}>{folder.ifPublic ? 'On' : 'Off'}</span>
+      </button>
       {
         this.ifHasSharedCourses(folder.id) &&
         <button type="button" role="menuitem" onClick={() => this.copyLink(folder.id)}>
           {this.state.linkCopiedFolderId === folder.id ? 'Link copied' : 'Copy link'}
         </button>
       }
-    </>;
-  }
+    </>
 
   renderMark = (folder) =>
     this.props.isCurrentUser && folder.ifPublic && <span className="public-mark" title="Public"><Icon name="public"/></span>
