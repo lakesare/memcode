@@ -49,9 +49,7 @@ class OldProblem extends React.Component {
     mode: 'show',
     problemInApi: this.props.problem,
     firstFocus: false,
-    secondFocus: false,
-    uploadsPending: false,
-    saveQueuedAfterUploads: false
+    secondFocus: false
   }
 
   // [claude comment] typing into one flashcard replaces the page's list of flashcards, so without this every flashcard re-renders on every keystroke - only the edited one has new props; the page keeps problems and createdCoursesForSelect the same arrays while typing
@@ -63,6 +61,12 @@ class OldProblem extends React.Component {
     return Object.keys(nextProps).some((key) =>
       typeof nextProps[key] !== 'function' && !ignoredProps.includes(key) && nextProps[key] !== this.props[key]
     );
+  }
+
+  componentDidUpdate = (prevProps) => {
+    if (prevProps.problem !== this.props.problem && this.ifUploading(prevProps.problem) && !this.ifUploading() && this.didProblemContentChange()) {
+      this.apiSave();
+    }
   }
 
   // Change the mode to 'edit'
@@ -100,7 +104,7 @@ class OldProblem extends React.Component {
 
   // [claude comment] closing the tab kills an ordinary fetch mid-flight - keepalive is what lets this one outlive the page
   saveOnLeavingThePage = () => {
-    if (this.didProblemContentChange() && !this.state.uploadsPending) {
+    if (this.didProblemContentChange() && !this.ifUploading()) {
       offlineApi.runOnPageHide(
         'ProblemApi', 'update',
         { id: this.props.problem.id, problem: this.props.problem, baseHash: hashProblem(this.baseProblem) },
@@ -131,12 +135,11 @@ class OldProblem extends React.Component {
     return !isProblemContentTheSame(this.state.problemInApi, this.props.problem);
   }
 
+  ifUploading = (problem = this.props.problem) =>
+    JSON.stringify(problem.content).includes('placeholder-for-loading-image')
+
   apiSave = () => {
-    // Prevent saving while uploads are ongoing to avoid data URLs in DB
-    if (this.state.uploadsPending) {
-      this.setState({ saveQueuedAfterUploads: true });
-      return;
-    }
+    if (this.ifUploading()) return;
     const savedProblem = this.props.problem;
     const baseHash = hashProblem(this.baseProblem);
     this.baseProblem = savedProblem;
@@ -208,12 +211,7 @@ class OldProblem extends React.Component {
 
   onFocusChange = () => {
     if (!this.ifFocusedInEditor()) {
-      // If uploads are pending, do not save on blur yet; queue save instead
-      if (this.state.uploadsPending) {
-        this.setState({ saveQueuedAfterUploads: true });
-      } else {
-        this.apiSave();
-      }
+      this.apiSave();
     }
   }
 
@@ -293,15 +291,6 @@ class OldProblem extends React.Component {
       removePuil={this.props.removePuil}
     />
 
-  onUploadStateChange = (pending) => {
-    this.setState({ uploadsPending: pending }, () => {
-      if (!pending && this.state.saveQueuedAfterUploads && this.didProblemContentChange()) {
-        this.setState({ saveQueuedAfterUploads: false });
-        this.apiSave();
-      }
-    });
-  }
-
   render = () => (
     this.ifNotOptimistic() ?
       <Draggable draggableId={String(this.props.problem.id)} index={this.props.index}>{(provided) =>
@@ -318,7 +307,6 @@ class OldProblem extends React.Component {
             updateProblemContent={this.updateProblemContent}
             problemType={this.props.problem.type}
             onFocusChange={this.onFocusChange}
-            onUploadStateChange={this.onUploadStateChange}
           />
 
           <Checkbox
@@ -347,13 +335,13 @@ class OldProblem extends React.Component {
               this.didProblemContentChange() &&
               <>
                 <button
-                  className={`button save-changes-button ${this.state.speSave.status === 'request' ? '-saving' : ''} ${this.state.speSave.status === 'success' ? '-just-saved' : ''} ${this.state.uploadsPending ? '-upload-pending' : ''}`}
+                  className={`button save-changes-button ${this.state.speSave.status === 'request' ? '-saving' : ''} ${this.state.speSave.status === 'success' ? '-just-saved' : ''} ${this.ifUploading() ? '-upload-pending' : ''}`}
                   type="button"
                   onClick={this.apiSave}
                   tabIndex={-1}
-                  disabled={this.state.uploadsPending}
+                  disabled={this.ifUploading()}
                 >
-                  {this.state.uploadsPending ? 'UPLOADING' : (this.state.speSave.status === 'success' ? 'SAVED' : 'SAVE')}
+                  {this.ifUploading() ? 'UPLOADING' : (this.state.speSave.status === 'success' ? 'SAVED' : 'SAVE')}
                 </button>
 
                 <div className="shortcut">
