@@ -1,5 +1,6 @@
 import knex from '#~/db/knex.js';
 import { mustBeAdmin } from '#~/services/auth.js';
+import dataCentreIps from '#~/services/dataCentreIps.js';
 
 // [claude comment] the last `days` days of page_view (from AnalyticsApi.trackPageView), leaving out user 1's browsers; the funnel is read from the users, courses and reviews themselves
 const getAnalytics = async (request, response) => {
@@ -59,13 +60,22 @@ const getAnalytics = async (request, response) => {
   const funnel = (await knex.raw(`
     SELECT
       count(*)::int AS signed_up,
-      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM course_user_is_learning cuil WHERE cuil.user_id = "user".id))::int AS learning_a_course,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM problem_user_is_learning puil JOIN course_user_is_learning cuil ON cuil.id = puil.course_user_is_learning_id WHERE cuil.user_id = "user".id AND NOT puil.if_ignored))::int AS learned_a_flashcard,
       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM course WHERE course.user_id = "user".id))::int AS made_a_course,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM problem JOIN course ON course.id = problem.course_id WHERE course.user_id = "user".id AND (course.duplicated_from_course_id IS NULL OR problem.created_at > course.created_at + interval '1 minute')))::int AS created_a_flashcard,
       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM stats_problem_review r WHERE r.user_id = "user".id))::int AS reviewed,
       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM stats_problem_review r WHERE r.user_id = "user".id AND r.reviewed_at::date > "user".created_at::date))::int AS reviewed_on_a_later_day,
       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM stats_problem_review r WHERE r.user_id = "user".id AND r.reviewed_at > "user".created_at + interval '7 days'))::int AS reviewed_after_a_week
     FROM "user" WHERE created_at > now() - make_interval(days => :days::int) AND id <> 1
   `, { days })).rows[0];
+
+  // [claude comment] visitors who scrolled, moved a mouse, touched or typed from an address outside data centres - interaction is recorded since migration 37
+  const interactedViews = (await knex.raw(`
+    WITH ${recentViews}
+    SELECT DISTINCT visitor_id, ip_address FROM views WHERE if_interacted
+  `, { days })).rows;
+  const ifDataCentreIp = await dataCentreIps.checker();
+  funnel.visited = new Set(interactedViews.filter((view) => ifDataCentreIp(view.ip_address) !== true).map((view) => view.visitor_id)).size;
 
   response.success({ days, perDay, sources, referrers, landingPages, funnel });
 };

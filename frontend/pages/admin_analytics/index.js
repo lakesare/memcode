@@ -46,9 +46,11 @@ const percentOf = (n, total) =>
   total > 0 ? `${Math.round((n / total) * 100)}%` : '';
 
 const funnelSteps = [
+  ['visited', 'Visited the site (interacted, not a likely bot)'],
   ['signed_up', 'Signed up'],
-  ['learning_a_course', 'Learning a course'],
-  ['made_a_course', 'Made a course'],
+  ['made_a_course', 'Created a course'],
+  ['created_a_flashcard', 'Created a flashcard'],
+  ['learned_a_flashcard', 'Learned a flashcard'],
   ['reviewed', 'Reviewed at least once'],
   ['reviewed_on_a_later_day', 'Reviewed on a later day'],
   ['reviewed_after_a_week', 'Reviewed after their first week']
@@ -146,7 +148,7 @@ class Page_admin_analytics extends React.Component {
             <tr key={key}>
               <td>{label}</td>
               <td className="n">{funnel[key]}</td>
-              <td className="share">{key === 'signed_up' ? '' : percentOf(funnel[key], funnel.signed_up)}</td>
+              <td className="share">{key === 'visited' ? '' : (key === 'signed_up' ? percentOf(funnel.signed_up, funnel.visited) : percentOf(funnel[key], funnel.signed_up))}</td>
             </tr>
           )}
         </tbody>
