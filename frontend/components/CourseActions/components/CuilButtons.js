@@ -130,31 +130,28 @@ class CuilButtons extends React.Component {
         className="button -to-failed"
       >FAILED ({this.props.nOfFailedProblems})</Link>
 
-  // [claude comment] signed out, a test drive works as a review does: FAILED (n) drills the flashcards gotten wrong, TEST DRIVE (n) counts the ones not yet seen - both kept in this browser (testDriveProgress)
+  // [claude comment] signed out, a test drive works as learning a course does: LEARN (n) opens its learn page, TEST DRIVE (n) reviews the learned flashcards not answered yet, FAILED (n) drills the ones gotten wrong - all kept in this browser (testDriveProgress)
   renderTestDriveButtons = () => {
     const courseId = this.props.courseDto.course.id;
-    const saved = testDriveProgress.read(courseId);
-    const nFailed = testDriveProgress.readFailed(courseId).length;
-    const testDrive = this.props.testDrive ? this.props.testDrive : { nLeft: null, nFailed, ifStarted: nFailed > 0 || (!!saved && (saved.ifFinished || saved.index > 0 || saved.ifReviewingFailedProblems)) };
-    const nLeft = testDrive.nLeft !== null ? testDrive.nLeft : (saved ? testDriveProgress.nLeftOf(saved) : this.props.courseDto.amountOfProblems);
-    // [claude comment] outside the test drive (e.g. on the course page) starting over forgets it here and opens it
+    const counts = this.props.testDrive ? this.props.testDrive : testDriveProgress.countsOf(courseId);
+    const nToLearn = this.props.courseDto.amountOfProblems - counts.nLearned;
+    const ifStarted = counts.nLearned > 0 || counts.nAnswered > 0 || counts.nFailed > 0;
+    // [claude comment] outside the test drive (e.g. on the course page) starting over forgets it here and opens its learn page
     const startOver = this.props.restartReview ? this.props.restartReview : () => {
       testDriveProgress.clearAll(courseId);
-      this.props.history.push(`/courses/${courseId}/test-drive`);
+      this.props.history.push(`/courses/${courseId}/test-drive/learn`);
     };
-    // [claude comment] from the first answered flashcard - there's nothing to save before it, also after Start over
-    const nAnswered = Object.keys(testDriveProgress.readAnswers(courseId)).length;
     return <>
       {
-        nAnswered > 0 &&
+        counts.nAnswered > 0 &&
         <StandardTooltip
           width={270}
           tooltipEl={
             <div className="save-progress-tooltip">
               <p>
                 {
-                  nAnswered === 1 ? 'Sign up, and Memcode keeps the 1 flashcard you\'ve answered and shows it to you again right before you\'d forget it.' :
-                  `Sign up, and Memcode keeps the ${nAnswered} flashcards you've answered and shows you each one again right before you'd forget it.`
+                  counts.nAnswered === 1 ? 'Sign up, and Memcode keeps the 1 flashcard you\'ve answered and shows it to you again right before you\'d forget it.' :
+                  `Sign up, and Memcode keeps the ${counts.nAnswered} flashcards you've answered and shows you each one again right before you'd forget it.`
                 }
               </p>
               <SignInButtons text="Sign up with"/>
@@ -166,16 +163,20 @@ class CuilButtons extends React.Component {
         </StandardTooltip>
       }
       {
-        testDrive.ifStarted &&
+        ifStarted &&
         <button type="button" className="start-over-button" onClick={startOver}>Start over</button>
       }
       {
-        testDrive.nFailed > 0 &&
-        <Link to={`/courses/${courseId}/test-drive/failed`} className="button -to-failed">FAILED ({testDrive.nFailed})</Link>
+        counts.nFailed > 0 &&
+        <Link to={`/courses/${courseId}/test-drive/failed`} className="button -to-failed">FAILED ({counts.nFailed})</Link>
       }
       {
-        nLeft > 0 &&
-        <Link to={`/courses/${courseId}/test-drive`} className="button -to-learn">TEST DRIVE ({nLeft})</Link>
+        nToLearn > 0 &&
+        <Link to={`/courses/${courseId}/test-drive/learn`} className="button -to-learn">LEARN ({nToLearn})</Link>
+      }
+      {
+        counts.nLeft > 0 &&
+        <Link to={`/courses/${courseId}/test-drive`} className="button -to-review">TEST DRIVE ({counts.nLeft})</Link>
       }
     </>;
   }

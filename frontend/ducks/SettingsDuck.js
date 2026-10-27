@@ -50,8 +50,10 @@ const initialState = {
     (localStorage.getItem('backgroundImage') &&
     localStorage.getItem('backgroundImage') !== 'false') ?
       localStorage.getItem('backgroundImage') : false,
-  clozeDeletionMode: localStorage.getItem('clozeDeletionMode') === "clicking" ?
-    "clicking" : "typing",
+  // [claude comment] signed-out visitors (test drives) don't know the answers yet, so they click to reveal them unless they chose typing
+  clozeDeletionMode:
+    localStorage.getItem('clozeDeletionMode') ? (localStorage.getItem('clozeDeletionMode') === "clicking" ? "clicking" : "typing") :
+    localStorage.getItem('jwt') ? "typing" : "clicking",
   theme: localStorage.getItem('theme') || 'dark',
   editorTheme: localStorage.getItem('editorTheme') || 'followTheme',
   hideSocialButtons: localStorage.getItem('hideSocialButtons') === 'true' ? true : false,

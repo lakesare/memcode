@@ -32,7 +32,7 @@ class CourseActions extends React.Component {
     onProblemsImported: PropTypes.func,
     restartReview: PropTypes.func,
     restartFailedReview: PropTypes.func,
-    // [claude comment] on a test drive: { nLeft, nFailed, ifStarted } - see Page_courses_id_review's testDriveCounts
+    // [claude comment] on a test drive: testDriveProgress.countsOf(courseId), or { ifPresentation: true }
     testDrive: PropTypes.object
   }
 

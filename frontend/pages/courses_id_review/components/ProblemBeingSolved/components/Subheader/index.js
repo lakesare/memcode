@@ -11,6 +11,7 @@ class Subheader extends React.Component {
   static propTypes = {
     statusOfSolving: PropTypes.object.isRequired,
     amountOfProblems: PropTypes.number.isRequired,
+    ifClozeFlashcard: PropTypes.bool.isRequired,
     randomizeProblems: PropTypes.func.isRequired,
     switchQuestionAndAnswer: PropTypes.func.isRequired,
 
@@ -86,6 +87,18 @@ class Subheader extends React.Component {
       <Icon name="volume_up" className="-yes"/>
       <Icon name="volume_off" className="-no"/>
     </button>
+
+  renderClozeModeSwitch = () =>
+    <div className="cloze-mode-switch">
+      {[['typing', 'Type'], ['clicking', 'Click']].map(([mode, label]) =>
+        <button
+          key={mode}
+          type="button"
+          className={`button -white ${this.props.Settings.clozeDeletionMode === mode ? '-active' : ''}`}
+          onClick={() => this.props.SettingsActions.updateSetting('clozeDeletionMode', mode)}
+        >{label}</button>
+      )}
+    </div>
 
   renderInaccessibleElement = (element) =>
     <StandardTooltip
@@ -209,6 +222,8 @@ class Subheader extends React.Component {
 
   renderAllButtons = () =>
     <div className="buttons">
+      {this.props.ifClozeFlashcard && this.renderClozeModeSwitch()}
+
       {this.renderBgImageButton()}
 
       {this.renderVolumeButton()}

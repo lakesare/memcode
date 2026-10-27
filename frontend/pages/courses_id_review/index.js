@@ -141,16 +141,16 @@ class Page_courses_id_review extends React.Component {
     }
   }
 
-  // [claude comment] forgets the test drive and its FAILED pile - e.g. to show the flashcards to a class again
   // [claude comment] back from signing up (or signed in by the email form here): the test drive done while signed out becomes the start of learning the course, and the course opens
   importTestDrive = () => {
     if (!this.props.simulated || this.props.presentation || !this.props.currentUser || this.ifImporting) return;
     const courseId = this.props.courseId;
     const answers = Object.entries(testDriveProgress.readAnswers(courseId)).map(([problemId, score]) => ({ problemId: parseInt(problemId), score }));
-    if (answers.length === 0) return;
+    const learnedIds = testDriveProgress.readLearned(courseId).filter((id) => !answers.some((answer) => answer.problemId === id));
+    if (answers.length === 0 && learnedIds.length === 0) return;
     this.ifImporting = true;
     const failedIds = testDriveProgress.readFailed(courseId);
-    api.post.CourseUserIsLearningApi.importTestDrive(false, { courseId, answers })
+    api.post.CourseUserIsLearningApi.importTestDrive(false, { courseId, answers, learnedIds })
       .then(() => {
         testDriveProgress.clearAll(courseId);
         this.props.addToFailedPile(courseId, failedIds);
@@ -160,32 +160,30 @@ class Page_courses_id_review extends React.Component {
       .catch(() => { this.ifImporting = false; });
   }
 
+  // [claude comment] forgets the test drive, its learned flashcards and its FAILED pile
   startTestDriveOver = () => {
     if (!this.props.presentation) testDriveProgress.clearAll(this.props.courseId);
-    if (this.props.failed) {
-      this.props.history.push(`/courses/${this.props.courseId}/test-drive`);
-    } else {
+    if (this.props.presentation) {
       this.props.getPage(this.props.courseId);
+    } else {
+      this.props.history.push(`/courses/${this.props.courseId}/test-drive/learn`);
     }
   }
 
-  // [claude comment] for the TEST DRIVE (n) and FAILED (n) buttons: flashcards not yet seen in the test drive (read from where it was left while drilling the FAILED pile), and the pile
-  testDriveCounts = () => {
-    if (this.props.presentation) return { ifPresentation: true };
-    const nFailed = testDriveProgress.readFailed(this.props.courseId).length;
-    if (this.props.failed) {
-      const saved = testDriveProgress.read(this.props.courseId);
-      return { nLeft: saved ? testDriveProgress.nLeftOf(saved) : null, nFailed, ifStarted: true };
-    } else if (this.props.speGetPage.status !== 'success') {
-      return { nLeft: null, nFailed, ifStarted: false };
-    } else {
-      const ifFinished = !this.props.currentProblem;
-      const nLeft = ifFinished || this.props.ifReviewingFailedProblems || !this.props.statusOfSolving ? 0 : this.props.amountOfProblems - this.props.statusOfSolving.index;
-      return { nLeft, nFailed, ifStarted: ifFinished || nFailed > 0 || (!!this.props.statusOfSolving && (this.props.statusOfSolving.index > 0 || this.props.ifReviewingFailedProblems)) };
-    }
-  }
+  testDriveCounts = () =>
+    this.props.presentation ? { ifPresentation: true } : testDriveProgress.countsOf(this.props.courseId)
+
+  // [claude comment] signed out with no learned flashcards left to answer, the test drive starts on its learn page
+  ifNothingToTestDrive = (prevProps) =>
+    this.props.simulated && !this.props.failed && !this.props.presentation && !this.props.currentUser &&
+    this.props.speGetPage.status === 'success' && prevProps.speGetPage.status !== 'success' &&
+    this.props.speGetPage.payload.problems.length === 0
 
   componentDidUpdate = (prevProps) => {
+    if (this.ifNothingToTestDrive(prevProps)) {
+      this.props.history.replace(`/courses/${this.props.courseId}/test-drive/learn`);
+      return;
+    }
     if (this.props.simulated && !this.props.failed && !this.props.presentation) this.trackTestDrive(prevProps);
     if (this.props.currentUser && !prevProps.currentUser) this.importTestDrive();
     // [claude comment] restarts the review when you click a REVIEW link to this same course (in "What's next?" or in the header courses dropdown), or switch between /review and /review/failed
@@ -321,7 +319,7 @@ export default withRouter(connect(
       problemIds.forEach((problemId) => FailedFlashcardsActions.addProblem(courseId, problemId));
     }),
     getPage: (courseId) => dispatch(
-      actions.getPage(courseId, ownProps.simulated, ownProps.persistent, ownProps.failed)
+      actions.getPage(courseId, ownProps.simulated, ownProps.persistent, ownProps.failed, ownProps.presentation)
     ),
     enterPressed: () => {
       if (ownProps.simulated){

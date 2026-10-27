@@ -19,10 +19,6 @@ const clear = (courseId) => {
   try { localStorage.removeItem(keyOf(courseId)); } catch { /* nothing to clear */ }
 };
 
-// [claude comment] flashcards not yet seen: none once the test drive is finished (saved as { ifFinished: true }) or is repeating its failed flashcards at the end
-const nLeftOf = (saved) =>
-  saved.ifFinished || saved.ifReviewingFailedProblems ? 0 : saved.problemIds.length - saved.index;
-
 // [claude comment] the test drive's own FAILED pile, as the review's (FailedFlashcardsDuck): flashcards gotten wrong go on it, getting them right takes them off - kept apart from the progress so it outlasts a finished test drive
 const failedKeyOf = (courseId) => `testDriveFailed.${courseId}`;
 
@@ -73,11 +69,54 @@ const clearAnswers = (courseId) => {
   try { localStorage.removeItem(answersKeyOf(courseId)); } catch { /* nothing to clear */ }
 };
 
+// [claude comment] the flashcards learned on the test drive's learn page (/courses/:id/test-drive/learn), in the order they were learned - the test drive reviews these
+const learnedKeyOf = (courseId) => `testDriveLearned.${courseId}`;
+
+const readLearned = (courseId) => {
+  try {
+    const ids = JSON.parse(localStorage.getItem(learnedKeyOf(courseId)));
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLearned = (courseId, ids) => {
+  try { localStorage.setItem(learnedKeyOf(courseId), JSON.stringify(ids)); } catch { /* [claude comment] the learned flashcards then last until the page is left */ }
+};
+
+const learn = (courseId, problemId) => {
+  const ids = readLearned(courseId);
+  if (!ids.includes(problemId)) writeLearned(courseId, [...ids, problemId]);
+};
+
+const unlearn = (courseId, problemId) =>
+  writeLearned(courseId, readLearned(courseId).filter((id) => id !== problemId));
+
+const clearLearned = (courseId) => {
+  try { localStorage.removeItem(learnedKeyOf(courseId)); } catch { /* nothing to clear */ }
+};
+
+// [claude comment] the TEST DRIVE (n) count - learned flashcards not answered yet
+const nToTestDrive = (courseId) => {
+  const answers = readAnswers(courseId);
+  return readLearned(courseId).filter((id) => answers[id] === undefined).length;
+};
+
+// [claude comment] for the buttons in the header of a signed-out course (CuilButtons)
+const countsOf = (courseId) => ({
+  nLearned:  readLearned(courseId).length,
+  nLeft:     nToTestDrive(courseId),
+  nFailed:   readFailed(courseId).length,
+  nAnswered: Object.keys(readAnswers(courseId)).length
+});
+
 // [claude comment] everything about the test drive of this course - Start over, and after its answers became the signed-up user's progress
 const clearAll = (courseId) => {
   clear(courseId);
   clearFailed(courseId);
   clearAnswers(courseId);
+  clearLearned(courseId);
 };
 
-export default { read, save, clear, nLeftOf, readFailed, addFailed, removeFailed, clearFailed, readAnswers, recordAnswer, clearAnswers, clearAll };
+export default { read, save, clear, readFailed, addFailed, removeFailed, clearFailed, readAnswers, recordAnswer, clearAnswers, readLearned, learn, unlearn, clearLearned, nToTestDrive, countsOf, clearAll };

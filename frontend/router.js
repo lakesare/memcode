@@ -90,6 +90,7 @@ const router =
       <Route path="/courses/:id/print-learned" element={<RequireAuth><Page_courses_id_print kind="learned"/></RequireAuth>}/>
       <Route path="/courses/:id/test-drive" element={<Page_courses_id_review simulated/>}/>
       <Route path="/courses/:id/test-drive/failed" element={<Page_courses_id_review simulated failed/>}/>
+      <Route path="/courses/:id/test-drive/learn" element={<Page_courses_id_learn testDrive/>}/>
       <Route path="/courses/:id/review/simulated/*" element={<RedirectToTestDrive/>}/>
       <Route path="/courses/:id/presentation" element={<Page_courses_id_review simulated presentation/>}/>
       <Route path="/courses/:id/review/persistent" element={<Page_courses_id_review persistent/>}/>

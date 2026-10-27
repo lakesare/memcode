@@ -135,6 +135,7 @@ class ProblemBeingSolved extends React.Component {
         amountOfProblems={this.props.amountOfProblems}
         amountOfFailedProblems={this.props.amountOfFailedProblems}
         amountOfFailedProblemsLeft={this.props.amountOfFailedProblemsLeft}
+        ifClozeFlashcard={this.props.problem.type === 'inlinedAnswers'}
 
         randomizeProblems={this.props.randomizeProblems}
         switchQuestionAndAnswer={this.props.switchQuestionAndAnswer}

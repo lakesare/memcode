@@ -202,17 +202,30 @@ const enterPressedInSimulatedReview = (isPersistentReview = false, ifPresentatio
     }
   };
 
-const getPage = (courseId, simulated, persistent, failed) =>
+const getPage = (courseId, simulated, persistent, failed, presentation) =>
   (dispatch, getState) => {
     const setSpe = (spe) => dispatch({ type: 'SET_SPE_GET_PAGE', payload: spe });
     const options = { ifOnlyOffline: tempIds.isTempId(courseId) };
 
     if (simulated) {
       // [claude comment] simulated and failed: the test drive's FAILED pile (/courses/:id/test-drive/failed)
+      // [claude comment] signed out, a test drive reviews the flashcards learned on its learn page that weren't answered yet - or carries on with the ones of the test drive in progress
+      const ifLearnedOnly = !failed && !presentation && !getState().global.Authentication.currentUser;
       const onlyFailed = (payload) => {
-        if (!failed) return payload;
-        const ids = testDriveProgress.readFailed(courseId);
-        return { ...payload, problems: payload.problems.filter((problem) => ids.includes(problem.id)) };
+        if (failed) {
+          const ids = testDriveProgress.readFailed(courseId);
+          return { ...payload, problems: payload.problems.filter((problem) => ids.includes(problem.id)) };
+        } else if (ifLearnedOnly) {
+          const learnedIds = testDriveProgress.readLearned(courseId);
+          const answers = testDriveProgress.readAnswers(courseId);
+          const saved = testDriveProgress.read(courseId);
+          const ids = saved && !saved.ifFinished && saved.problemIds.every((id) => learnedIds.includes(id)) ?
+            saved.problemIds :
+            learnedIds.filter((id) => answers[id] === undefined);
+          return { ...payload, problems: ids.map((id) => payload.problems.find((problem) => problem.id === id)).filter(Boolean) };
+        } else {
+          return payload;
+        }
       };
       return withOfflineFallback(
         setSpe,
