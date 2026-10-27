@@ -18,7 +18,7 @@ const trackPageView = async (request, response) => {
   const path = textOrNull(request.body['path'], 500);
   if (!visitorId || !path || ifBot(request.headers['user-agent'])) return response.success({});
   const ifVisitStart = request.body['ifVisitStart'] === true;
-  await knex('pageView').insert({
+  const [pageView] = await knex('pageView').insert({
     visitorId,
     path,
     userId: request.currentUser ? request.currentUser.id : null,
@@ -26,8 +26,18 @@ const trackPageView = async (request, response) => {
     referrer: ifVisitStart ? textOrNull(request.body['referrer'], 500) : null,
     utmSource: ifVisitStart ? textOrNull(request.body['utmSource'], 100) : null,
     userAgent: textOrNull(request.headers['user-agent'], 500),
-    ipAddress: textOrNull(ipAddressOf(request), 64)
-  });
+    ipAddress: textOrNull(ipAddressOf(request), 64),
+    ifInteracted: false
+  }).returning('id');
+  response.success({ pageViewId: pageView.id });
+};
+
+// body: { visitorId, pageViewId } - sent on the first scroll, mouse move, touch or key press after a page view
+const trackInteraction = async (request, response) => {
+  const visitorId = textOrNull(request.body['visitorId'], 64);
+  const pageViewId = parseInt(request.body['pageViewId']);
+  if (!visitorId || !Number.isSafeInteger(pageViewId)) return response.success({});
+  await knex('pageView').where({ id: pageViewId, visitorId }).update({ ifInteracted: true });
   response.success({});
 };
 
@@ -58,4 +68,4 @@ const trackSimulatedReview = async (request, response) => {
   response.success({});
 };
 
-export default { trackPageView, trackSimulatedReview };
+export default { trackPageView, trackInteraction, trackSimulatedReview };

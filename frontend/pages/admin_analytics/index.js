@@ -105,7 +105,7 @@ class Page_admin_analytics extends React.Component {
     return visits.length > 0 &&
       <table className="timeline">
         <thead>
-          <tr><th>When</th><th>Who</th><th>Came from</th><th>Opened</th><th>Did</th></tr>
+          <tr><th>When</th><th>Who</th><th>Came from</th><th>Opened</th><th>Interacted</th><th>Did</th></tr>
         </thead>
         <tbody>
           {visits.map((visit, index) => {
@@ -118,6 +118,7 @@ class Page_admin_analytics extends React.Component {
                   <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
                 {visit.userAgent && <div className="user-agent" title={visit.userAgent}>{browserOf(visit.userAgent)}</div>}
                 {visit.ipAddress && <div className="ip-address">{visit.ipAddress}</div>}
+                {visit.ifDataCentreIp === true && <div className="likely-bot">LIKELY BOT</div>}
               </td>
               <td className="from">
                 {visit.referrer &&
@@ -125,6 +126,7 @@ class Page_admin_analytics extends React.Component {
                 {visit.source && visit.source.startsWith('utm: ') && <div>{visit.source}</div>}
               </td>
               <td className="pages">{visit.pages.map(renderPage)}</td>
+              <td className="interacted" title="scrolled, moved the mouse, touched or typed - empty for visits from before this was recorded">{visit.ifInteracted === true ? 'yes' : (visit.ifInteracted === false ? 'no' : '')}</td>
               <td className="actions">
                 {visit.actions.map((action, i) =>
                   <div key={i} className={`action -${action.kind.replace(/ /g, '-')}`}>{actionText(action, courseTitleOf)}</div>

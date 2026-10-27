@@ -1,5 +1,6 @@
 import knex from '#~/db/knex.js';
 import { mustBeAdmin } from '#~/services/auth.js';
+import dataCentreIps from '#~/services/dataCentreIps.js';
 
 const minutes30 = 30 * 60 * 1000;
 
@@ -19,7 +20,7 @@ const getVisits = async (request, response) => {
   const days = Math.min(Math.max(parseInt(request.body['days']) || 7, 1), 90);
 
   const views = (await knex.raw(`
-    SELECT visitor_id, user_id, path, if_visit_start, referrer, utm_source, user_agent, ip_address, created_at FROM page_view
+    SELECT visitor_id, user_id, path, if_visit_start, referrer, utm_source, user_agent, ip_address, if_interacted, created_at FROM page_view
     WHERE created_at > now() - make_interval(days => :days::int)
       AND visitor_id NOT IN (
         SELECT DISTINCT page_view.visitor_id FROM page_view JOIN "user" ON "user".id = page_view.user_id
@@ -40,6 +41,7 @@ const getVisits = async (request, response) => {
       if (view.user_id && !last.userIds.includes(view.user_id)) last.userIds.push(view.user_id);
       if (!last.userAgent) last.userAgent = view.user_agent;
       if (!last.ipAddress) last.ipAddress = view.ip_address;
+      if (view.if_interacted !== null) last.ifInteracted = last.ifInteracted === true || view.if_interacted;
     } else {
       visits.push({
         visitorId: view.visitor_id,
@@ -49,6 +51,7 @@ const getVisits = async (request, response) => {
         referrer:  view.referrer,
         userAgent: view.user_agent,
         ipAddress: view.ip_address,
+        ifInteracted: view.if_interacted,
         pages:     [{ path: view.path, at: view.created_at }],
         userIds:   view.user_id ? [view.user_id] : [],
         actions:   []
@@ -104,6 +107,9 @@ const getVisits = async (request, response) => {
     if (match) courseIds.add(parseInt(match[1]));
   }));
   const courses = courseIds.size === 0 ? [] : await knex('course').whereIn('id', [...courseIds]).select('id', 'title');
+
+  const ifDataCentreIp = await dataCentreIps.checker();
+  visits.forEach((visit) => { visit.ifDataCentreIp = ifDataCentreIp(visit.ipAddress); });
 
   visits.sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
   response.success({ days, visits, users, courses });

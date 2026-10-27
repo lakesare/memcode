@@ -30,7 +30,7 @@
       text-decoration: none;
       &:hover{ text-decoration: underline; }
     }
-    .date, .who{ width: 1%; white-space: nowrap; }
+    .date, .who, .interacted{ width: 1%; white-space: nowrap; }
     .from{
       max-width: 280px;
       overflow-wrap: anywhere;
@@ -48,6 +48,11 @@
         margin-top: 2px;
         font-size: 12px;
         opacity: 0.5;
+      }
+      .likely-bot{
+        margin-top: 2px;
+        font-size: 12px;
+        color: rgb(255, 120, 100);
       }
     }
     .pages{

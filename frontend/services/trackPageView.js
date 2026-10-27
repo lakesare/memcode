@@ -23,6 +23,25 @@ const ifNotTracked = () => {
 
 const readVisitorId = () => readOrMake(localStorage, 'analyticsVisitorId', () => crypto.randomUUID());
 
+// [claude comment] marks the page view as one where the visitor did something - crawlers that render pages rarely scroll, move a mouse, touch or type
+const interactionEvents = ['scroll', 'mousemove', 'touchstart', 'keydown'];
+let disarmInteraction = () => {};
+
+const armInteraction = (visitorId, pageViewId) => {
+  disarmInteraction();
+  const onInteraction = () => {
+    disarmInteraction();
+    fetch('/api/AnalyticsApi.trackInteraction', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visitorId, pageViewId })
+    }).catch(() => {});
+  };
+  interactionEvents.forEach((name) => window.addEventListener(name, onInteraction, { passive: true, capture: true }));
+  disarmInteraction = () => interactionEvents.forEach((name) => window.removeEventListener(name, onInteraction, { capture: true }));
+};
+
 const trackPageView = (path) => {
   if (ifNotTracked()) return;
   const visitorId = readVisitorId();
@@ -40,7 +59,10 @@ const trackPageView = (path) => {
       visitorId, path, ifVisitStart, referrer,
       utmSource: new URLSearchParams(window.location.search).get('utm_source')
     })
-  }).catch(() => {});
+  })
+    .then((response) => response.json())
+    .then(({ pageViewId }) => { if (pageViewId) armInteraction(visitorId, pageViewId); })
+    .catch(() => {});
 };
 
 export { readVisitorId, ifNotTracked };
