@@ -131,7 +131,7 @@ class CourseDescriptionAndStats extends React.Component {
             this.renderReviewInStat()
           }
 
-          {this.renderStat(
+          {this.props.courseDto.amountOfLearners > 0 && this.renderStat(
             <i className="fa fa-users"/>,
             <StatsModal
               toggler={
