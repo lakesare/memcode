@@ -15,11 +15,14 @@ const googleAnalyticsScriptTag = process.env['NODE_ENV'] === 'production' ?
   ` :
   '';
 
-const html = `
+const defaultDescription = 'Create your own course to memorize anything you want. Flashcard-based, with formatting and images, with multiple flashcard types.';
+
+// [claude comment] title, description and headTags are escaped by the caller; rootHtml is what search engines read before the app replaces it
+const htmlFor = ({ title = 'Memcode', description = defaultDescription, headTags = '', rootHtml = '' } = {}) => `
   <!DOCTYPE html>
   <html lang="en">
   <head>
-    <title>Memcode</title>
+    <title>${title}</title>
 
     <!-- css -->
     <link href="/index_2.css" rel="stylesheet">
@@ -42,7 +45,8 @@ const html = `
     <meta name="msapplication-TileColor" content="#9f00a7">
 
     <!-- data-react-helmet="true" for react-helmet to supersede it instead of adding a new description tag -->
-    <meta name="description" content="Create your own course to memorize anything you want. Flashcard-based, with formatting and images, with multiple flashcard types." data-react-helmet="true"/>
+    <meta name="description" content="${description}" data-react-helmet="true"/>
+    ${headTags}
   </head>
   <body>
     <!-- Theme flash prevention script (runs immediately when body is parsed) -->
@@ -55,7 +59,7 @@ const html = `
       })();
     </script>
 
-    <div id="root"></div>
+    <div id="root">${rootHtml}</div>
 
     <!-- env vars -->
     <script>
@@ -73,4 +77,4 @@ const html = `
   </html>
 `;
 
-export default html;
+export { htmlFor };
