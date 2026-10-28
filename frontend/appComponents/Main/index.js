@@ -4,6 +4,8 @@ import MyDuck from '~/ducks/MyDuck';
 import ErrorBoundary from '~/components/ErrorBoundary';
 import Header from '~/appComponents/Header';
 
+import css from './index.scss';
+
 
 let alreadyFetched = false;
 
@@ -67,6 +69,21 @@ class Main extends React.Component {
       'linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.3)),';
   }
 
+  // [claude comment] a background ending in .mp4 plays as a looping video, with the .webm next to it where the browser plays AV1 and the .webp shown until the video loads
+  ifVideoBackground = () =>
+    !!this.props.Settings.backgroundImage && this.props.Settings.backgroundImage.endsWith('.mp4')
+
+  renderVideoBackground = () => {
+    const mp4 = this.props.Settings.backgroundImage;
+    return <div className={css.videoBackground}>
+      <video autoPlay muted loop playsInline poster={mp4.replace(/\.mp4$/, '.webp')}>
+        <source src={mp4.replace(/\.mp4$/, '.webm')} type='video/webm; codecs="av01.0.08M.10"'/>
+        <source src={mp4} type="video/mp4"/>
+      </video>
+      <div className="overlay" style={{ backgroundImage: this.backgroundImageOverlay().replace(/,$/, '') }}/>
+    </div>;
+  }
+
   render = () =>
     <main
       key={this.state.key}
@@ -74,12 +91,14 @@ class Main extends React.Component {
         ${this.props.Settings.backgroundImage ? '-with-bg' : '-without-bg'} + ${this.props.Settings.backgroundImage && this.props.Settings.backgroundImage.includes('halloween') ? '-halloween' : ''}
         ${this.props.Settings.ifMonospace ? "-in-monospace" : "-in-normal-font"}
       `}
-      style={this.props.Settings.backgroundImage ? {
+      style={this.props.Settings.backgroundImage && !this.ifVideoBackground() ? {
         backgroundImage:
           this.backgroundImageOverlay() +
           ` url("${this.props.Settings.backgroundImage}")`
       } : {}}
     >
+      {this.ifVideoBackground() && this.renderVideoBackground()}
+
       <ErrorBoundary>
         <Header dontLinkToLearnOrReview={this.props.dontLinkToLearnOrReview}/>
       </ErrorBoundary>
