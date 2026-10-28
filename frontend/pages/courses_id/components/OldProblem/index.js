@@ -28,8 +28,8 @@ class OldProblem extends React.Component {
     flashcardOrder: PropTypes.bool.isRequired,
     lastClickedIndex: PropTypes.number,
     setLastClickedIndex: PropTypes.func.isRequired,
-    uiAddOptimisticProblem: PropTypes.func.isRequired,
-    uiUpdateOptimisticProblemIntoOld: PropTypes.func.isRequired,
+    uiAddOptimisticCopy: PropTypes.func.isRequired,
+    uiUpdateOptimisticCopyIntoOld: PropTypes.func.isRequired,
     isShiftPressed: PropTypes.bool,
     hoveredIndex: PropTypes.number,
     setHoveredIndex: PropTypes.func,
@@ -174,17 +174,17 @@ class OldProblem extends React.Component {
       content:  this.props.problem.content,
       courseId: this.props.problem.courseId
     };
-    this.props.uiAddOptimisticProblem({
+    this.props.uiAddOptimisticCopy({
       ...problemHash,
       _optimistic_id: optimisticId
-    });
+    }, this.props.problem.id);
 
     offlineApi.ProblemApi.create(
       (spe) => this.setState({ speSave: spe }),
       { problem: problemHash }
     )
       .then((createdProblem) => {
-        this.props.uiUpdateOptimisticProblemIntoOld(optimisticId, createdProblem);
+        this.props.uiUpdateOptimisticCopyIntoOld(optimisticId, createdProblem);
       });
   }
 

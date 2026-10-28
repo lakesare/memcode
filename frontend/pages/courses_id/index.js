@@ -101,6 +101,27 @@ class Page_courses_id extends React.Component {
     });
   }
 
+  uiAddOptimisticCopy = (optimisticProblem, originalId) => {
+    this.setState({
+      speGetProblems:
+      _update(this.state.speGetProblems, `payload.problems`,
+        (problems) => {
+          const index = problems.findIndex((problem) => problem.id === originalId);
+          return [...problems.slice(0, index + 1), optimisticProblem, ...problems.slice(index + 1)];
+        }
+      )
+    });
+  }
+
+  // [claude comment] the server puts a new flashcard last, so the copy gets its place next to the original by a reorder, and is checked so it stands out
+  uiUpdateOptimisticCopyIntoOld = (optimisticId, createdProblem) => {
+    const problems = this.state.speGetProblems.payload.problems;
+    const index = problems.findIndex((problem) => problem._optimistic_id === optimisticId);
+    this.uiUpdateOptimisticProblemIntoOld(optimisticId, createdProblem);
+    const displayIndex = this.props.Settings.flashcardOrder ? problems.length - 1 - index : index;
+    this.setState({ idsOfCheckedProblems: [createdProblem.id], lastClickedIndex: displayIndex }, this.apiReorderProblems);
+  }
+
   uiUpdateOptimisticProblemIntoOld = (optimisticId, createdProblem) => {
     const index = this.state.speGetProblems.payload.problems.findIndex(
       (problem) => problem._optimistic_id === optimisticId
@@ -263,8 +284,8 @@ class Page_courses_id extends React.Component {
                 flashcardOrder={this.props.Settings.flashcardOrder}
                 lastClickedIndex={this.state.lastClickedIndex}
                 setLastClickedIndex={this.setLastClickedIndex}
-                uiAddOptimisticProblem={this.uiAddOptimisticProblem}
-                uiUpdateOptimisticProblemIntoOld={this.uiUpdateOptimisticProblemIntoOld}
+                uiAddOptimisticCopy={this.uiAddOptimisticCopy}
+                uiUpdateOptimisticCopyIntoOld={this.uiUpdateOptimisticCopyIntoOld}
                 isShiftPressed={this.state.isShiftPressed}
                 hoveredIndex={this.state.hoveredIndex}
                 setHoveredIndex={this.setHoveredIndex}
