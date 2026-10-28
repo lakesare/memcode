@@ -12,7 +12,6 @@ const popoverHtml = `
   <div class="error"></div>
   <footer>
     <span class="hint"><kbd>Enter</kbd> save <kbd>Esc</kbd> cancel</span>
-    <a class="syntax" href="https://katex.org/docs/supported.html" target="_blank" rel="noopener noreferrer" tabindex="-1">Syntax</a>
     <button type="button" class="delete" tabindex="-1" title="Delete formula"><i class="fa fa-trash-o"></i></button>
     <button type="button" class="done" tabindex="-1">Done</button>
   </footer>
@@ -22,12 +21,19 @@ class moduleFormulaEditor {
   constructor(quill) {
     this.quill = quill;
     this.editing = null;
+    this.quill.root.addEventListener('mousedown', this.onMouseDownInEditor);
     this.quill.root.addEventListener('click', this.onClickInEditor);
   }
 
   destroy = () => {
     if (this.editing) this.teardown();
+    this.quill.root.removeEventListener('mousedown', this.onMouseDownInEditor);
     this.quill.root.removeEventListener('click', this.onClickInEditor);
+  }
+
+  // [claude comment] otherwise the browser puts the caret inside katex's markup, where typing does nothing
+  onMouseDownInEditor = (event) => {
+    if (event.target.closest('.ql-formula') && this.quill.isEnabled()) event.preventDefault();
   }
 
   onClickInEditor = (event) => {
