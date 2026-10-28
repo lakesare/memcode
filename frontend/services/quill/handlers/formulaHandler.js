@@ -1,6 +1,5 @@
-function formulaHandler (range, context) {
-    //based on this.quill.theme.tooltip.edit('formula');
-    this.quill.theme.tooltip.edit('formula');
+function formulaHandler() {
+  this.quill.getModule('formulaEditor').openForSelection();
 }
 
 export default formulaHandler;

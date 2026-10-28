@@ -1,0 +1,202 @@
+@use '~/css/variables.scss';
+
+$monospace: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+.quill > .ql-container > .ql-editor{
+  .ql-formula .katex-error{
+    color: rgb(255, 128, 128) !important;
+  }
+
+  &[contenteditable=true] .ql-formula{
+    cursor: pointer;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    &:hover{
+      background: rgba(170, 160, 247, 0.16) !important;
+    }
+    &.-editing{
+      background: rgba(170, 160, 247, 0.28) !important;
+      box-shadow: 0 0 0 2px rgba(170, 160, 247, 0.28);
+    }
+  }
+}
+
+::highlight(formula-editor-range){
+  background-color: rgba(170, 160, 247, 0.35);
+}
+
+body.-bright-editor-theme .quill > .ql-container > .ql-editor .ql-formula .katex-error{
+  color: rgb(205, 45, 45) !important;
+}
+
+.tippy-box[data-theme~='formula-editor']{
+  background: rgb(33, 36, 73);
+  color: rgb(238, 236, 246);
+  border: 1px solid rgb(58, 66, 112);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  > .tippy-content{
+    padding: 0;
+  }
+}
+
+.formula-editor{
+  width: 440px;
+  max-width: calc(100vw - 24px);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+
+  textarea.latex{
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    max-height: 180px;
+    margin: 0;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 7px 7px 0 0;
+    outline: none;
+    resize: none;
+    background: rgb(21, 23, 50);
+    color: rgb(238, 236, 246);
+    font-family: $monospace;
+    font-size: 14px;
+    line-height: 20px;
+    &::placeholder{
+      color: rgba(206, 199, 245, 0.35);
+    }
+    // [claude comment] ios safari zooms the page into any input with a font smaller than 16px
+    @media (pointer: coarse){
+      font-size: 16px;
+    }
+  }
+
+  .preview{
+    min-height: 56px;
+    padding: 14px 12px;
+    overflow-x: auto;
+    font-size: 20px;
+    transition: opacity 0.15s;
+    &.-stale{
+      opacity: 0.3;
+    }
+    .placeholder{
+      font-size: 13px;
+      color: rgba(206, 199, 245, 0.35);
+    }
+  }
+
+  .error{
+    padding: 0 12px 12px;
+    color: rgb(255, 138, 128);
+    font-family: $monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    &:empty{
+      display: none;
+    }
+  }
+
+  footer{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 8px 7px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+
+    .hint{
+      flex-grow: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: rgba(206, 199, 245, 0.5);
+      font-size: 12px;
+      kbd{
+        margin-left: 6px;
+        padding: 1px 5px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(206, 199, 245, 0.8);
+        font-family: inherit;
+        font-size: 11px;
+        &:first-child{
+          margin-left: 0;
+        }
+      }
+      @media (hover: none){
+        visibility: hidden;
+      }
+    }
+
+    a.syntax{
+      color: rgba(206, 199, 245, 0.7);
+      font-size: 12px;
+      text-decoration: none;
+      &:hover{
+        color: rgb(238, 236, 246);
+        text-decoration: underline;
+      }
+    }
+
+    button.delete{
+      padding: 2px 4px;
+      color: rgba(206, 199, 245, 0.6);
+      font-size: 15px;
+      &:hover{
+        color: variables.$whale-red;
+      }
+    }
+
+    button.done{
+      padding: 4px 14px;
+      border-radius: 4px;
+      background: variables.$learn-button-color;
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      &:hover{
+        background: variables.$green;
+      }
+    }
+  }
+
+  &.-new button.delete{
+    display: none;
+  }
+}
+
+body.-bright-theme [data-tippy-root] > .tippy-box[data-theme~='formula-editor']{
+  background: white;
+  color: rgb(58, 47, 39);
+  border-color: rgb(225, 215, 205);
+  box-shadow: 0 12px 32px rgba(65, 52, 44, 0.18);
+
+  .formula-editor{
+    textarea.latex{
+      background: rgb(247, 243, 238);
+      color: rgb(58, 47, 39);
+      &::placeholder{ color: rgba(118, 100, 86, 0.5); }
+    }
+    .preview .placeholder{ color: rgba(118, 100, 86, 0.5); }
+    .error{ color: rgb(190, 45, 45); }
+    footer{
+      border-top-color: rgba(65, 52, 44, 0.08);
+      .hint{
+        color: rgb(150, 132, 118);
+        kbd{
+          background: rgba(65, 52, 44, 0.07);
+          color: rgb(118, 100, 86);
+        }
+      }
+      a.syntax{
+        color: rgb(118, 100, 86);
+        &:hover{ color: rgb(58, 47, 39); }
+      }
+      button.delete{ color: rgb(150, 132, 118); }
+    }
+  }
+}
