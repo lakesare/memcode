@@ -112,7 +112,7 @@ class CoursesDropdown extends React.Component {
   renderFocusLine = (focus) =>
     <div className="focus-line">
       <button type="button" className="focus-dot" aria-label="Unfocus" onClick={() => this.unfocus(focus)}/>
-      <span className="focused-on">Focused on the {focus.kind} <span className="name">{focus.name}</span></span>
+      <span className="focused-on">Focused on the {focus.kind} {focus.name}</span>
       <span className="unfocus-hint">Unfocus, show all courses</span>
     </div>
 
@@ -120,7 +120,7 @@ class CoursesDropdown extends React.Component {
     <div className="focus-line -off">
       <span className="focus-dot" aria-hidden="true"/>
       <span className="focused-on">Showing all courses ·</span>
-      <button type="button" className="refocus" onClick={this.refocus}>Focus on <span className="name">{focus.name}</span> again</button>
+      <button type="button" className="refocus" onClick={this.refocus}>Focus on {focus.name} again</button>
     </div>
 
   renderDropdown = () => {

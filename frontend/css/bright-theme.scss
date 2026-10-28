@@ -141,7 +141,6 @@ body.-bright-theme .-articles-page{
 
       .focus-line{
         color: rgb(118, 100, 86);
-        .name{ color: rgb(65, 52, 44); }
         button.focus-dot:hover, button.focus-dot:focus-visible{ background: rgba(33, 165, 130, 0.2); }
         .unfocus-hint, .refocus{ color: variables.$learn-button-color; }
         &.-off .focus-dot::before{ background: rgba(65, 52, 44, 0.2); }
