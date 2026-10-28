@@ -125,7 +125,7 @@ class Page_admin_analytics extends React.Component {
                   <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
                   <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
                 {visit.userAgent && <div className="user-agent" title={visit.userAgent}>{browserOf(visit.userAgent)}</div>}
-                {visit.ipAddress && <div className="ip-address">{visit.ipAddress}</div>}
+                {visit.ipAddress && <div className="ip-address">{visit.ipAddress}{visit.country && ` · ${visit.country}`}</div>}
                 {visit.ifDataCentreIp === true && <div className="likely-bot">LIKELY BOT</div>}
               </td>
               <td className="from">
@@ -144,6 +144,7 @@ class Page_admin_analytics extends React.Component {
           })}
         </tbody>
       </table>
+      <p className="data-credit">Countries: <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
     </>;
   }
   renderFunnel = (funnel) =>

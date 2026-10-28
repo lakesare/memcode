@@ -1,6 +1,7 @@
 import knex from '#~/db/knex.js';
 import { mustBeAdmin } from '#~/services/auth.js';
 import dataCentreIps from '#~/services/dataCentreIps.js';
+import ipCountries from '#~/services/ipCountries.js';
 
 const minutes30 = 30 * 60 * 1000;
 
@@ -109,7 +110,11 @@ const getVisits = async (request, response) => {
   const courses = courseIds.size === 0 ? [] : await knex('course').whereIn('id', [...courseIds]).select('id', 'title');
 
   const ifDataCentreIp = await dataCentreIps.checker();
-  visits.forEach((visit) => { visit.ifDataCentreIp = ifDataCentreIp(visit.ipAddress); });
+  const countryOf = ipCountries.lookup();
+  visits.forEach((visit) => {
+    visit.ifDataCentreIp = ifDataCentreIp(visit.ipAddress);
+    visit.country = countryOf(visit.ipAddress);
+  });
 
   visits.sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
   response.success({ days, visits, users, courses });
