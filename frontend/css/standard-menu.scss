@@ -16,13 +16,13 @@
     width: 100%;
     text-align: right;
     line-height: 1.3;
+    font-weight: 300;
     padding-top: 7px;
     padding-bottom: 7px;
     .comment{
       padding-top: 2px;
       color: rgba(255, 255, 255, 0.6);
-      font-size: 12px;
-      font-weight: 400;
+      font-size: 11px;
     }
   }
 }
@@ -35,8 +35,12 @@ body.-bright-theme{
     @include menu.bright-menu-item;
     // [claude comment] outweighs the options' inline colors
     color: rgb(65, 52, 44) !important;
+    .text{
+      font-weight: 600;
+    }
     .comment{
       color: rgb(118, 100, 86);
+      font-weight: 400;
     }
   }
 }
