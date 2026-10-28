@@ -295,14 +295,13 @@ class SettingsModal extends React.Component {
 
         <div className="settings">
           <div className="setting">
-            <div className="comment">Editor theme</div>
+            <div className="comment">Flashcards in the dark theme</div>
             <Select
               className="react-select -settings"
               value={this.state.settingsFormState.editorTheme}
               updateValue={val => this.updateSettingsFormState({ ...this.state.settingsFormState, editorTheme: val })}
               options={[
-                { value: 'followTheme', label: 'Follow Theme' },
-                { value: 'dark',        label: 'Dark' },
+                { value: 'followTheme', label: 'Dark' },
                 { value: 'bright',      label: 'Bright' },
               ]}
             />

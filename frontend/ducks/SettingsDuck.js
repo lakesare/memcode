@@ -7,12 +7,11 @@ const parsePinnedCourseIdsFromLS = (pinnedCourseIds) => {
   return pinnedCourseIds ? JSON.parse(pinnedCourseIds) : [];
 };
 
-// [claude comment] recomputes from localStorage (not just the value passed in) since 'followTheme' also depends on the theme setting
+// [claude comment] recomputes from localStorage (not just the value passed in) since the editor theme also depends on the theme setting - the bright theme always has bright flashcards, the dark theme has whichever the user picked
 const applyEditorThemeClass = () => {
   const theme = localStorage.getItem('theme') || 'dark';
-  const editorTheme = localStorage.getItem('editorTheme') || 'followTheme';
-  const ifBright = editorTheme === 'followTheme' ? theme === 'bright' : editorTheme === 'bright';
-  document.body.classList.toggle('-bright-editor-theme', ifBright);
+  const editorTheme = localStorage.getItem('editorTheme');
+  document.body.classList.toggle('-bright-editor-theme', theme === 'bright' || editorTheme === 'bright');
 };
 
 // Side effect functions for DOM manipulation
@@ -55,7 +54,7 @@ const initialState = {
     localStorage.getItem('clozeDeletionMode') ? (localStorage.getItem('clozeDeletionMode') === "clicking" ? "clicking" : "typing") :
     localStorage.getItem('jwt') ? "typing" : "clicking",
   theme: localStorage.getItem('theme') || 'dark',
-  editorTheme: localStorage.getItem('editorTheme') || 'followTheme',
+  editorTheme: localStorage.getItem('editorTheme') === 'bright' ? 'bright' : 'followTheme',
   hideSocialButtons: localStorage.getItem('hideSocialButtons') === 'true' ? true : false,
   // [claude comment] the course folder reviews and the header's course list are narrowed to - set with "Focus on" in the folders menu of the user page
   focusedFolderId: (() => {
