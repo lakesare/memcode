@@ -12,8 +12,7 @@ import CourseModal from './CourseModal';
 import LearningSettingsModal from './LearningSettingsModal';
 import MakeAllDueModal from './MakeAllDueModal';
 import ImportExportModal from '~/appComponents/ImportExportModal';
-import EditFlashcardModal from '~/appComponents/EditFlashcardModal';
-import DeleteFlashcardModal from '~/appComponents/DeleteFlashcardModal';
+import FlashcardDropdownOptions from '~/components/FlashcardDropdownOptions';
 import Icon from '~/components/Icon';
 import testDriveProgress from '~/services/testDriveProgress';
 import SignInButtons from '~/appComponents/SignInButtons';
@@ -495,94 +494,26 @@ class CuilButtons extends React.Component {
 
       {
         this.props.currentProblem &&
-        this.props.canIEditCourse &&
-        <li>
-          <EditFlashcardModal
-            problem={this.props.currentProblem}
-            onSaved={this.props.updateCurrentProblem}
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(120, 175, 244)' }}
-                onClick={this.closeDropdown}
-              >
-                <div className="text">Edit</div>
-                <div className="comment -white">
-                  Edit this flashcard
-                </div>
-              </button>
-            }
-          />
-        </li>
-      }
-
-      {
-        this.props.currentProblem &&
-        <li>
-          <button
-            type="button"
-            onClick={() => {
-              this.props.MyActions.ignoreProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
-              this.props.ignoreCurrentFlashcard();
-              offlineApi.ProblemUserIsLearningApi.ignoreAlreadyLearnedProblem(false, { problemId: this.props.currentProblem.id, cuilId: this.props.courseDto.courseUserIsLearning.id }, { courseId: this.props.courseDto.course.id });
-              this.closeDropdown();
-            }}
-            style={{ color: 'rgb(120, 175, 244)' }}
-          >
-            <div className="text">Ignore</div>
-            <div className="comment -white">
-              Ignore this flashcard
-            </div>
-          </button>
-        </li>
-      }
-
-      {
-        this.props.currentProblem &&
-        <li>
-          <button
-            type="button"
-            onClick={() => {
-              this.props.MyActions.unlearnUnignoreProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
-              this.props.ignoreCurrentFlashcard();
-              offlineApi.ProblemUserIsLearningApi.unlearnAlreadyLearnedProblem(false, { problemId: this.props.currentProblem.id, cuilId: this.props.courseDto.courseUserIsLearning.id }, { courseId: this.props.courseDto.course.id });
-              this.closeDropdown();
-            }}
-            style={{ color: 'rgb(120, 175, 244)' }}
-          >
-            <div className="text">Unlearn</div>
-            <div className="comment -white">
-              Unlearn this flashcard
-            </div>
-          </button>
-        </li>
-      }
-
-      {
-        this.props.currentProblem &&
-        this.props.canIEditCourse &&
-        <li>
-          <DeleteFlashcardModal
-            courseId={this.props.courseDto.course.id}
-            problemIds={[this.props.currentProblem.id]}
-            onDelete={() => {
-              this.props.MyActions.deleteProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
-              this.props.ignoreCurrentFlashcard();
-            }}
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(252, 126, 126)' }}
-                onClick={this.closeDropdown}
-              >
-                <div className="text">Delete</div>
-                <div className="comment -white">
-                  Permanently delete this flashcard
-                </div>
-              </button>
-            }
-          />
-        </li>
+        <FlashcardDropdownOptions
+          problem={this.props.currentProblem}
+          canEdit={!!this.props.canIEditCourse}
+          closeDropdown={this.closeDropdown}
+          onSaved={this.props.updateCurrentProblem}
+          onIgnore={() => {
+            this.props.MyActions.ignoreProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
+            this.props.ignoreCurrentFlashcard();
+            offlineApi.ProblemUserIsLearningApi.ignoreAlreadyLearnedProblem(false, { problemId: this.props.currentProblem.id, cuilId: this.props.courseDto.courseUserIsLearning.id }, { courseId: this.props.courseDto.course.id });
+          }}
+          onUnlearn={() => {
+            this.props.MyActions.unlearnUnignoreProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
+            this.props.ignoreCurrentFlashcard();
+            offlineApi.ProblemUserIsLearningApi.unlearnAlreadyLearnedProblem(false, { problemId: this.props.currentProblem.id, cuilId: this.props.courseDto.courseUserIsLearning.id }, { courseId: this.props.courseDto.course.id });
+          }}
+          onDelete={() => {
+            this.props.MyActions.deleteProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
+            this.props.ignoreCurrentFlashcard();
+          }}
+        />
       }
     </ul>
 

@@ -5,7 +5,7 @@ import Roles from '~/services/Roles';
 
 import Problem from '~/components/Problem';
 import StandardTooltip from '~/components/StandardTooltip';
-import DeleteFlashcardModal from '~/appComponents/DeleteFlashcardModal';
+import FlashcardDropdownOptions from '~/components/FlashcardDropdownOptions';
 
 class ProblemWrapper extends React.Component {
   static propTypes = {
@@ -14,7 +14,8 @@ class ProblemWrapper extends React.Component {
     MyActions: PropTypes.object.isRequired,
     currentUser: orFalse(PropTypes.object).isRequired,
     courseData: PropTypes.object.isRequired,
-    uiRemoveProblem: PropTypes.func
+    uiRemoveProblem: PropTypes.func,
+    uiUpdateProblem: PropTypes.func.isRequired
   }
 
   state = {
@@ -106,87 +107,44 @@ class ProblemWrapper extends React.Component {
       problemType={this.props.problem.type}
     />
 
-  renderOptionsDropdown = () => {
+  closeDropdown = () => {
+    if (this.tippyInstance) this.tippyInstance.hide();
+  }
+
+  renderDropdown = () => {
     const puil = this.state.puil;
-    const isDisabled = this.state.speIgnore.status === 'request' || this.state.speDelete.status === 'request';
-    const canEdit = this.canIEditCourse();
-
+    const ifIgnored = puil && puil.ifIgnored === true;
     return (
-      <div className="options-dropdown">
-        {puil === false && (
-          <div
-            className={`option ${isDisabled ? '-disabled' : ''}`}
-            onClick={() => {
-              if (!isDisabled) this.apiIgnore();
-            }}
-          >
-            <i className="fa fa-eye-slash"/> Ignore
-          </div>
-        )}
-        {puil && puil.ifIgnored === true && (
-          <div
-            className={`option ${isDisabled ? '-disabled' : ''}`}
-            onClick={() => {
-              if (!isDisabled) this.apiUnlearnUnignore();
-            }}
-          >
-            <i className="fa fa-undo"/> Unignore
-          </div>
-        )}
-        {puil && puil.ifIgnored !== true && (
-          <>
-            <div
-              className={`option ${isDisabled ? '-disabled' : ''}`}
-              onClick={() => {
-                if (!isDisabled) this.apiIgnore();
-              }}
-            >
-              <i className="fa fa-eye-slash"/> Ignore
-            </div>
-            <div
-              className={`option ${isDisabled ? '-disabled' : ''}`}
-              onClick={() => {
-                if (!isDisabled) this.apiUnlearnUnignore();
-              }}
-            >
-              <i className="fa fa-undo"/> Unlearn
-            </div>
-          </>
-        )}
-        {canEdit && (
-          <>
-            <div className="separator"></div>
-            <DeleteFlashcardModal
-              courseId={this.props.problem.courseId}
-              problemIds={[this.props.problem.id]}
-              onDelete={this.onDeleteSuccess}
-              toggler={<div className="option delete-option"><i className="fa fa-trash"/> Delete</div>}
-            />
-          </>
-        )}
-      </div>
+      <ul className="standard-tooltip-dropdown">
+        <FlashcardDropdownOptions
+          problem={this.props.problem}
+          canEdit={this.canIEditCourse()}
+          closeDropdown={this.closeDropdown}
+          onSaved={this.props.uiUpdateProblem}
+          onDelete={this.onDeleteSuccess}
+          onIgnore={ifIgnored ? undefined : this.apiIgnore}
+          onUnignore={ifIgnored ? this.apiUnlearnUnignore : undefined}
+          onUnlearn={puil && !ifIgnored ? this.apiUnlearnUnignore : undefined}
+        />
+      </ul>
     );
   }
 
-  renderThreeDotsMenu = () => {
-    return (
-      <StandardTooltip
-        tooltipEl={this.renderOptionsDropdown()}
-        tooltipProps={{
-          className: 'problem-options-dropdown standard-tooltip -no-padding -dark',
-          interactive: true,
-          placement: 'bottom-end',
-          trigger: 'mouseenter click',
-          arrow: false
-        }}
-        width={120}
-      >
-        <button type="button" className="three-dots-menu">
-          <i className="fa fa-ellipsis-v"/>
-        </button>
-      </StandardTooltip>
-    );
-  }
+  renderThreeDotsMenu = () =>
+    <StandardTooltip
+      tooltipEl={this.renderDropdown()}
+      tooltipProps={{
+        interactive: true,
+        placement: 'bottom-end',
+        trigger: 'mouseenter click',
+        arrow: false,
+        onCreate: (instance) => { this.tippyInstance = instance; }
+      }}
+    >
+      <button type="button" className="three-dots-menu">
+        <i className="fa fa-ellipsis-v"/>
+      </button>
+    </StandardTooltip>
 
   render = () => {
     const puil = this.state.puil;
