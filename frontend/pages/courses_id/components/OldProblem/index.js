@@ -203,6 +203,9 @@ class OldProblem extends React.Component {
   ifLastChecked = () =>
     this.props.idsOfCheckedProblems[this.props.idsOfCheckedProblems.length - 1] === this.props.problem.id
 
+  ifNoOtherFlashcardIsChecked = () =>
+    this.props.idsOfCheckedProblems.every((id) => id === this.props.problem.id)
+
   uiCheck = () => {
     if (!this.ifChecked()) {
       this.props.updateIdsOfCheckedProblems([...this.props.idsOfCheckedProblems, this.props.problem.id]);
@@ -256,7 +259,7 @@ class OldProblem extends React.Component {
         />
 
         {
-          this.props.idsOfCheckedProblems.length === 0 &&
+          this.ifNoOtherFlashcardIsChecked() &&
           <button
             type="button"
             tabIndex={-1}
@@ -266,7 +269,7 @@ class OldProblem extends React.Component {
         }
 
         {
-          this.props.idsOfCheckedProblems.length === 0 &&
+          this.ifNoOtherFlashcardIsChecked() &&
           <button
             type="button"
             tabIndex={-1}

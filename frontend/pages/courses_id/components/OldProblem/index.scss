@@ -1,7 +1,7 @@
 @use '~/css/variables.scss';
 
 .-there-are-no-checked-problems{
-  .checkbox:hover + section.flashcard-buttons{
+  .checkbox:hover ~ section.flashcard-buttons{
     opacity: 1;
   }
   section.flashcard-buttons:hover{
