@@ -827,6 +827,12 @@ body.-bright-theme{
     .skills .progress-bar{
       background: rgba(65, 52, 44, 0.1) !important;
       span.n-of-flashcards{ color: rgb(118, 100, 86); }
+      // [claude comment] one green, also on hover (where .wrapper .skill.-folder:hover would make it darker)
+      > div.inner{
+        background-color: #58bb7d !important;
+        background-image: none !important;
+        box-shadow: none !important;
+      }
     }
     .stats{
       h1 .folder-name{ color: rgb(65, 52, 44); }
