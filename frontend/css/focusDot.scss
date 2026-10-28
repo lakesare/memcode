@@ -1,0 +1,9 @@
+// [claude comment] the green dot of the focused course or folder (Settings.focusedCourseId, Settings.focusedFolderId)
+$green: #4ade80;
+
+@mixin focus-dot($size){
+  width: $size;
+  height: $size;
+  border-radius: 50%;
+  background: $green;
+}

@@ -1,5 +1,6 @@
 @use '~/css/variables.scss';
 @use '~/css/menu.scss';
+@use '~/css/focusDot.scss';
 
 $yellowish: rgb(247, 248, 228);
 
@@ -137,6 +138,14 @@ body.-bright-theme .-articles-page{
       }
       .course-li.-review a:hover { background: rgba(212, 85, 18, 0.33); }
       .course-li.-learn a:hover { background: rgba(33, 165, 130, 0.42); }
+
+      .focus-line{
+        color: rgb(118, 100, 86);
+        .name{ color: rgb(65, 52, 44); }
+        button.focus-dot:hover, button.focus-dot:focus-visible{ background: rgba(33, 165, 130, 0.2); }
+        .unfocus-hint, .refocus{ color: variables.$learn-button-color; }
+        &.-off .focus-dot::before{ background: rgba(65, 52, 44, 0.2); }
+      }
     }
 
     .current-user .tippy-box{
@@ -759,7 +768,7 @@ body.-bright-theme{
           &.-on{ background: rgba(33, 165, 130, 0.3); color: rgb(65, 52, 44); }
         }
         .focus-switch-dot{ background: rgba(65, 52, 44, 0.2); }
-        .focus-switch-dot.-on{ background: #4ade80; }
+        .focus-switch-dot.-on{ background: focusDot.$green; }
       }
     }
     .folder-input{

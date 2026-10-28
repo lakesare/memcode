@@ -1,23 +1,72 @@
 @use 'sass:color';
 @use '~/css/variables.scss';
+@use '~/css/focusDot.scss';
 
 :local(.tooltip){
-  .focus-note{
+  .focus-line{
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 10px;
-    padding: 6px 10px 8px;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 10px 7px 5px;
+    color: rgba(255, 255, 255, 0.6);
     font-size: 12px;
-    opacity: 0.85;
-    .unfocus{
+    .name{
+      color: rgb(238, 236, 246);
+    }
+    .focused-on{
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .focus-dot{
+      position: relative;
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
       padding: 0;
       border: none;
-      background: none;
-      color: variables.$purple;
-      font: inherit;
-      text-decoration: underline;
+      border-radius: 50%;
+      background: transparent;
+      &::before{
+        @include focusDot.focus-dot(8px);
+        content: '';
+        position: absolute;
+        top: 6px;
+        left: 6px;
+      }
+    }
+    button.focus-dot{
       cursor: pointer;
+      &:hover, &:focus-visible{
+        background: rgba(74, 222, 128, 0.2);
+        & ~ .focused-on{ display: none; }
+        & ~ .unfocus-hint{ display: inline; }
+      }
+    }
+    .unfocus-hint{
+      display: none;
+      color: focusDot.$green;
+    }
+
+    &.-off{
+      .focus-dot::before{
+        background: rgba(255, 255, 255, 0.25);
+      }
+      .refocus{
+        min-width: 0;
+        overflow: hidden;
+        padding: 0;
+        border: none;
+        background: none;
+        color: focusDot.$green;
+        font: inherit;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        cursor: pointer;
+        .name{ color: inherit; }
+        &:hover{ text-decoration: underline; }
+      }
     }
   }
   .empty-focus{

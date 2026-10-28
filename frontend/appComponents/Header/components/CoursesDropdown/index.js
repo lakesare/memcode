@@ -20,7 +20,8 @@ class CoursesDropdown extends React.Component {
   state = {
     searchString: '',
     isDropdownVisible: '',
-    ifShining: false
+    ifShining: false,
+    unfocused: null
   }
 
   shine = () => clickShine(this, 'ifShining')
@@ -84,36 +85,53 @@ class CoursesDropdown extends React.Component {
     return pinned;
   }
 
-  // [claude comment] what the list and the review count are narrowed to: { kind: 'course' | 'folder', name }, or null
+  // [claude comment] what the list and the review count are narrowed to: { kind: 'course' | 'folder', id, name }, or null
   focusOf = () => {
     const { focusedCourseId, focusedFolderId } = this.props.Settings;
     if (focusedCourseId) {
       const dto = this.props.My.courses.find((someDto) => someDto.course.id === focusedCourseId);
-      return { kind: 'course', name: dto ? dto.course.title : `#${focusedCourseId}` };
+      return { kind: 'course', id: focusedCourseId, name: dto ? dto.course.title : `#${focusedCourseId}` };
     }
     const folder = focusedFolderId && this.props.My.courseFolders ? this.props.My.courseFolders.find((f) => f.id === focusedFolderId) : null;
-    return folder ? { kind: 'folder', name: folder.name } : null;
+    return folder ? { kind: 'folder', id: folder.id, name: folder.name } : null;
   }
 
-  unfocus = () => {
+  unfocus = (focus) => {
     this.props.SettingsActions.updateSetting('focusedCourseId', null);
     this.props.SettingsActions.updateSetting('focusedFolderId', null);
+    this.setState({ unfocused: focus });
   }
 
-  renderFocusNote = (focus) =>
-    <div className="focus-note">
-      Focused on the {focus.kind} "{focus.name}"
-      <button type="button" className="unfocus" onClick={this.unfocus}>Show all courses</button>
+  refocus = () => {
+    const focus = this.state.unfocused;
+    this.props.SettingsActions.updateSetting(focus.kind === 'course' ? 'focusedCourseId' : 'focusedFolderId', focus.id);
+    this.setState({ unfocused: null });
+  }
+
+  // [claude comment] the focus is only switched off through the dot, so that it isn't switched off by accident
+  renderFocusLine = (focus) =>
+    <div className="focus-line">
+      <button type="button" className="focus-dot" aria-label="Unfocus" onClick={() => this.unfocus(focus)}/>
+      <span className="focused-on">Focused on the {focus.kind} <span className="name">{focus.name}</span></span>
+      <span className="unfocus-hint">Unfocus, show all courses</span>
+    </div>
+
+  renderUnfocusedLine = (focus) =>
+    <div className="focus-line -off">
+      <span className="focus-dot" aria-hidden="true"/>
+      <span className="focused-on">Showing all courses ·</span>
+      <button type="button" className="refocus" onClick={this.refocus}>Focus on <span className="name">{focus.name}</span> again</button>
     </div>
 
   renderDropdown = () => {
     const focus = this.focusOf();
+    const courseDtos = this.getCourseDtos();
     if (!this.props.My.coursesAlreadyFetched) {
       return <div style={{ padding: "5px 10px", fontSize: "12px" }}>Loading courses...</div>;
-    } else if (this.getCourseDtos().length === 0 && this.getPinnedCourses().length === 0) {
+    } else if (courseDtos.length === 0 && this.getPinnedCourses().length === 0) {
       return focus ?
         <div className={css.tooltip}>
-          {this.renderFocusNote(focus)}
+          {this.renderFocusLine(focus)}
           <div className="empty-focus">{focus.kind === 'course' ? 'You are not learning this course.' : 'You are not learning any course in this folder.'}</div>
         </div> :
         <div style={{ padding: "5px 10px", fontSize: "12px" }}>
@@ -122,7 +140,8 @@ class CoursesDropdown extends React.Component {
         </div>;
     } else {
       return <div className={css.tooltip}>
-        {focus && this.renderFocusNote(focus)}
+        {focus && this.renderFocusLine(focus)}
+        {!focus && this.state.unfocused && this.renderUnfocusedLine(this.state.unfocused)}
         <div className="pinned-courses">
           {this.getPinnedCourses().map((courseDto) =>
             <CourseCard
@@ -144,7 +163,7 @@ class CoursesDropdown extends React.Component {
         </div>
 
         <div className="all-courses">
-          {this.filterCoursesForSearchString(this.getCourseDtos()).map((courseDto) =>
+          {this.filterCoursesForSearchString(courseDtos).map((courseDto) =>
             <CourseCard
               key={courseDto.course.id}
               courseDto={courseDto}
@@ -181,7 +200,7 @@ class CoursesDropdown extends React.Component {
         // plugins: [hideOnEsc],
         onShow: () => {
           // This is primarily for courses to renew!
-          this.setState({ searchString: '' });
+          this.setState({ searchString: '', unfocused: null });
         },
         // visible: this.state.isDropdownVisible,
         // onClickOutside: this.uiHideDropdown
