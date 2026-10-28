@@ -102,6 +102,11 @@ body.-bright-theme .-articles-page{
         background: transparent !important;
         color: rgb(65, 52, 44) !important;
       }
+      // [claude comment] under a "Focused on" line a little lighter, so the two stand apart - a band across the dropdown, with square corners
+      .focus-line ~ .search-courses .standard-input.-TextInput{
+        background: rgba(255, 255, 255, 0.3) !important;
+        border-radius: 0 !important;
+      }
       a.title{
         background: rgba(157, 101, 101, 0.07);
       }
@@ -737,33 +742,19 @@ body.-bright-theme{
       background: rgb(234, 225, 220);
       color: rgb(65, 52, 44);
       &:hover{ background: rgb(222, 210, 203); }
-      // [claude comment] the open folder dark, as it is light in the dark theme
-      &.-active{
+      // [claude comment] the open folder and the folders it is in dark, as they are light in the dark theme
+      &.-active, &.-open{
         background: rgb(65, 52, 44);
         color: rgb(250, 246, 243);
         .count{ color: rgba(250, 246, 243, 0.6); }
         .count .menu-arrow{ color: rgb(250, 246, 243); }
       }
-      &.-open{ background: rgb(214, 200, 192); }
       &.-same-folder{ box-shadow: 0 0 0 2px rgba(65, 52, 44, 0.25); }
       .count{ color: rgb(118, 100, 86); }
       // [claude comment] through .count, to outweigh the component's white arrow
       .count .menu-arrow{ color: rgb(65, 52, 44); }
     }
-    // [claude comment] the open nested folder in the colour of the folder it is in, as in the dark theme
-    &.-nested{
-      border-top-color: rgba(65, 52, 44, 0.12);
-      .folder-tab.-active{
-        background: rgb(214, 200, 192);
-        color: rgb(65, 52, 44);
-        .count{ color: rgb(118, 100, 86); }
-        .count .menu-arrow{ color: rgb(65, 52, 44); }
-        // [claude comment] the count gives way to the arrow, as on every tab with a menu (FolderTabs)
-        @media(hover: hover){
-          &.-menu-tab:hover .count, &.-menu-tab[aria-expanded="true"] .count{ color: transparent; }
-        }
-      }
-    }
+    &.-nested{ border-top-color: rgba(65, 52, 44, 0.12); }
     // [claude comment] the folder picker on a phone - through its holders, to outweigh the component's own selectors
     &.-picker .picker-holder .folder-picker-button{
       color: rgb(26, 18, 13);

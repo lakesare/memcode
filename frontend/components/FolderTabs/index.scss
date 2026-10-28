@@ -33,8 +33,8 @@
       cursor: pointer;
       &:hover{ background: rgba(255, 255, 255, 0.1); }
       &.-active{ background: rgba(255, 255, 255, 0.22); }
-      // [claude comment] a folder whose nested folder is the one shown
-      &.-open{ background: rgba(255, 255, 255, 0.14); }
+      // [claude comment] a folder whose nested folder is the one shown - in the colour of the open folder, so the whole path to it looks selected
+      &.-open{ background: rgba(255, 255, 255, 0.22); }
       &.-all{ margin-left: auto; }
       &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
       &.-same-folder{ box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
@@ -216,8 +216,6 @@
       padding-top: 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
       .folder-tab, .folder-input{ height: 30px; }
-      // [claude comment] the open nested folder in the colour of the folder it is in
-      .folder-tab.-active{ background: rgba(255, 255, 255, 0.14); }
     }
 
     .folder-input{
