@@ -705,7 +705,12 @@ class Courses extends React.Component {
               selected === 'unsorted' ? <p className="empty">Every course is in a folder.</p> :
               this.coursesInTree(courseDtos, selected).length > 0 ? null :
               !this.props.isCurrentUser ? <p className="empty">No public courses in this folder.</p> :
-              <p className="empty">No courses in this folder yet.<br/>To move a course here, drag it to the tab "{this.state.folders.find((f) => f.id === selected).name}" above.</p>
+              <div className="no-courses">
+                <p className="empty">No courses in this folder yet.<br/>To move a course here, drag it to the tab "{this.state.folders.find((f) => f.id === selected).name}" above.</p>
+                <div className="buttons">
+                  <CreateCourseButton folderId={selected}><button type="button" className="button create-course">Create a course</button></CreateCourseButton>
+                </div>
+              </div>
             ) :
             <>
               {

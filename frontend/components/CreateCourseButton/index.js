@@ -9,13 +9,14 @@ class CreateCourseButton extends React.Component {
   static propTypes = {
     currentUser: PropTypes.oneOfType([PropTypes.object, PropTypes.bool]).isRequired,
     children: PropTypes.node.isRequired,
+    folderId: PropTypes.number
   }
 
   render = () => {
     if (this.props.currentUser) {
       // User is authenticated, show course creation modal
       return (
-        <CourseCreationModal toggler={this.props.children} />
+        <CourseCreationModal toggler={this.props.children} folderId={this.props.folderId}/>
       );
     } else {
       // User is not authenticated, show sign-in modal
