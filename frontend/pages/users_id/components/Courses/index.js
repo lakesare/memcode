@@ -10,6 +10,7 @@ import StandardTooltip from '~/components/StandardTooltip';
 import CreateCourseButton from '~/components/CreateCourseButton';
 import AnkiImportModal from '~/appComponents/AnkiImportModal';
 import FolderTabs from '~/components/FolderTabs';
+import folderTabsCss from '~/components/FolderTabs/index.scss';
 import folderTree from '~/components/FolderTabs/folderTree';
 import ImportCoursesModal from './components/ImportCoursesModal';
 import PublicFolderModal from './components/PublicFolderModal';
@@ -88,6 +89,8 @@ class Courses extends React.Component {
     // [claude comment] /folders/:id - the folder the page opens on
     initialFolderId: PropTypes.number,
     ifFolderLink: PropTypes.bool,
+    // [claude comment] () => the page leaves the shared link's view for the folder tabs
+    onLeaveFolderLink: PropTypes.func,
     // [claude comment] on someone else's page: their public folders ({ id, name, parentId, ifPublic }) and which of their public courses are in which ([{ courseId, folderId }]) - null on the user's own page
     publicFolders: PropTypes.array,
     publicPlacements: PropTypes.array,
@@ -434,7 +437,8 @@ class Courses extends React.Component {
             <SignInButtons text="Sign up with"/>
           </div>
         }
-        tooltipProps={{ interactive: true, trigger: 'click', placement: 'bottom', appendTo: () => document.body }}
+        // [claude comment] the lighter tooltip, as it opens over the course cards, which have the colour of the usual one
+        tooltipProps={{ interactive: true, trigger: 'mouseenter click', placement: 'bottom', appendTo: () => document.body, className: 'standard-tooltip -dark' }}
       >
         <button type="button" className="button learn-all">Learn {coursesText(courses.length)}</button>
       </StandardTooltip>;
@@ -562,9 +566,35 @@ class Courses extends React.Component {
   renderMarkAfter = (folder) =>
     this.props.isCurrentUser && this.props.Settings.focusedFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>
 
-  renderFolders = (courseDtos, ifPicker = false) =>
+  // [claude comment] "All", then the folders down to the open one, as tabs - "All" or a folder above shows the folder tabs (the open folder of "All" being the first one)
+  renderFolderPath = (courseDtos, folderId) => {
+    const path = this.pathOf(folderId);
+    const leaveTo = (selectedFolder) => {
+      this.props.onLeaveFolderLink();
+      this.setState({ selectedFolder });
+    };
+    return <div className={folderTabsCss.folderTabs}>
+      <nav className="folder-tabs folder-path" aria-label="Folder path">
+        <button type="button" className="folder-tab" onClick={() => leaveTo(this.defaultFolderIdOf(this.state.folders))}>All</button>
+        {path.map((f) =>
+          <React.Fragment key={f.id}>
+            <span className="separator">·</span>
+            <button
+              type="button"
+              className={`folder-tab ${f.id === folderId ? '-active' : ''}`}
+              aria-current={f.id === folderId ? 'page' : undefined}
+              onClick={() => { if (f.id !== folderId) leaveTo(f.id); }}
+            >
+              {f.name}<span className="count">{this.coursesInTree(courseDtos, f.id).length}</span>
+            </button>
+          </React.Fragment>
+        )}
+      </nav>
+    </div>;
+  }
+
+  renderFolders = (courseDtos) =>
     <FolderTabs
-      ifPicker={ifPicker}
       folders={this.state.folders}
       ifPinned={ifBooksFolder}
       selected={this.state.selectedFolder}
@@ -677,11 +707,12 @@ class Courses extends React.Component {
         this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
       const importFolder = this.state.folders.find((f) => f.id === this.state.importIntoFolderId);
       const ifShowingFolders = (this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos);
-      // [claude comment] someone else's folder opened by its shared link: the folder picker is the title, on every screen
-      const ifSharedFolder = !this.props.isCurrentUser && !this.props.folderNotice && ifShowingFolders && this.props.ifFolderLink;
-      return <section className={`${css.main} ${(this.state.ifPhone || ifSharedFolder) && ifShowingFolders ? '-with-picker' : ''} ${ifSharedFolder ? '-shared-folder' : ''}`}>
+      // [claude comment] a folder opened by its address (a shared link): its name as the title and the path to it in place of the folder tabs, on every screen
+      const ifSharedFolder = !this.props.folderNotice && ifShowingFolders && this.props.ifFolderLink && typeof selected === 'number';
+      return <section className={`${css.main} ${this.state.ifPhone && ifShowingFolders && !ifSharedFolder ? '-with-picker' : ''}`}>
         {
-          !ifSharedFolder &&
+          ifSharedFolder ?
+            <h1>{this.state.folders.find((f) => f.id === selected).name}</h1> :
             <h1>
               <button
                 type="button"
@@ -693,7 +724,7 @@ class Courses extends React.Component {
             </h1>
         }
         {this.renderFolderNotice()}
-        {ifShowingFolders && this.renderFolders(courseDtos, ifSharedFolder)}
+        {ifShowingFolders && (ifSharedFolder ? this.renderFolderPath(courseDtos, selected) : this.renderFolders(courseDtos))}
         {ifShowingFolders && this.renderFolderBar(courseDtos)}
         {
           courseDtos.length === 0 ?

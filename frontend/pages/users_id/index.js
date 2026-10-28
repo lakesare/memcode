@@ -41,6 +41,8 @@ class Page_users_id extends React.Component {
       this.apiGetPage();
     }
     if (prevProps.match.params.id !== this.props.match.params.id) this.setState({ ifFolderLink: !!this.props.match.params.folderId });
+    // [claude comment] e.g. the avatar in the header, a link to the plain /users/:id
+    if (prevProps.match.params.folderId && !this.props.match.params.folderId) this.setState({ ifFolderLink: false });
   }
 
   // [claude comment] /users/:id, /users/:id/folders/:folderId, or an old /folders/:folderId link - which gets the address of the folder once its user is known
@@ -111,6 +113,7 @@ class Page_users_id extends React.Component {
           createdCourses={createdCourses}
           ifCreatedCoursesLoaded={ifCreatedCoursesLoaded}
           ifFolderLink={this.state.ifFolderLink}
+          onLeaveFolderLink={() => this.setState({ ifFolderLink: false })}
         />
       </section>
 

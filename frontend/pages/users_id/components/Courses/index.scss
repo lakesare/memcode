@@ -24,7 +24,14 @@
     }
   }
 
-  &.-shared-folder .folder-bar{ padding-left: 0; }
+  .folder-path{
+    .separator{
+      margin: 0 2px;
+      font-weight: 700;
+      opacity: 0.4;
+    }
+    .folder-tab[aria-current="page"]{ cursor: default; }
+  }
 
   // [claude comment] on a phone the folder picker under it names what is shown
   &.-with-picker > h1{
@@ -79,13 +86,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 18px;
-    margin: -14px 0 24px;
-    // [claude comment] in line with the names on the tabs above
-    padding-left: 14px;
+    margin: -6px 0 32px;
     font-size: 13px;
-
-    // [claude comment] the globe starts at the left edge of the tabs and the cards, as a tab's name does on someone else's page
-    &.-own{ padding-left: 0; }
 
     .folder-stats, .public-note{
       color: rgba(255, 255, 255, 0.7);

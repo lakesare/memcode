@@ -431,7 +431,7 @@ body.-bright-theme .-articles-page{
       background: none !important;
     }
     &:hover, &.-focusable-link:hover{
-      background: rgb(250, 240, 235) !important;
+      background: rgb(214, 200, 192) !important;
       filter: none !important;
       opacity: 1 !important;
     }
@@ -515,7 +515,28 @@ body.-bright-theme .-articles-page{
 
   section.amount-footer{
     &.-review, &.-learn{ color: white !important; }
-    &.-next-due{ color: rgb(65, 52, 44) !important; }
+    // [claude comment] the purple of the "n flashcards" footer of the other course cards (CourseCardSimple)
+    &.-next-due{
+      background: rgb(136, 125, 220);
+      color: white !important;
+      i.timer-icon{ color: white !important; }
+    }
+  }
+
+  // [claude comment] the "⋯" of a course card and its menu, in the colours of the folder menus
+  .standard-course-card{
+    > .card-menu-button{
+      color: rgb(65, 52, 44);
+      &:hover, &[aria-expanded="true"]{ text-shadow: none; }
+    }
+    > .card-menu{
+      background: rgb(234, 225, 220);
+      box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
+      button{
+        color: rgb(65, 52, 44);
+        &:hover{ background: rgba(214, 186, 175, 0.55); }
+      }
+    }
   }
 
   div.learn-and-review-buttons a.link{
@@ -721,12 +742,13 @@ body.-bright-theme{
         background: rgb(65, 52, 44);
         color: rgb(250, 246, 243);
         .count{ color: rgba(250, 246, 243, 0.6); }
-        .menu-arrow{ color: rgb(250, 246, 243); }
+        .count .menu-arrow{ color: rgb(250, 246, 243); }
       }
       &.-open{ background: rgb(214, 200, 192); }
       &.-same-folder{ box-shadow: 0 0 0 2px rgba(65, 52, 44, 0.25); }
       .count{ color: rgb(118, 100, 86); }
-      .menu-arrow{ color: rgb(65, 52, 44); }
+      // [claude comment] through .count, to outweigh the component's white arrow
+      .count .menu-arrow{ color: rgb(65, 52, 44); }
     }
     // [claude comment] the open nested folder in the colour of the folder it is in, as in the dark theme
     &.-nested{
@@ -735,7 +757,11 @@ body.-bright-theme{
         background: rgb(214, 200, 192);
         color: rgb(65, 52, 44);
         .count{ color: rgb(118, 100, 86); }
-        .menu-arrow{ color: rgb(65, 52, 44); }
+        .count .menu-arrow{ color: rgb(65, 52, 44); }
+        // [claude comment] the count gives way to the arrow, as on every tab with a menu (FolderTabs)
+        @media(hover: hover){
+          &.-menu-tab:hover .count, &.-menu-tab[aria-expanded="true"] .count{ color: transparent; }
+        }
       }
     }
     // [claude comment] the folder picker on a phone - through its holders, to outweigh the component's own selectors
@@ -761,13 +787,15 @@ body.-bright-theme{
       button{
         @include menu.bright-menu-item;
         &.danger-text{ color: rgb(190, 60, 50); }
-        .switch{
+        // [claude comment] through .toggle, to outweigh the component's white switch
+        &.toggle .switch{
           background: rgba(65, 52, 44, 0.1);
           color: rgb(118, 100, 86);
           &.-on{ background: rgba(33, 165, 130, 0.3); color: rgb(65, 52, 44); }
         }
-        .focus-switch-dot{ background: rgba(65, 52, 44, 0.2); }
-        .focus-switch-dot.-on{ background: focusDot.$green; }
+        // [claude comment] the colour of the "Off" switch below it
+        &.toggle .focus-switch-dot{ background: rgba(65, 52, 44, 0.1); }
+        &.toggle .focus-switch-dot.-on{ background: focusDot.$green; }
       }
     }
     .folder-input{
