@@ -60,7 +60,7 @@ class Page_admin_analytics extends React.Component {
   state = {
     tab: 'timeline',
     days: 7,
-    ifOnlyInteracted: false,
+    ifOnlyInteracted: true,
     speGetVisits: {},
     speGetAnalytics: {}
   }

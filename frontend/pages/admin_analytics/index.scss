@@ -18,6 +18,7 @@
   }
 
   table.timeline{
+    width: 100%;
     margin-top: 24px;
     th, td{ padding: 14px 24px 14px 0; }
     th{ padding-top: 0; padding-bottom: 8px; white-space: nowrap; }
@@ -35,6 +36,8 @@
       .-yes{ color: rgb(90, 200, 130); }
       .-no{ color: rgb(255, 120, 100); }
     }
+    // [claude comment] long addresses with no spaces (typos, query strings) break anywhere rather than make the table wider than the page
+    .pages, .actions{ overflow-wrap: anywhere; }
     .from{
       max-width: 280px;
       overflow-wrap: anywhere;
