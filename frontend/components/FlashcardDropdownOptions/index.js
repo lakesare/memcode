@@ -4,7 +4,7 @@ import DeleteFlashcardModal from '~/appComponents/DeleteFlashcardModal';
 const blue = 'rgb(120, 175, 244)';
 const red  = 'rgb(252, 126, 126)';
 
-// [claude comment] the flashcard's <li>s of a <ul className="standard-tooltip-dropdown"> - Ignore, Unignore and Unlearn are only shown when their handler is passed
+// [claude comment] the flashcard's <li>s of a <ul className="standard-menu"> - Ignore, Unignore and Unlearn are only shown when their handler is passed
 class FlashcardDropdownOptions extends React.Component {
   static propTypes = {
     problem: PropTypes.object.isRequired,

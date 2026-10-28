@@ -207,7 +207,7 @@ class CuilButtons extends React.Component {
     </StandardTooltip>
 
   renderDropdown = () =>
-    <ul className="standard-tooltip-dropdown">
+    <ul className="standard-menu">
       {(!this.ifReviewMode() || !this.props.currentProblem) && <>
       {
         this.props.canIEditCourse &&
@@ -561,7 +561,10 @@ class CuilButtons extends React.Component {
 
           <StandardTooltip
             tooltipEl={this.renderDropdown()}
+            width="max-content"
             tooltipProps={{
+              className: 'standard-menu-tooltip',
+              arrow: false,
               interactive: true,
               placement: 'bottom-end',
               trigger: 'click',

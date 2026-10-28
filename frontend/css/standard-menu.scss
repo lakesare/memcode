@@ -1,0 +1,41 @@
+@use '~/css/menu.scss';
+
+// [claude comment] a dropdown that looks like the folder menus of FolderTabs: <StandardTooltip width="max-content" tooltipProps={{ className: 'standard-menu-tooltip', arrow: false }}> around a <ul className="standard-menu">
+.tippy-box.standard-menu-tooltip{
+  @include menu.menu-box;
+  > .tippy-content{
+    padding: 0;
+  }
+}
+
+.standard-menu{
+  max-width: calc(100vw - 32px);
+  li > button, li > a{
+    @include menu.menu-item;
+    display: block;
+    width: 100%;
+    text-align: right;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    .comment{
+      padding-top: 2px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 12px;
+      font-weight: 400;
+    }
+  }
+}
+
+body.-bright-theme{
+  .tippy-box.standard-menu-tooltip{
+    @include menu.bright-menu-box;
+  }
+  .standard-menu li > button, .standard-menu li > a{
+    @include menu.bright-menu-item;
+    // [claude comment] outweighs the options' inline colors
+    color: rgb(65, 52, 44) !important;
+    .comment{
+      color: rgb(118, 100, 86);
+    }
+  }
+}

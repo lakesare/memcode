@@ -1,7 +1,7 @@
 
 :local(section.actions){
   // Default: hide mobile-only duplicates in dropdown
-  .standard-tooltip-dropdown {
+  .standard-menu {
     li.mobile-only-edit-button,
     li.mobile-only-import-button {
       display: none;
@@ -348,7 +348,7 @@
         }
         // show the mobile-only items inside the tooltip dropdown
         .learn-and-review-buttons {
-          .standard-tooltip-dropdown {
+          .standard-menu {
             li.mobile-only-edit-button,
             li.mobile-only-import-button {
               display: block;

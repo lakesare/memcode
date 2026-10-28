@@ -115,7 +115,7 @@ class ProblemWrapper extends React.Component {
     const puil = this.state.puil;
     const ifIgnored = puil && puil.ifIgnored === true;
     return (
-      <ul className="standard-tooltip-dropdown">
+      <ul className="standard-menu">
         <FlashcardDropdownOptions
           problem={this.props.problem}
           canEdit={this.canIEditCourse()}
@@ -133,7 +133,9 @@ class ProblemWrapper extends React.Component {
   renderThreeDotsMenu = () =>
     <StandardTooltip
       tooltipEl={this.renderDropdown()}
+      width="max-content"
       tooltipProps={{
+        className: 'standard-menu-tooltip',
         interactive: true,
         placement: 'bottom-end',
         trigger: 'mouseenter click',

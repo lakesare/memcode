@@ -1,4 +1,5 @@
 @use '~/css/variables.scss';
+@use '~/css/menu.scss';
 
 $yellowish: rgb(247, 248, 228);
 
@@ -746,14 +747,11 @@ body.-bright-theme{
       &:hover, &[aria-expanded="true"]{ background: rgb(234, 225, 220); }
     }
     .folder-menu-holder .folder-menu, .folder-tab-holder .folder-menu{
-      background: rgb(234, 225, 220);
-      box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
+      @include menu.bright-menu-box;
       .question, .menu-note{ color: rgb(118, 100, 86); }
       .separator{ background: rgba(65, 52, 44, 0.12); }
       button{
-        color: rgb(65, 52, 44);
-        &:hover{ background: rgba(214, 186, 175, 0.55); }
-        &:disabled{ background: transparent; }
+        @include menu.bright-menu-item;
         &.danger-text{ color: rgb(190, 60, 50); }
         .switch{
           background: rgba(65, 52, 44, 0.1);
