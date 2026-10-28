@@ -153,5 +153,5 @@ export { placeInBooksFolder };
 export default {
   getMyCourseFolders, placeCourses,
   setFolderPublic, makeCoursesPublic, getPublicFolders, learnFolder,
-  createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder
+  createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder, nestFolder: folders.nestFolder
 };

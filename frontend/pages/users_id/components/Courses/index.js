@@ -66,7 +66,8 @@ const initialSelectedFolderOf = (props) => {
   if (props.initialFolderId) {
     return props.initialFolderId;
   } else if (props.isCurrentUser) {
-    return lastSelectedFolder;
+    // [claude comment] with a focus, the page opens on it (defaultFolderIdOf once the folders are there) rather than on the folder open when the page was left
+    return props.Settings.focusedFolderId || props.Settings.focusedCourseId ? null : lastSelectedFolder;
   } else {
     return folders ? firstFolderIdOf(folders) : null;
   }
@@ -112,8 +113,10 @@ class Courses extends React.Component {
     // [claude comment] 'everything' (every course, by clicking the "Courses" heading), 'unsorted' (courses in no folder) or a folder id - starts on the leftmost folder
     selectedFolder: initialSelectedFolderOf(this.props),
     draggedCourseId: null,
-    // [claude comment] the folder "Import courses" moves courses into
-    importIntoFolderId: null,
+    // [claude comment] while "Bulk import courses" is open
+    ifImporting: false,
+    // [claude comment] the folder "New course inside" makes the course in
+    createInFolderId: null,
     // [claude comment] whether the courses the user made but isn't learning are shown - switched in the folders "⋯" menu
     ifShowingNotLearned: readIfShowingNotLearned(),
     // [claude comment] a folder change just failed because the server can't be reached - folders are read-only offline
@@ -196,7 +199,7 @@ class Courses extends React.Component {
       return {
         folders,
         placements,
-        selectedFolder: ifSelectedExists ? state.selectedFolder : this.defaultFolderIdOf(folders)
+        selectedFolder: ifSelectedExists ? state.selectedFolder : this.defaultFolderIdOf(folders, placements)
       };
     })
 
@@ -226,9 +229,19 @@ class Courses extends React.Component {
     this.load();
   }
 
-  // [claude comment] the page opens on the focused folder, otherwise on the leftmost one
-  defaultFolderIdOf = (folders) => {
-    const focusedFolder = this.props.isCurrentUser ? folders.find((f) => f.id === this.props.Settings.focusedFolderId) : null;
+  // [claude comment] on the user's own page: the focused folder, or the folder the focused course is in - null for neither, or a course in no folder
+  focusedFolderIdOf = (placements) => {
+    if (!this.props.isCurrentUser) return null;
+    const { focusedFolderId, focusedCourseId } = this.props.Settings;
+    if (focusedFolderId) return focusedFolderId;
+    const placedIn = focusedCourseId && placements ? placements[focusedCourseId] : null;
+    return placedIn ? placedIn : null;
+  }
+
+  // [claude comment] the page opens on the focused folder (or that of the focused course), so the folders leading to it are open; otherwise on the leftmost one
+  defaultFolderIdOf = (folders, placements = this.state.placements) => {
+    const focusedId = this.focusedFolderIdOf(placements);
+    const focusedFolder = focusedId ? folders.find((f) => f.id === focusedId) : null;
     return focusedFolder ? focusedFolder.id : firstFolderIdOf(folders);
   }
 
@@ -241,6 +254,9 @@ class Courses extends React.Component {
       const myCourses = this.props.My.courses.map(MyModel.dtoToCourseCardProps)
         .map((dto) => ({ ...dto, type: 'learnReview', ifShowingPublicMark: dto.course.user_id === this.props.userId }));
       MyModel.sortByHowMuchToDo(myCourses);
+      // [claude comment] the focused course first, however much it has to review
+      const focusedIndex = myCourses.findIndex((dto) => dto.course.id === this.props.Settings.focusedCourseId);
+      if (focusedIndex > 0) myCourses.unshift(...myCourses.splice(focusedIndex, 1));
       const withMadePublic = (dto) => (this.state.madePublicCourseIds.includes(dto.course.id) ? { ...dto, course: { ...dto.course, if_public: true } } : dto);
 
       const additionalCourses = this.state.ifShowingNotLearned ?
@@ -300,6 +316,11 @@ class Courses extends React.Component {
   moveFolder = (folderId, direction) => {
     this.setState((state) => ({ folders: folderTree.swapWithNeighbour(state.folders, folderId, direction, ifBooksFolder) }));
     api.post.CourseFolderApi.moveFolder(false, { folderId, direction }).then(this.saveFoldersOffline, this.onChangeFailed);
+  }
+
+  nestFolder = (folderId, parentId, beforeFolderId) => {
+    this.setState((state) => ({ folders: folderTree.nestedInto(state.folders, folderId, parentId, beforeFolderId) }));
+    api.post.CourseFolderApi.nestFolder(false, { folderId, parentId, beforeFolderId }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
   // [claude comment] the courses and folders inside move up into the folder it was in (as deleteFolder on the server does)
@@ -378,6 +399,8 @@ class Courses extends React.Component {
   }
 
   globeRef = React.createRef()
+
+  createCourseTogglerRef = React.createRef()
 
   // ___public folders
   // [claude comment] whether the folder's link shows something: a public course in a public folder, in this folder or in one nested in it
@@ -526,12 +549,20 @@ class Courses extends React.Component {
   }
 
   // [claude comment] the switch shows only when there are such courses to show or hide
-  renderGeneralMenuItems = () =>
-    this.props.createdCourses.some((dto) => !this.props.My.courses.some((myDto) => myDto.course.id === dto.course.id)) &&
-    <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifShowingNotLearned} className="toggle" onClick={this.toggleNotLearned}>
-      Courses I'm not learning
-      <span className={`switch ${this.state.ifShowingNotLearned ? '-on' : ''}`}>{this.state.ifShowingNotLearned ? 'On' : 'Off'}</span>
-    </button>
+  renderGeneralMenuItems = (close) =>
+    <>
+      {
+        this.state.folders.length > 0 &&
+        <button type="button" role="menuitem" onClick={() => { close(); this.setState({ ifImporting: true }); }}>Bulk import courses</button>
+      }
+      {
+        this.props.createdCourses.some((dto) => !this.props.My.courses.some((myDto) => myDto.course.id === dto.course.id)) &&
+        <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifShowingNotLearned} className="toggle" onClick={this.toggleNotLearned}>
+          Courses I'm not learning
+          <span className={`switch ${this.state.ifShowingNotLearned ? '-on' : ''}`}>{this.state.ifShowingNotLearned ? 'On' : 'Off'}</span>
+        </button>
+      }
+    </>
 
   renderFolderMenuItems = (folder, close) => {
     const ifFocused = this.props.Settings.focusedFolderId === folder.id;
@@ -540,10 +571,19 @@ class Courses extends React.Component {
         Focus
         <span className={`focus-switch-dot ${ifFocused ? '-on' : ''}`} aria-hidden="true"/>
       </button>
-      <button type="button" role="menuitem" onClick={() => { close(); this.setState({ importIntoFolderId: folder.id }); }}>Bulk import courses</button>
       {this.renderPublicMenuItems(folder, close)}
     </>;
   }
+
+  // [claude comment] the menu closes on the click, which would take a modal opened from inside it along - so the course creation modal is opened through a toggler that stays on the page (renderCourseCreation)
+  renderNewItemsInside = (folder, close) =>
+    <button type="button" role="menuitem" onClick={() => { close(); this.setState({ createInFolderId: folder.id }, () => this.createCourseTogglerRef.current.click()); }}>New course inside</button>
+
+  renderCourseCreation = () =>
+    this.props.isCurrentUser &&
+    <CreateCourseButton folderId={this.state.createInFolderId === null ? undefined : this.state.createInFolderId}>
+      <button type="button" ref={this.createCourseTogglerRef} style={{ display: 'none' }} aria-hidden="true" tabIndex={-1}/>
+    </CreateCourseButton>
 
   renderPublicMenuItems = (folder, close) =>
     <>
@@ -563,8 +603,19 @@ class Courses extends React.Component {
   renderMark = (folder) =>
     this.props.isCurrentUser && folder.ifPublic && <span className="public-mark" title="Public"><Icon name="public"/></span>
 
+  // [claude comment] the tab of the focused folder (or of the folder the focused course is in), or while it isn't shown (a folder it is in isn't open) the shown tab of the folder it is in - in the picker on a phone, which lists every folder, that folder itself
+  focusDotFolderId = () => {
+    const focusedId = this.focusedFolderIdOf(this.state.placements);
+    if (!focusedId || this.state.ifPhone) return focusedId;
+    const path = this.pathOf(focusedId);
+    const openIds = typeof this.state.selectedFolder === 'number' ? this.pathOf(this.state.selectedFolder).map((f) => f.id) : [];
+    const shownCount = path.findIndex((f, i) => i > 0 && !openIds.includes(path[i - 1].id));
+    const shown = path[shownCount === -1 ? path.length - 1 : shownCount - 1];
+    return shown ? shown.id : null;
+  }
+
   renderMarkAfter = (folder) =>
-    this.props.isCurrentUser && this.props.Settings.focusedFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>
+    this.props.isCurrentUser && this.focusDotFolderId() === folder.id && <span className="focus-dot" aria-label="Focused"/>
 
   // [claude comment] "All", then the folders down to the open one, as tabs - "All" or a folder above shows the folder tabs (the open folder of "All" being the first one)
   renderFolderPath = (courseDtos, folderId) => {
@@ -608,11 +659,13 @@ class Courses extends React.Component {
       onCreateFolder={this.createFolder}
       onRenameFolder={this.renameFolder}
       onMoveFolder={this.moveFolder}
+      onNestFolder={this.nestFolder}
       onDeleteFolder={this.deleteFolder}
       everythingCount={this.countOf('everything', this.everyCourse(courseDtos).length)}
       ifCountsComplete={this.props.ifCreatedCoursesLoaded !== false}
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
+      renderNewItemsInside={this.renderNewItemsInside}
       renderMark={this.renderMark}
       renderMarkAfter={this.renderMarkAfter}
       ifReadOnly={!this.props.isCurrentUser}
@@ -705,7 +758,6 @@ class Courses extends React.Component {
       const visible =
         selected === 'everything' ? this.everyCourse(courseDtos) :
         this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
-      const importFolder = this.state.folders.find((f) => f.id === this.state.importIntoFolderId);
       const ifShowingFolders = (this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos);
       // [claude comment] a folder opened by its address (a shared link): its name as the title and the path to it in place of the folder tabs, on every screen
       const ifSharedFolder = !this.props.folderNotice && ifShowingFolders && this.props.ifFolderLink && typeof selected === 'number';
@@ -752,13 +804,18 @@ class Courses extends React.Component {
             </>
         }
         {this.state.publicFolderPrompt && this.renderPublicFolderModal(courseDtos)}
+        {this.renderCourseCreation()}
         {
-          importFolder &&
+          this.state.ifImporting &&
           <ImportCoursesModal
-            folder={importFolder}
-            courseDtos={courseDtos.filter((dto) => this.folderIdOf(dto.course.id) !== importFolder.id)}
-            onImport={(courseIds) => { this.setState({ importIntoFolderId: null }); this.placeCourses(courseIds, importFolder.id); }}
-            onClose={() => this.setState({ importIntoFolderId: null })}
+            folders={this.state.folders}
+            ifPinned={ifBooksFolder}
+            countOf={(folderId) => this.coursesInTree(courseDtos, folderId).length}
+            initialFolderId={typeof selected === 'number' ? selected : null}
+            courseDtos={courseDtos}
+            folderIdOf={this.folderIdOf}
+            onImport={(courseIds, folderId) => { this.setState({ ifImporting: false }); this.placeCourses(courseIds, folderId); }}
+            onClose={() => this.setState({ ifImporting: false })}
           />
         }
       </section>;

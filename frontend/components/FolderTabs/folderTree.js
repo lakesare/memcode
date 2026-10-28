@@ -56,4 +56,21 @@ const withoutFolder = (folders, folderId) => {
   };
 };
 
-export default { childrenOf, pathOf, treeOf, folderToShow, ifTopLevelNamed, swapWithNeighbour, withoutFolder };
+// [claude comment] the folder moved into the row in parentId (null for the top row), before beforeId or at the end, with the folders nested in it - as CourseFolderApi.nestFolder does
+const nestedInto = (folders, folderId, parentId, beforeId) => {
+  const folder = folders.find((f) => f.id === folderId);
+  const rest = folders.filter((f) => f.id !== folderId);
+  const beforeIndex = beforeId ? rest.findIndex((f) => f.id === beforeId) : -1;
+  rest.splice(beforeIndex === -1 ? rest.length : beforeIndex, 0, { ...folder, parentId });
+  return rest;
+};
+
+// [claude comment] whether the folder can go into the row in parentId: not into itself or a folder nested in it, and the pinned folder neither moves nor holds folders
+const ifCanPlace = (folders, folderId, parentId, ifPinned) => {
+  const folder = folders.find((f) => f.id === folderId);
+  const parent = parentId ? folders.find((f) => f.id === parentId) : null;
+  return !!folder && !ifPinned(folder) && !(parent && ifPinned(parent)) &&
+    !(parentId && pathOf(folders, parentId).some((f) => f.id === folderId));
+};
+
+export default { childrenOf, pathOf, treeOf, folderToShow, ifTopLevelNamed, swapWithNeighbour, withoutFolder, nestedInto, ifCanPlace };

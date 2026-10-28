@@ -1,6 +1,7 @@
 import Urls from '~/services/Urls';
 import api from '~/api';
 import MyDuck from '~/ducks/MyDuck';
+import SettingsDuck from '~/ducks/SettingsDuck';
 
 import { Link } from 'react-router';
 import CourseModal from '~/components/CourseActions/components/CourseModal';
@@ -13,6 +14,8 @@ class CourseCardLearnReview extends React.Component {
   static propTypes = {
     currentUser: PropTypes.object.isRequired,
     MyActions: PropTypes.object.isRequired,
+    Settings: PropTypes.object.isRequired,
+    SettingsActions: PropTypes.object.isRequired,
 
     courseDto: PropTypes.shape({
       course: PropTypes.object.isRequired,
@@ -65,11 +68,24 @@ class CourseCardLearnReview extends React.Component {
       {
         this.state.ifMenuOpen &&
         <div className="card-menu" role="menu" onClick={this.stopEvent}>
+          <button type="button" role="menuitemcheckbox" aria-checked={this.ifFocused()} className="toggle" onClick={this.toggleFocus}>
+            Focus
+            <span className={`focus-switch-dot ${this.ifFocused() ? '-on' : ''}`} aria-hidden="true"/>
+          </button>
           {ifAuthor && <button type="button" role="menuitem" onClick={() => this.setState({ ifMenuOpen: false, ifEditing: true })}>Edit course</button>}
           <button type="button" role="menuitem" onClick={() => { this.setState({ ifMenuOpen: false }); this.stopLearning(); }}>Stop learning</button>
         </div>
       }
     </>;
+  }
+
+  ifFocused = () =>
+    this.props.Settings.focusedCourseId === this.props.courseDto.course.id
+
+  // [claude comment] focusing on a course replaces the focus on a folder, as in the course page's menu (CuilButtons)
+  toggleFocus = () => {
+    this.props.SettingsActions.updateSetting('focusedFolderId', null);
+    this.props.SettingsActions.updateSetting('focusedCourseId', this.ifFocused() ? null : this.props.courseDto.course.id);
   }
 
   renderEditModal = () =>
@@ -150,9 +166,11 @@ class CourseCardLearnReview extends React.Component {
 
 export default connect(
   (state) => ({
-    currentUser: state.global.Authentication.currentUser
+    currentUser: state.global.Authentication.currentUser,
+    Settings: state.global.Settings
   }),
   (dispatch) => ({
-    MyActions: MyDuck.getActions(dispatch)
+    MyActions: MyDuck.getActions(dispatch),
+    SettingsActions: SettingsDuck.getActions(dispatch)
   })
 )(CourseCardLearnReview);

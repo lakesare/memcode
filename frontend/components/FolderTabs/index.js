@@ -21,6 +21,8 @@ class FolderTabs extends React.Component {
     ifDragging: PropTypes.bool.isRequired,
     // [claude comment] (folderId) => the dragged item was dropped onto that folder's tab (null for "All")
     onDrop: PropTypes.func.isRequired,
+    // [claude comment] (folderId, parentId, beforeFolderId) => a folder tab was dropped: into another folder (the middle of its tab), next to one (its left or right edge), or onto "All" (parentId null, the top row) - folders can be dragged only when it's given
+    onNestFolder: PropTypes.func,
     // [claude comment] what is in the folders, for texts: 'course' or 'book'
     itemName: PropTypes.string.isRequired,
     onCreateFolder: PropTypes.func.isRequired,
@@ -30,6 +32,8 @@ class FolderTabs extends React.Component {
     // [claude comment] (close) => menu items of the "⋯" menu after "New folder"; (folder, close) => menu items of a folder's menu before the common ones; (folder) => something shown before a tab's name
     renderGeneralMenuItems: PropTypes.func,
     renderFolderMenuItems: PropTypes.func,
+    // [claude comment] (folder, close) => menu items right after "New folder inside", for making an item in the folder
+    renderNewItemsInside: PropTypes.func,
     renderMark: PropTypes.func,
     renderMarkAfter: PropTypes.func,
     // [claude comment] how many items there are in all - given when the picker on a phone offers to show every item (selected 'everything')
@@ -39,17 +43,21 @@ class FolderTabs extends React.Component {
     // [claude comment] someone else's public folders - only opened, no menus
     ifReadOnly: PropTypes.bool,
     // [claude comment] the name of the tab of the items in no folder
-    allName: PropTypes.string
+    allName: PropTypes.string,
+    // [claude comment] the folder picker of a phone on every screen - for choosing a folder (in ImportCoursesModal)
+    ifPicker: PropTypes.bool
   }
 
   static defaultProps = {
     renderGeneralMenuItems: () => null,
     renderFolderMenuItems: () => null,
+    renderNewItemsInside: () => null,
     renderMark: () => null,
     renderMarkAfter: () => null,
     ifCountsComplete: true,
     ifReadOnly: false,
-    allName: 'All'
+    allName: 'All',
+    ifPicker: false
   }
 
   state = {
@@ -61,6 +69,9 @@ class FolderTabs extends React.Component {
     dropFolderId: null,
     // [claude comment] while dragging: the folder whose nested folders are shown after holding the item over its tab, so it can be dropped into one of them
     peekFolderId: null,
+    // [claude comment] the folder whose tab is being dragged, and where over the tab under it: 'before', 'into' or 'after'
+    draggedFolderId: null,
+    dropZone: null,
     // [claude comment] on a phone the tabs are a folder picker, with the open folder's options in the "⋯" menu
     ifPhone: phoneMedia.ifPhone()
   }
@@ -87,12 +98,12 @@ class FolderTabs extends React.Component {
 
   onDocumentDragEnd = () => {
     clearTimeout(this.peekTimeout);
-    this.setState({ dropFolderId: null, peekFolderId: null });
+    this.setState({ dropFolderId: null, peekFolderId: null, draggedFolderId: null, dropZone: null });
   }
 
   // [claude comment] "All" shows only while something is in no folder - and during a drag, so things can be dragged back out of folders
   ifShowingAll = () =>
-    this.props.folders.length === 0 || this.props.ownCountOf(null) > 0 || this.props.ifDragging
+    this.props.folders.length === 0 || this.props.ownCountOf(null) > 0 || this.props.ifDragging || this.state.draggedFolderId !== null
 
   componentDidUpdate = () => {
     this.avoidEmptySelection();
@@ -104,7 +115,7 @@ class FolderTabs extends React.Component {
     if (selected === 'unsorted' && !this.ifShowingAll()) {
       const first = this.childrenOf(null)[0];
       if (first) this.props.onSelect(folderTree.folderToShow(this.props.folders, first.id, this.props.ownCountOf, this.props.ifPinned));
-    } else if (typeof selected === 'number' && !this.state.ifPhone && this.props.ifCountsComplete && !this.props.ifDragging && this.ifEmptyWithFolders(selected)) {
+    } else if (typeof selected === 'number' && !this.state.ifPhone && !this.props.ifPicker && this.props.ifCountsComplete && !this.props.ifDragging && this.ifEmptyWithFolders(selected)) {
       this.props.onSelect(folderTree.folderToShow(this.props.folders, selected, this.props.ownCountOf, this.props.ifPinned));
     }
   }
@@ -150,14 +161,48 @@ class FolderTabs extends React.Component {
   ifDraggedFrom = (folderId) =>
     this.props.ifDragging && this.props.draggedFromFolderId === (folderId === 'unsorted' ? null : folderId)
 
+  // [claude comment] the left quarter of a tab puts the dragged folder before it, the right quarter after it, the middle into it; "All" moves it to the end of the top row
+  dropZoneOf = (event, folderId) => {
+    if (folderId === 'unsorted') return 'into';
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    return x < 0.25 ? 'before' : (x > 0.75 ? 'after' : 'into');
+  }
+
+  // [claude comment] { parentId, beforeFolderId } for the dragged folder dropped there, or null where it can't go (or would stay where it is)
+  folderDropOf = (folderId, zone) => {
+    const folders = this.props.folders;
+    const dragged = folders.find((f) => f.id === this.state.draggedFolderId);
+    const target = folderId === 'unsorted' ? null : folders.find((f) => f.id === folderId);
+    let drop;
+    if (!target) {
+      drop = dragged.parentId ? { parentId: null, beforeFolderId: null } : null;
+    } else if (target.id === dragged.id || (zone !== 'into' && this.props.ifPinned(target))) {
+      drop = null;
+    } else if (zone === 'into') {
+      drop = dragged.parentId === target.id ? null : { parentId: target.id, beforeFolderId: null };
+    } else {
+      const parentId = target.parentId ? target.parentId : null;
+      const row = this.childrenOf(parentId).filter((f) => f.id !== dragged.id);
+      const next = row[row.indexOf(target) + 1];
+      drop = { parentId, beforeFolderId: zone === 'before' ? target.id : (next ? next.id : null) };
+    }
+    return drop && folderTree.ifCanPlace(folders, dragged.id, drop.parentId, this.props.ifPinned) ? drop : null;
+  }
+
   dropClassOf = (folderId) =>
-    this.state.dropFolderId !== folderId ? '' : (this.ifDraggedFrom(folderId) ? '-same-folder' : '-drop-target')
+    this.state.dropFolderId !== folderId ? '' :
+    this.state.draggedFolderId !== null ?
+      (this.folderDropOf(folderId, this.state.dropZone) ? { before: '-drop-before', into: '-drop-target', after: '-drop-after' }[this.state.dropZone] : '') :
+    (this.ifDraggedFrom(folderId) ? '-same-folder' : '-drop-target')
 
   dropProps = (folderId) => ({
     onDragOver: (event) => {
-      if (!this.props.ifDragging) return;
+      if (!this.props.ifDragging && this.state.draggedFolderId === null) return;
+      const zone = this.state.draggedFolderId !== null ? this.dropZoneOf(event, folderId) : null;
+      if (zone !== this.state.dropZone) this.setState({ dropZone: zone });
       // [claude comment] the folder the dragged item is already in takes no drop - its tab says so instead
-      if (!this.ifDraggedFrom(folderId)) {
+      if (this.state.draggedFolderId !== null ? this.folderDropOf(folderId, zone) : !this.ifDraggedFrom(folderId)) {
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
       }
@@ -173,13 +218,30 @@ class FolderTabs extends React.Component {
     onDrop: (event) => {
       event.preventDefault();
       clearTimeout(this.peekTimeout);
-      this.setState({ dropFolderId: null, peekFolderId: null });
-      if (!this.ifDraggedFrom(folderId)) this.props.onDrop(folderId === 'unsorted' ? null : folderId);
+      const draggedFolderId = this.state.draggedFolderId;
+      const drop = draggedFolderId !== null ? this.folderDropOf(folderId, this.dropZoneOf(event, folderId)) : null;
+      this.setState({ dropFolderId: null, peekFolderId: null, draggedFolderId: null, dropZone: null });
+      if (draggedFolderId !== null) {
+        if (drop) this.props.onNestFolder(draggedFolderId, drop.parentId, drop.beforeFolderId);
+      } else if (!this.ifDraggedFrom(folderId)) {
+        this.props.onDrop(folderId === 'unsorted' ? null : folderId);
+      }
     }
   })
 
+  // [claude comment] a folder tab is dragged onto another folder's tab to go into it - the pinned folder stays where it is
+  dragProps = (folder) =>
+    this.props.onNestFolder && !this.props.ifReadOnly && !this.props.ifPinned(folder) ? {
+      draggable: true,
+      onDragStart: (event) => {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', folder.name);
+        this.setState({ draggedFolderId: folder.id, menu: null });
+      }
+    } : {}
+
   renderSameFolderHint = (folderId) =>
-    this.state.dropFolderId === folderId && this.ifDraggedFrom(folderId) &&
+    this.state.draggedFolderId === null && this.state.dropFolderId === folderId && this.ifDraggedFrom(folderId) &&
     <span className="same-folder-hint" role="status">Same folder {this.props.itemName} is already in</span>
 
   // ___menus
@@ -227,15 +289,17 @@ class FolderTabs extends React.Component {
               !this.props.ifPinned(folder) &&
               <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, newFolder: { parentId: folder.id, name: '' } })}>New folder inside</button>
             }
-            <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename</button>
+            {this.props.renderNewItemsInside(folder, this.closeMenu)}
+            <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename folder</button>
             {
-              !this.props.ifPinned(folder) && movableFolders.length > 1 &&
+              // [claude comment] where folder tabs can be dragged, they are moved by dragging instead
+              !this.props.ifPinned(folder) && movableFolders.length > 1 && (this.state.ifPhone || !this.props.onNestFolder) &&
               <span className="move-row">
                 <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, -1)}>{this.state.ifPhone ? '↑ move up' : '← move left'}</button>
                 <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, 1)}>{this.state.ifPhone ? 'move down ↓' : 'move right →'}</button>
               </span>
             }
-            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState((state) => ({ menu: { ...state.menu, ifConfirmingDelete: true } }))}>Delete</button>
+            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState((state) => ({ menu: { ...state.menu, ifConfirmingDelete: true } }))}>Delete folder</button>
           </>
       }
     </>;
@@ -282,6 +346,7 @@ class FolderTabs extends React.Component {
           className={`folder-tab ${this.props.ifPinned(f) ? '-pinned' : ''} ${selected === f.id ? '-active' : ''} ${selected !== f.id && ifOnPath ? '-open' : ''} ${ifMenuTab ? '-menu-tab' : ''} ${this.dropClassOf(f.id)}`}
           onClick={() => this.onTabClick(f, ifMenuTab, ifMenuOpen)}
           {...this.dropProps(f.id)}
+          {...this.dragProps(f)}
         >
           {f.name}
           {this.props.renderMark(f)}
@@ -415,7 +480,7 @@ class FolderTabs extends React.Component {
   }
 
   render = () => {
-    if (this.state.ifPhone) return this.renderPicker();
+    if (this.state.ifPhone || this.props.ifPicker) return this.renderPicker();
     const selected = this.props.selected;
     const topRow = this.childrenOf(null);
     return <div className={css.folderTabs}>

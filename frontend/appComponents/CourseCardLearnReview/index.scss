@@ -1,4 +1,5 @@
 @use '~/css/variables.scss';
+@use '~/css/focusDot.scss';
 
 :local(.CourseCardLearnReview){
   position: relative;
@@ -72,6 +73,21 @@
       white-space: nowrap;
       cursor: pointer;
       &:hover{ background: rgba(255, 255, 255, 0.1); }
+      // [claude comment] "Focus" with the dot of the folder menu (FolderTabs)
+      &.toggle{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .focus-switch-dot{
+        width: 9px;
+        height: 9px;
+        margin-right: 4px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        &.-on{ background: focusDot.$green; }
+      }
     }
   }
 

@@ -1,5 +1,30 @@
 :local(.importCourses){
   .standard-modal__main{
+    // [claude comment] the folder picker (FolderTabs) as a field: the chosen folder in a box, the list of folders under it - through its own classes, to outweigh the picker's title-sized look
+    .into-folder{
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 20px;
+      .label{ font-size: 13px; color: rgba(255, 255, 255, 0.7); }
+      > div{ margin-bottom: 0; }
+      .folder-tabs.-picker .picker-holder{
+        flex: 1;
+        .folder-picker-button{
+          width: 100%;
+          justify-content: space-between;
+          height: 40px;
+          padding: 0 10px 0 12px;
+          border: 1px solid rgba(255, 255, 255, 0.25);
+          border-radius: 6px;
+          font-size: 15px;
+          font-weight: 500;
+          &:hover{ border-color: rgba(255, 255, 255, 0.45); }
+          .chevron{ font-size: 20px; }
+        }
+        .picker-list{ width: 100%; }
+      }
+    }
     .by, .categories{
       display: flex;
       flex-wrap: wrap;

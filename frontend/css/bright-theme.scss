@@ -540,6 +540,8 @@ body.-bright-theme .-articles-page{
       button{
         color: rgb(65, 52, 44);
         &:hover{ background: rgba(214, 186, 175, 0.55); }
+        .focus-switch-dot{ background: rgba(65, 52, 44, 0.1); }
+        .focus-switch-dot.-on{ background: focusDot.$green; }
       }
     }
   }

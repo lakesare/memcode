@@ -37,6 +37,18 @@
       &.-open{ background: rgba(255, 255, 255, 0.22); }
       &.-all{ margin-left: auto; }
       &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
+      // [claude comment] a dragged folder goes before or after this tab - a line on that side
+      &.-drop-before::before, &.-drop-after::after{
+        content: '';
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        width: 3px;
+        border-radius: 2px;
+        background: rgba(106, 174, 255, 0.9);
+      }
+      &.-drop-before::before{ left: -5px; }
+      &.-drop-after::after{ right: -5px; }
       &.-same-folder{ box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
       position: relative;
       .same-folder-hint{

@@ -97,7 +97,32 @@ const folderApi = ({ table, pinnedName, moveContentsUp }) => {
     response.success({});
   };
 
-  return { mustOwnFolder, pinnedFolderIdOf, findOrCreateFolder, getMyFolders, createFolder, renameFolder, deleteFolder, moveFolder };
+  // [claude comment] body: { folderId, parentId, beforeFolderId } - the folder, with what's in it and the folders nested in it, goes into the row in parentId (null for the top row), before beforeFolderId or at the end; the pinned folder neither moves nor holds folders, and a folder can't go into itself or a folder nested in it
+  const nestFolder = async (request, response) => {
+    const userId = request.currentUser && request.currentUser.id;
+    const folder = await mustOwnFolder(request.body['folderId'], request.currentUser);
+    const parent = request.body['parentId'] ? await mustOwnFolder(request.body['parentId'], request.currentUser) : null;
+    if (ifPinned(folder) || (parent && ifPinned(parent))) return response.validation([`The folder "${pinnedName}" stays in the top row and holds no folders`]);
+    for (let ancestor = parent; ancestor; ancestor = ancestor.parentId ? await knex(table).where({ id: ancestor.parentId }).first() : null) {
+      if (ancestor.id === folder.id) return response.validation(['A folder can\'t go into itself or a folder nested in it']);
+    }
+    const parentId = parent ? parent.id : null;
+    const row = knex(table).where({ userId });
+    const ids = (await (parentId ? row.where({ parentId }) : row.whereNull('parentId')).orderBy(['position', 'createdAt']))
+      .map((f) => f.id)
+      .filter((id) => id !== folder.id);
+    const beforeIndex = ids.indexOf(parseInt(request.body['beforeFolderId']));
+    ids.splice(beforeIndex === -1 ? ids.length : beforeIndex, 0, folder.id);
+    await knex.transaction(async (trx) => {
+      await trx(table).where({ id: folder.id }).update({ parentId });
+      for (const [position, id] of ids.entries()) {
+        await trx(table).where({ id }).update({ position });
+      }
+    });
+    response.success({});
+  };
+
+  return { mustOwnFolder, pinnedFolderIdOf, findOrCreateFolder, getMyFolders, createFolder, renameFolder, deleteFolder, moveFolder, nestFolder };
 };
 
 export default folderApi;
