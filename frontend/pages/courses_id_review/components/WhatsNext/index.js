@@ -53,7 +53,7 @@ class WhatsNext extends React.Component {
   renderCourses = () => {
     let courseDtos = this.props.My.courses.map(MyModel.dtoToCourseCardProps);
 
-    courseDtos = MyModel.filterCoursesByFolder(courseDtos, this.props.Settings.focusedFolderId, this.props.My);
+    courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings, this.props.My);
 
     const toReview = MyModel.getDtosToReview(courseDtos);
     // Also from the same category is a sweet idea.

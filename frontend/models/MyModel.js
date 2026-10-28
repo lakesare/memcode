@@ -160,6 +160,12 @@ const filterCoursesByFolder = (courses, folderId, My) => {
   return courses.filter((dto) => folderIds.includes(My.coursePlacements[dto.course.id]));
 };
 
+// [claude comment] the focused course if there is one, otherwise the courses of the focused folder (and the folders nested in it)
+const filterCoursesByFocus = (courses, Settings, My) =>
+  Settings.focusedCourseId ?
+    courses.filter((dto) => dto.course.id === Settings.focusedCourseId) :
+    filterCoursesByFolder(courses, Settings.focusedFolderId, My);
+
 export default {
   getLearnedProblems,
   isProblemToReview, isProblemToLearn,
@@ -173,4 +179,5 @@ export default {
   dateToDueIn,
   dtoToCourseCardProps,
   filterCoursesByFolder,
+  filterCoursesByFocus,
 };

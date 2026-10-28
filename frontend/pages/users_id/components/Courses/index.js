@@ -28,6 +28,18 @@ const ifBooksFolder = folderTree.ifTopLevelNamed('Books');
 // [claude comment] the folder open when the page was left, so coming back to the page shows the same folder
 let lastSelectedFolder = null;
 
+// [claude comment] the folder tab counts of the user's own page from its last complete load - shown until the courses they made but don't learn arrive, so the tabs don't grow (and wrap onto another line) once they do
+const savedCountsKey = (userId) => `courses.folderCounts.${userId}`;
+
+const readSavedCounts = (userId) => {
+  try {
+    const counts = JSON.parse(localStorage.getItem(savedCountsKey(userId)));
+    return counts && typeof counts === 'object' ? counts : null;
+  } catch {
+    return null;
+  }
+};
+
 const readIfShowingNotLearned = () => {
   try {
     return localStorage.getItem('courses.ifShowingNotLearned') !== 'false';
@@ -129,6 +141,7 @@ class Courses extends React.Component {
   }
 
   componentDidUpdate = (prevProps, prevState) => {
+    if (this.props.isCurrentUser && this.props.ifCreatedCoursesLoaded !== false && this.state.folders) this.saveCounts();
     if (this.props.isCurrentUser) lastSelectedFolder = this.state.selectedFolder;
     if (!this.props.isCurrentUser && (this.props.publicFolders !== prevProps.publicFolders || this.props.publicPlacements !== prevProps.publicPlacements)) {
       const folders = publicFoldersOf(this.props);
@@ -336,6 +349,7 @@ class Courses extends React.Component {
   }
 
   toggleFocus = (folderId) => {
+    this.props.SettingsActions.updateSetting('focusedCourseId', null);
     this.props.SettingsActions.updateSetting('focusedFolderId', this.props.Settings.focusedFolderId === folderId ? null : folderId);
   }
 
@@ -555,8 +569,8 @@ class Courses extends React.Component {
       ifPinned={ifBooksFolder}
       selected={this.state.selectedFolder}
       onSelect={(selectedFolder) => this.setState({ selectedFolder })}
-      countOf={(folderId) => this.coursesInTree(courseDtos, folderId).length}
-      ownCountOf={(folderId) => this.coursesIn(courseDtos, folderId).length}
+      countOf={(folderId) => this.countOf(folderId, this.coursesInTree(courseDtos, folderId).length)}
+      ownCountOf={(folderId) => this.countOf(`own:${folderId}`, this.coursesIn(courseDtos, folderId).length)}
       ifDragging={!!this.state.draggedCourseId}
       draggedFromFolderId={this.state.draggedCourseId ? this.folderIdOf(this.state.draggedCourseId) : undefined}
       onDrop={(folderId) => { if (this.state.draggedCourseId) { this.placeCourses([this.state.draggedCourseId], folderId); this.setState({ draggedCourseId: null }); } }}
@@ -565,7 +579,7 @@ class Courses extends React.Component {
       onRenameFolder={this.renameFolder}
       onMoveFolder={this.moveFolder}
       onDeleteFolder={this.deleteFolder}
-      everythingCount={this.everyCourse(courseDtos).length}
+      everythingCount={this.countOf('everything', this.everyCourse(courseDtos).length)}
       ifCountsComplete={this.props.ifCreatedCoursesLoaded !== false}
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
@@ -574,6 +588,29 @@ class Courses extends React.Component {
       ifReadOnly={!this.props.isCurrentUser}
       allName={this.props.isCurrentUser ? 'All' : 'Other courses'}
     />
+
+  countsOf = (courseDtos) => {
+    const counts = { everything: this.everyCourse(courseDtos).length, 'own:null': this.coursesIn(courseDtos, null).length };
+    this.state.folders.forEach((f) => {
+      counts[f.id] = this.coursesInTree(courseDtos, f.id).length;
+      counts[`own:${f.id}`] = this.coursesIn(courseDtos, f.id).length;
+    });
+    return counts;
+  }
+
+  // [claude comment] the count so far, or the saved one while the courses the user made aren't here yet
+  countOf = (key, count) => {
+    if (!this.props.isCurrentUser || this.props.ifCreatedCoursesLoaded !== false) return count;
+    if (this.savedCounts === undefined) this.savedCounts = readSavedCounts(this.props.userId);
+    return this.savedCounts && this.savedCounts[key] !== undefined ? Math.max(count, this.savedCounts[key]) : count;
+  }
+
+  saveCounts = () => {
+    const json = JSON.stringify(this.countsOf(this.getCourseDtos()));
+    if (json === this.savedCountsJson) return;
+    this.savedCountsJson = json;
+    try { localStorage.setItem(savedCountsKey(this.props.userId), json); } catch { /* [claude comment] the tabs then grow once the courses arrive */ }
+  }
 
   // [claude comment] courses are dragged between folders only on the user's own page
   cardWrapper = () => (this.props.isCurrentUser ? this.wrapCard : undefined)

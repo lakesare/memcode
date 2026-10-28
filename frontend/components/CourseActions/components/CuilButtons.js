@@ -97,6 +97,14 @@ class CuilButtons extends React.Component {
 
   ifReviewMode = () => this.props.type === 'review'
 
+  // [claude comment] focusing on a course replaces the focus on a folder (Settings.focusedFolderId)
+  toggleFocus = () => {
+    const courseId = this.props.courseDto.course.id;
+    this.props.SettingsActions.updateSetting('focusedFolderId', null);
+    this.props.SettingsActions.updateSetting('focusedCourseId', this.props.Settings.focusedCourseId === courseId ? null : courseId);
+    this.closeDropdown();
+  }
+
   renderLearnButton = () =>
     <Link
       to={`/courses/${this.props.courseDto.course.id}/learn`}
@@ -299,6 +307,22 @@ class CuilButtons extends React.Component {
             </div>
             <div className="comment -white">
               Pin your course to see it in the header.
+            </div>
+          </button>
+        </li>
+      }
+
+      {
+        this.ifCourseIsLearnedAndActive() &&
+        <li>
+          <button type="button" onClick={this.toggleFocus}>
+            <div className="text">{this.props.Settings.focusedCourseId === this.props.courseDto.course.id ? 'Unfocus' : 'Focus'}</div>
+            <div className="comment -white">
+              {
+                this.props.Settings.focusedCourseId === this.props.courseDto.course.id ?
+                  'Show all your courses in the header and its review count again.' :
+                  'Show only this course in the header and its review count.'
+              }
             </div>
           </button>
         </li>
