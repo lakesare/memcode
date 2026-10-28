@@ -25,6 +25,16 @@ const browserOf = (userAgent) => {
   return [browser ? browser : 'unknown browser', os ? os[1] : null].filter(Boolean).join(' · ');
 };
 
+// [claude comment] 'HU' => 'Hungary'
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const countryNameOf = (code) => {
+  try {
+    return countryNames.of(code);
+  } catch {
+    return code;
+  }
+};
+
 const actionText = (action, courseTitleOf) => {
   const course = action.courseId ? <Link to={untracked(`/courses/${action.courseId}`)}>{courseTitleOf(action.courseId)}</Link> : null;
   if (action.kind === 'signed up') {
@@ -125,7 +135,7 @@ class Page_admin_analytics extends React.Component {
                   <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
                   <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
                 {visit.userAgent && <div className="user-agent" title={visit.userAgent}>{browserOf(visit.userAgent)}</div>}
-                {visit.ipAddress && <div className="ip-address">{visit.ipAddress}{visit.country && ` · ${visit.country}`}</div>}
+                {visit.ipAddress && <div className="ip-address">{visit.ipAddress}{visit.country && ` · ${countryNameOf(visit.country)}`}</div>}
                 {visit.ifDataCentreIp === true && <div className="likely-bot">LIKELY BOT</div>}
               </td>
               <td className="from">
