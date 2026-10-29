@@ -46,9 +46,9 @@ class Page_privacy extends React.Component {
 
           {this.renderSection('Browser Extension',
             <>
-              <p>The "Save to memcode" browser extension sends a page to memcode only when you click to save it - the extension's button, or "Save page to memcode" / "Save link to memcode" in the right-click menu. It then sends that page's address and its contents as your browser shows them, so memcode can keep the article as a book in your library. Pages you don't save are never read or sent.</p>
+              <p>The memread browser extension sends a page to memcode only when you save it - with the memread button, or "Save page to memread" / "Save link to memread" in the right-click menu. It then sends that page's address and its contents as your browser shows them, so memcode can keep the article as a book in your library. Pages you don't save are never read or sent.</p>
 
-              <p>To save pages to your account, the extension keeps your memcode login on your device (in the extension's own storage). It picks it up when you open memcode while logged in, and doesn't collect anything else.</p>
+              <p>To save pages to your account, memread keeps your memcode login on your device (in the extension's own storage). It picks it up when you open memcode while logged in, and doesn't collect anything else.</p>
             </>
           )}
 

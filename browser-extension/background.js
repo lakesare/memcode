@@ -1,6 +1,7 @@
 /* global iconAnimation */
 
 const DEFAULT_SERVER = 'https://www.memcode.com';
+const LOCALHOST = 'http://localhost/*';
 
 // [claude comment] the latest save of every tab: { saveId, url, state: 'saved' | 'failed' | 'removed', title, server, bookUrl, ifReady, bookTitle, error, ifLoggedOut } - 'saved' from the click on, while the server is still making the book (ifReady once it has, bookTitle is the name memcode gave it); the popup only shows it, so closing the popup doesn't stop a save
 const savesByTab = {};
@@ -14,6 +15,12 @@ let pendingSave = null;
 let lastSaveId = 0;
 
 const CANT_READ = "This page can't be saved - Firefox doesn't let extensions read its own pages (like about: pages or addons.mozilla.org).";
+
+// [claude comment] memcode's library page (/books) reads its list again when a save changes it - memcodeLogin.js passes this on to the page as a 'memread-books-changed' event
+const tellLibrary = async (server) => {
+  const tabs = await browser.tabs.query({}).catch(() => []);
+  tabs.filter((tab) => tab.url && tab.url.startsWith(`${server}/`)).forEach((tab) => browser.tabs.sendMessage(tab.id, { type: 'booksChanged' }).catch(() => {}));
+};
 
 const serverOf = async () => {
   const { server } = await browser.storage.local.get('server');
@@ -85,6 +92,7 @@ const sendPage = async (tabId, saveId, server, token, readPage, resolvePdfId) =>
     resolvePdfId(null);
     const current = savesByTab[tabId];
     if (current && current.saveId === saveId && current.state === 'saved') update(tabId, { ...current, state: 'failed', ...changes });
+    tellLibrary(server);
   };
   try {
     const { url, title, html } = await readPage();
@@ -97,7 +105,7 @@ const sendPage = async (tabId, saveId, server, token, readPage, resolvePdfId) =>
       const body = await response.json().catch(() => null);
       if (response.status === 401 || (typeof body === 'string' && /authorization|jwt|token/i.test(body))) {
         pendingSave = { tabId, page: { url, title }, readPage: async () => ({ url, title, html }) };
-        fail({ ifLoggedOut: true, error: "Your memcode login has expired - log in again, and this page will be saved as soon as you do." });
+        fail({ ifLoggedOut: true, error: "Your memread login has expired - log in again, and this page will be saved as soon as you do." });
       } else {
         fail({ error: typeof body === 'string' ? body : `Couldn't save this page (${response.status})` });
       }
@@ -106,15 +114,17 @@ const sendPage = async (tabId, saveId, server, token, readPage, resolvePdfId) =>
       const row = await nextLine();
       resolvePdfId(row.id);
       patch(tabId, saveId, { bookUrl: `${server}/books/${row.id}` });
+      tellLibrary(server);
       const book = row.s3Key ? row : await nextLine();
       if (book && book.id) {
         patch(tabId, saveId, { bookTitle: book.title, ifReady: true });
+        tellLibrary(server);
       } else if (!(book && book.removed)) {
         fail({ error: book && book.error ? book.error : "Couldn't save this page" });
       }
     }
   } catch (error) {
-    fail({ error: error.ifForUser ? error.message : "Couldn't reach memcode - check your connection." });
+    fail({ error: error.ifForUser ? error.message : "Couldn't reach memread's server - check your connection." });
   }
 };
 
@@ -126,7 +136,7 @@ const save = async (tabId, { url, title }, readPage) => {
   const token = await tokenFor(server);
   if (!token) {
     pendingSave = { tabId, page: { url, title }, readPage };
-    update(tabId, { saveId, url, state: 'failed', title, ifLoggedOut: true, error: "Log in to memcode - this page will be saved as soon as you do.", server });
+    update(tabId, { saveId, url, state: 'failed', title, ifLoggedOut: true, error: "Log in to memread - this page will be saved as soon as you do.", server });
   } else {
     let resolvePdfId = null;
     pdfIdsByTab[tabId] = { saveId, server, pdfId: new Promise((resolve) => { resolvePdfId = resolve; }) };
@@ -181,7 +191,7 @@ const remove = async (tabId) => {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await tokenFor(book.server)}` },
         body:    JSON.stringify({ pdfId })
       }).catch(() => null);
-      if (!response || !response.ok) patch(tabId, current.saveId, { state: 'saved', error: "Couldn't remove this page - check your connection." });
+      if (!response || !response.ok) { patch(tabId, current.saveId, { state: 'saved', error: "Couldn't remove this page - check your connection." }); } else { tellLibrary(book.server); }
     }
   }
 };
@@ -228,13 +238,31 @@ browser.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') browser.tabs.create({ url: browser.runtime.getURL('welcome.html') });
 });
 
-browser.contextMenus.create({ id: 'save-page', title: 'Save page to memcode', contexts: ['page'] });
-browser.contextMenus.create({ id: 'save-link', title: 'Save link to memcode', contexts: ['link'] });
+// [claude comment] Firefox for Android has no right-click menu and no contextMenus api
+if (browser.contextMenus) {
+  browser.contextMenus.create({ id: 'save-page', title: 'Save page to memread', contexts: ['page'] });
+  browser.contextMenus.create({ id: 'save-link', title: 'Save link to memread', contexts: ['link'] });
 
-browser.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === 'save-page') {
-    saveTab(tab.id);
-  } else if (info.menuItemId === 'save-link') {
-    save(tab.id, { url: info.linkUrl, title: info.linkText }, async () => ({ url: info.linkUrl, title: info.linkText, html: null }));
+  browser.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId === 'save-page') {
+      saveTab(tab.id);
+    } else if (info.menuItemId === 'save-link') {
+      save(tab.id, { url: info.linkUrl, title: info.linkText }, async () => ({ url: info.linkUrl, title: info.linkText, html: null }));
+    }
+  });
+}
+
+// [claude comment] memcodeLogin.js runs on localhost pages only once the options page has been given localhost (for a memcode server run on this computer) - a script registered this way lasts until Firefox quits, so it's registered again on every start
+let localhostScript = null;
+const registerLocalhostScript = async () => {
+  const ifAllowed = await browser.permissions.contains({ origins: [LOCALHOST] });
+  if (ifAllowed && !localhostScript) {
+    localhostScript = await browser.contentScripts.register({ matches: [LOCALHOST], js: [{ file: 'memcodeLogin.js' }], runAt: 'document_idle' });
+  } else if (!ifAllowed && localhostScript) {
+    localhostScript.unregister();
+    localhostScript = null;
   }
-});
+};
+registerLocalhostScript();
+browser.permissions.onAdded.addListener(registerLocalhostScript);
+browser.permissions.onRemoved.addListener(registerLocalhostScript);

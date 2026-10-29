@@ -59,6 +59,7 @@ h1{
 }
 .steps strong{ color: #fff; }
 a{ color: #fff; }
+a:not([href]){ color: inherit; }
 .login{
   display: flex;
   align-items: center;
@@ -90,3 +91,6 @@ a{ color: #fff; }
 }
 .small a{ color: rgba(255, 255, 255, 0.7); }
 [hidden]{ display: none !important; }
+.android-only{ display: none; }
+body.-android .android-only{ display: inline; }
+body.-android .desktop-only{ display: none; }

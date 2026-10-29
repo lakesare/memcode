@@ -20,7 +20,7 @@ let shownTitle = null;
 const show = (save) => {
   const ifLoggedOut = !!save.ifLoggedOut;
   icon.show(ifLoggedOut ? 'waiting' : save.state);
-  elements.state.textContent = ifLoggedOut ? 'Almost there' : { saved: 'Saved to memcode', failed: "Couldn't save", removed: 'Removed from memcode' }[save.state];
+  elements.state.textContent = ifLoggedOut ? 'Almost there' : { saved: 'Saved to memread', failed: "Couldn't save", removed: 'Removed from memread' }[save.state];
   if (shownTitle === null) shownTitle = save.bookTitle ? save.bookTitle : (save.title ? save.title : '');
   elements.title.textContent = shownTitle;
   elements.error.hidden = !save.error;

@@ -7,13 +7,16 @@
     label{ display: flex; align-items: center; gap: 6px; margin: 6px 0; }
     input[type="number"]{ width: 70px; }
     p{ color: #666; font-size: 13px; }
+    .denied{ color: #c33; }
+    [hidden]{ display: none !important; }
   </style>
 </head>
 <body>
-  <strong>Save pages to</strong>
-  <label><input type="radio" name="server" value="https://www.memcode.com"> memcode.com</label>
-  <label><input type="radio" name="server" value="local" id="local"> memcode running on this computer, at localhost:<input type="number" id="port" min="1" max="65535" value="3000"></label>
-  <p>The extension uses your memcode login - open memcode once while logged in, and saving works from then on.</p>
+  <strong>memread keeps your saved pages on</strong>
+  <label><input type="radio" name="server" value="https://www.memcode.com"> memcode.com - the free, open-source app memread is part of</label>
+  <label><input type="radio" name="server" value="local" id="local"> a memcode server running on this computer, at localhost:<input type="number" id="port" min="1" max="65535" value="3000"></label>
+  <p class="denied" id="denied" hidden>memread needs your permission to reach localhost - choose "this computer" again and allow it.</p>
+  <p>memread uses your login there - open it once while logged in, and saving works from then on.</p>
   <script src="options.js"></script>
 </body>
 </html>

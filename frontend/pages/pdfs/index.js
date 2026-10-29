@@ -51,6 +51,8 @@ class Page_pdfs extends React.Component {
 
   componentDidMount = () => {
     document.addEventListener('pointerdown', this.onDocumentPointerDown);
+    // [claude comment] the memread extension says when a save of its has changed the library (browser-extension/memcodeLogin.js)
+    window.addEventListener('memread-books-changed', this.load);
     this.fromBookId = this.props.location.state && this.props.location.state.fromBookId ? this.props.location.state.fromBookId : null;
     if (this.fromBookId) this.props.history.replace(`${this.props.location.pathname}${this.props.location.search}`);
     this.load();
@@ -78,6 +80,7 @@ class Page_pdfs extends React.Component {
   componentWillUnmount = () => {
     this.unmounted = true;
     document.removeEventListener('pointerdown', this.onDocumentPointerDown);
+    window.removeEventListener('memread-books-changed', this.load);
     clearTimeout(this.highlightTimeout);
     clearTimeout(this.savingTimeout);
   }

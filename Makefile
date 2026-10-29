@@ -14,10 +14,12 @@ db-reset:
 	make db-drop
 	psql $(LOCAL_POSTGRES_URL) -c 'CREATE DATABASE memcode'
 	psql $(LOCAL_DB_URL) -f backend/db/schema.sql
-# the Firefox extension (browser-extension/) packed for addons.mozilla.org - upload it there as "On your own" to get it signed
+# the memread Firefox extension (browser-extension/) packed for addons.mozilla.org - how to submit it is in browser-extension/LISTING.md
 extension-zip:
-	rm -f save-to-memcode.zip
-	cd browser-extension && zip -r ../save-to-memcode.zip . -x '.*'
+	rm -f memread.zip
+	cd browser-extension && zip -r ../memread.zip . -x '.*' -x 'LISTING.md'
+extension-lint:
+	npx --yes addons-linter browser-extension
 test:
 	node --test tests/*.test.js
 lint:

@@ -1,8 +1,9 @@
 {
   "manifest_version": 2,
-  "name": "Save to memcode",
-  "version": "1.0.3",
-  "description": "Saves the article on the page you're reading into your memcode library, to read and mark it in memcode's book reader.",
+  "name": "memread",
+  "version": "1.1.0",
+  "description": "Save any article with one click, and read it later in a clean reader on any device - mark what matters, and turn marks into flashcards.",
+  "homepage_url": "https://www.memcode.com/books",
   "icons": {
     "48": "icons/icon-48.png",
     "96": "icons/icon-96.png"
@@ -26,7 +27,9 @@
     "activeTab",
     "contextMenus",
     "storage",
-    "https://www.memcode.com/*",
+    "https://www.memcode.com/*"
+  ],
+  "optional_permissions": [
     "http://localhost/*"
   ],
   "background": {
@@ -40,15 +43,14 @@
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"
     },
-    "default_title": "Save to memcode",
+    "default_title": "Save to memread",
     "default_area": "navbar",
     "default_popup": "popup.html"
   },
   "content_scripts": [
     {
       "matches": [
-        "https://www.memcode.com/*",
-        "http://localhost/*"
+        "https://www.memcode.com/*"
       ],
       "js": [
         "memcodeLogin.js"
