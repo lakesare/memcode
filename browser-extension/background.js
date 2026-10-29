@@ -52,9 +52,77 @@ const forget = (tabId) => {
   browser.browserAction.setIcon({ tabId }).catch(() => {});
 };
 
+// [claude comment] runs in the page: readable stylesheets become <style>s with absolute addresses (the server can't read a file: page's css, nor css behind a login), fixed overlays (cookie banners, chat buttons) are left out, sticky parts stop sticking, scrolling boxes are opened up so the reader can split them into pages, and flex and grid items may get narrower than their widest content (a long formula) so the text fits the reader's narrower pages
+const capturePage = () => {
+  const absoluteUrls = (css, base) => css.replace(/url\(\s*(['"]?)([^'")]*)\1\s*\)/gi, (whole, quote, address) => {
+    if (!address || /^(data:|#)/i.test(address)) return whole;
+    try {
+      return `url("${new URL(address, base).href}")`;
+    } catch {
+      return 'url("")';
+    }
+  });
+  const cssOf = (sheet) => {
+    const base = sheet.href ? sheet.href : location.href;
+    try {
+      return Array.from(sheet.cssRules).map((rule) => {
+        if (rule.type === CSSRule.IMPORT_RULE) {
+          const imported = rule.styleSheet ? cssOf(rule.styleSheet) : null;
+          return imported !== null ? imported : `@import url("${new URL(rule.href, base).href}");`;
+        } else {
+          return absoluteUrls(rule.cssText, base);
+        }
+      }).join('\n');
+    } catch {
+      return null;
+    }
+  };
+  const live = Array.from(document.documentElement.querySelectorAll('*'));
+  const clone = document.documentElement.cloneNode(true);
+  const copies = Array.from(clone.querySelectorAll('*'));
+  const copyOf = new Map(live.map((element, index) => [element, copies[index]]));
+  const unroll = (element) => {
+    const copy = copyOf.get(element);
+    copy.style.overflow = 'visible';
+    copy.style.height = 'auto';
+    copy.style.maxHeight = 'none';
+  };
+  live.forEach((element, index) => {
+    const copy = copies[index];
+    if (element.localName === 'style' || (element.localName === 'link' && /stylesheet/i.test(element.rel))) {
+      const css = element.sheet ? cssOf(element.sheet) : null;
+      if (css !== null) {
+        const style = document.createElement('style');
+        if (element.id) style.id = element.id;
+        if (element.href) style.setAttribute('data-href', element.href);
+        if (element.media) style.setAttribute('media', element.media);
+        style.textContent = css;
+        copy.replaceWith(style);
+      } else if (element.localName === 'link') {
+        copy.setAttribute('href', element.href);
+      }
+    } else if (document.body.contains(element)) {
+      const style = getComputedStyle(element);
+      if (style.position === 'fixed') {
+        copy.remove();
+      } else {
+        if (style.position === 'sticky') copy.style.position = 'static';
+        if (style.minWidth === 'auto') copy.style.minWidth = '0';
+        if (/auto|scroll/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 1) {
+          unroll(element);
+          for (let parent = element.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement) {
+            if (getComputedStyle(parent).overflowY !== 'visible') unroll(parent);
+          }
+        }
+      }
+    }
+  });
+  return { url: location.href, title: document.title, contentType: document.contentType, html: `<!DOCTYPE html>${clone.outerHTML}` };
+};
+
 // [claude comment] the page as the browser shows it - with whatever a login or the page's scripts put there, which the server couldn't get by fetching the address itself
 const pageOf = async (tabId) => {
-  const [page] = await browser.tabs.executeScript(tabId, { code: '({ url: location.href, title: document.title, contentType: document.contentType, html: document.documentElement.outerHTML })' });
+  const [page] = await browser.tabs.executeScript(tabId, { code: `(${capturePage.toString()})()` });
   // [claude comment] a pdf, epub or image shown in a tab isn't a web page - the server downloads the file itself
   return /html/.test(page.contentType) ? page : { url: page.url, title: page.title, html: null };
 };

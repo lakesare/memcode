@@ -57,11 +57,11 @@ const nameBooks = async (input, format, ifSearching) => {
     });
 };
 
-// [claude comment] one book, named the way "Rename books" does it: from its title and clues, then with a web search if that leaves it unsure or missing a part of the format; null when even that doesn't tell
-const nameBook = async ({ title, clues }, format) => {
+// [claude comment] one book, named the way "Rename books" does it: from its title and clues, then (with ifSearching) with a web search if that leaves it unsure or missing a part of the format; null when even that doesn't tell
+const nameBook = async ({ title, clues }, format, ifSearching = true) => {
   const [first] = await nameBooks([{ id: 1, title, ...(clues ? { clues } : {}) }], format, false);
   if (first && first.ifSure && first.ifComplete) return first.title;
-  const [searched] = await nameBooks([{ id: 1, title, ...(clues ? { clues } : {}) }], format, true);
+  const [searched] = ifSearching ? await nameBooks([{ id: 1, title, ...(clues ? { clues } : {}) }], format, true) : [];
   if (searched && searched.ifSure) return searched.title;
   return first && first.ifSure ? first.title : null;
 };

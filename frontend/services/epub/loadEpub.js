@@ -27,7 +27,7 @@ const geometryOf = ({ pageWidth, pageHeight }) => {
     // [claude comment] appended after the book's own css, so the book can't move the page box
     pageCss:    `
   *{ hyphens: manual !important; -webkit-hyphens: manual !important; }
-  body{ margin: 0 !important; padding: 0 !important; width: ${columnWidth}px !important; max-width: none !important; height: ${columnHeight}px !important; min-height: 0 !important; max-height: none !important; columns: ${columnWidth}px auto !important; column-gap: ${columnGap}px !important; column-fill: auto !important; overflow: visible !important; position: relative !important; }
+  body{ display: block !important; margin: 0 !important; padding: 0 !important; width: ${columnWidth}px !important; max-width: none !important; height: ${columnHeight}px !important; min-height: 0 !important; max-height: none !important; columns: ${columnWidth}px auto !important; column-gap: ${columnGap}px !important; column-fill: auto !important; overflow: visible !important; position: relative !important; }
 `
   };
 };
