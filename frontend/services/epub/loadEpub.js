@@ -22,6 +22,7 @@ const geometryOf = ({ pageWidth, pageHeight }) => {
   img, svg, video{ max-width: 100%; max-height: ${columnHeight}px; break-inside: avoid; }
   img{ height: auto; object-fit: contain; }
   pre{ white-space: pre-wrap; }
+  h1, h2, h3, h4, h5, h6{ break-after: avoid; }
   table{ max-width: 100%; }
 `,
     // [claude comment] appended after the book's own css, so the book can't move the page box
@@ -85,22 +86,26 @@ const getBundledFonts = () => {
   return bundledFontsPromise;
 };
 
-const genericFamilyOf = (name) => {
-  const lower = name.toLowerCase();
-  if (/mono|courier|consol|code|menlo|typewriter/.test(lower)) {
-    return 'Epub Mono';
-  } else if (/sans|arial|helvetica|verdana|tahoma|gothic|calibri|segoe|roboto|open/.test(lower) && lower !== 'serif') {
-    return 'Epub Sans';
-  } else {
-    return 'Epub Serif';
+// [claude comment] the first family in the list that says what kind of font it is - "system-ui, Roboto, sans-serif" is a sans list
+const genericFamilyOf = (names) => {
+  for (const name of names) {
+    const lower = name.toLowerCase();
+    if (/mono|courier|consol|code|menlo|typewriter/.test(lower)) {
+      return 'Epub Mono';
+    } else if (/sans|arial|helvetica|verdana|tahoma|gothic|calibri|segoe|roboto|open|system-ui|-apple-system|blinkmacsystemfont|inter|ubuntu|noto sans/.test(lower)) {
+      return 'Epub Sans';
+    } else if (/serif|times|georgia|garamond|palatino|cambria|libertin|minion|charter|baskerville|caslon|didot|bodoni|merriweather|lora|literata/.test(lower)) {
+      return 'Epub Serif';
+    }
   }
+  return 'Epub Serif';
 };
 
 // [claude comment] keeps the fonts the book brings, every other family becomes one of the bundled fonts - system fonts differ between devices and would paginate the book differently
 const remapFamilies = (value, embeddedFamilies) => {
   const names = value.split(',').map((name) => name.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
   const kept = names.filter((name) => embeddedFamilies.has(name.toLowerCase()));
-  const fallback = genericFamilyOf(names.find((name) => !embeddedFamilies.has(name.toLowerCase())) || 'serif');
+  const fallback = genericFamilyOf(names.filter((name) => !embeddedFamilies.has(name.toLowerCase())));
   return [...kept.map((name) => `'${name.replace(/'/g, '')}'`), `'${fallback}'`].join(', ');
 };
 
@@ -187,12 +192,17 @@ const createEpubBook = async (bytes) => {
 
     body.querySelectorAll('script, iframe, object, embed, audio, video source').forEach((element) => element.remove());
     const images = [];
+    let nOfFitCandidates = 0;
     for (const element of Array.from(body.querySelectorAll('*'))) {
       for (const attribute of Array.from(element.attributes)) {
         if (/^on/i.test(attribute.name)) element.removeAttribute(attribute.name);
       }
       const style = element.getAttribute('style');
       if (style && /font-family|break/i.test(style)) element.setAttribute('style', remapCss(style, embeddedFamilies));
+      if (/^(math|table|pre|svg|mjx-container)$/.test(element.localName) || /(^|\s)katex(-display)?(\s|$)/.test(element.getAttribute('class') || '')) {
+        element.setAttribute('data-epub-fit', String(nOfFitCandidates));
+        nOfFitCandidates += 1;
+      }
       if (element.localName === 'a') element.removeAttribute('href');
 
       const srcAttribute = element.localName === 'img' ? 'src' : (element.localName === 'image' ? (element.hasAttributeNS(XLINK, 'href') ? 'xlink:href' : 'href') : null);
@@ -235,14 +245,15 @@ const createEpubBook = async (bytes) => {
     return `${fonts}\n${geometry.baseCss}\n${chapter.css}\n${geometry.pageCss}`;
   };
 
-  const svgOf = async (chapter, geometry, { columnIndex = 0, scale = 1, imagesShown = null, imageSizes = null, theme = null } = {}) => {
+  const svgOf = async (chapter, geometry, { columnIndex = 0, scale = 1, imagesShown = null, imageSizes = null, fits = null, theme = null } = {}) => {
+    const fitCss = fits ? fits.map(([index, factor]) => `[data-epub-fit="${index}"]{ zoom: ${factor} !important; }`).join('\n') : '';
     const hiddenImageSizes = imagesShown && imageSizes ?
       imageSizes.map((size, index) => (imagesShown.has(index) || !size ? '' : `[data-epub-image="${index}"]{ width: ${size[0]}px !important; height: ${size[1]}px !important; }`)).join('\n') :
       '';
     const content = contentOf(chapter, imagesShown);
     // [claude comment] a theme recolours the text and the page, not the images
-    const themeCss = theme ? `html{ background: ${theme.background} !important; color: ${theme.color} !important; } body, body *:not(img):not(svg):not(image){ color: ${theme.color} !important; background-color: transparent !important; border-color: currentColor !important; }` : '';
-    const css = `${await cssOfChapter(chapter, geometry)}\n${hiddenImageSizes}\n${themeCss}\nbody{ transform: translateX(${-columnIndex * geometry.columnStep}px) !important; }`;
+    const themeCss = theme && !theme.ifOwnColors ? `html{ background: ${theme.background} !important; color: ${theme.color} !important; } body, body *:not(img):not(svg):not(image){ color: ${theme.color} !important; background-color: transparent !important; border-color: currentColor !important; }` : '';
+    const css = `${await cssOfChapter(chapter, geometry)}\n${hiddenImageSizes}\n${fitCss}\n${themeCss}\nbody{ transform: translateX(${-columnIndex * geometry.columnStep}px) !important; }`;
     const { pageWidth, pageHeight } = geometry;
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="${XLINK}" width="${pageWidth * scale}" height="${pageHeight * scale}"${scale === 1 ? '' : ` viewBox="0 0 ${pageWidth} ${pageHeight}"`}>` +
       `<foreignObject x="0" y="0" width="${pageWidth}" height="${pageHeight}">` +
@@ -352,6 +363,20 @@ const measureChapter = async (book, chapter, iframe, geometry) => {
   const bodyRect = body.getBoundingClientRect();
   const pageOf = (rect) => Math.max(0, Math.floor((rect.left - bodyRect.left + geometry.columnGap / 2) / geometry.columnStep));
 
+  // [claude comment] a block wider than the column (a long formula, a wide table) can't be scrolled on a page, so it is shrunk to fit - before the text is measured, as shrinking moves everything after it
+  const fits = [];
+  doc.querySelectorAll('[data-epub-fit]').forEach((element) => {
+    if (element.parentElement && element.parentElement.closest('[data-epub-fit][style*="zoom"]')) return;
+    const rect = element.getClientRects()[0];
+    if (!rect) return;
+    const columnRight = bodyRect.left + pageOf(rect) * geometry.columnStep + geometry.columnWidth;
+    const width = Math.max(rect.width, element.scrollWidth || 0);
+    if (rect.left + width > columnRight + 1) {
+      const factor = Math.round(Math.max(0.4, (columnRight - rect.left) / width) * 1000) / 1000;
+      element.style.zoom = String(factor);
+      fits.push([Number(element.getAttribute('data-epub-fit')), factor]);
+    }
+  });
   const { items, words } = textOfLayout(doc, body, geometry);
   const imagePages = chapter.imageUrls.map(() => new Set());
   const imageSizes = chapter.imageUrls.map(() => null);
@@ -371,7 +396,8 @@ const measureChapter = async (book, chapter, iframe, geometry) => {
     items:      items.map((item) => ({ ...item, x: round(item.x), width: round(item.width), baseline: round(item.baseline), fontSize: round(item.fontSize) })),
     words,
     imagePages: imagePages.map((pages) => [...pages]),
-    imageSizes
+    imageSizes,
+    fits
   };
 };
 
@@ -395,7 +421,7 @@ const loadImage = (url) => new Promise((resolve, reject) => {
 });
 
 const LAYOUT_CACHE = 'epub_layouts_v1';
-const LAYOUT_VERSION = 2;
+const LAYOUT_VERSION = 3;
 
 // [claude comment] measuring a book takes seconds, so each device keeps its measurements per page size - Chrome and Firefox lay text out slightly differently, so the browser engine is part of the key
 const layoutUrlOf = (cacheKey, geometry) => `/epub-layouts/${cacheKey}/${LAYOUT_VERSION}/${geometry.key}/${/firefox/i.test(navigator.userAgent) ? 'gecko' : 'blink'}`;
@@ -454,7 +480,7 @@ const layOutEpub = async (book, dims, onProgress, cacheKey) => {
           { ...await measureChapter(book, built, iframe, geometry), contentLength: built.content.length };
         layouts.push(layout);
         const chapterIndex = chapters.length;
-        const chapter = { ...built, imageSizes: layout.imageSizes, imagePages: layout.imagePages, firstPage: pages.length };
+        const chapter = { ...built, imageSizes: layout.imageSizes, imagePages: layout.imagePages, fits: layout.fits, firstPage: pages.length };
         for (let column = 0; column < layout.nOfPages; column++) {
           pages.push({
             chapterIndex, column,
@@ -494,7 +520,7 @@ const layOutEpub = async (book, dims, onProgress, cacheKey) => {
           let cancelled = false;
           const promise = (async () => {
             const imagesShown = new Set(chapter.imagePages.map((pagesOfImage, index) => (pagesOfImage.includes(page.column) ? index : -1)).filter((index) => index >= 0));
-            const svg = await book.svgOf(chapter, geometry, { columnIndex: page.column, scale: viewport.scale, imagesShown, imageSizes: chapter.imageSizes, theme });
+            const svg = await book.svgOf(chapter, geometry, { columnIndex: page.column, scale: viewport.scale, imagesShown, imageSizes: chapter.imageSizes, fits: chapter.fits, theme });
             if (cancelled) throw Object.assign(new Error('Rendering cancelled'), { name: 'RenderingCancelledException' });
             // [claude comment] a data: url, not a blob: one - Chrome taints the canvas for an svg image with html inside it loaded from a blob
             const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

@@ -41,8 +41,8 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1130.0",
+    "@fontsource/stix-two-math": "^5.3.0",
     "@hello-pangea/dnd": "^18.0.1",
-    "@mozilla/readability": "^0.6.0",
     "@sendgrid/mail": "^8.1.6",
     "@tippyjs/react": "^4.0.2",
     "bcrypt": "^6.0.0",
@@ -82,6 +82,8 @@
     "reselect": "^5.3.0",
     "source-map-support": "^0.5.19",
     "sql.js": "^1.15.1",
-    "striptags": "^3.1.1"
+    "striptags": "^3.1.1",
+    "subset-font": "^2.9.0",
+    "temml": "^0.14.0"
   }
 }

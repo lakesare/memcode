@@ -1,7 +1,11 @@
 import dns from 'dns/promises';
 import net from 'net';
+import fs from 'fs';
+import { createRequire } from 'module';
 import JSZip from 'jszip';
 import { JSDOM } from 'jsdom';
+import subsetFont from 'subset-font';
+import temml from 'temml';
 
 const MAX_PAGE_BYTES = 8 * 1024 * 1024;
 // [claude comment] a link straight to a pdf or epub file is downloaded whole, as a book
@@ -120,18 +124,25 @@ const packImages = async (content, baseUrl, zip) => {
 const FONT_TYPES = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' };
 const fontExtensionOf = (bytes) => ({ wOF2: 'woff2', wOFF: 'woff', OTTO: 'otf', true: 'ttf', '\u0000\u0001\u0000\u0000': 'ttf' })[bytes.subarray(0, 4).toString('latin1')];
 
-// [claude comment] the fonts and background images the page's css points to go into the epub too - the reader draws pages as images, which can't load anything from the web; answers url => { path, mediaType, bytes } or null
-const assetPackerOf = (zip, manifest) => {
+// [claude comment] a font cut down to the characters the page uses - a fifth to a tenth of its size; the whole font when that fails
+const subsetOf = (bytes, text) => subsetFont(bytes, text, { targetFormat: 'woff2' }).then((subset) => ({ bytes: subset, extension: 'woff2' })).catch(() => ({ bytes, extension: fontExtensionOf(bytes) }));
+
+// [claude comment] the fonts and background images the page's css points to go into the epub too - the reader draws pages as images, which can't load anything from the web; answers url => { href, mediaType, bytes } or null
+const assetPackerOf = (zip, manifest, text) => {
   const assets = {};
   return (url) => {
     if (!(url in assets)) {
       assets[url] = Object.keys(assets).length >= MAX_ASSETS ? Promise.resolve(null) : (async () => {
         try {
-          const { bytes, contentType } = await fetchPublic(url, MAX_IMAGE_BYTES);
-          const extension = IMAGE_EXTENSIONS[contentType] ? IMAGE_EXTENSIONS[contentType] : fontExtensionOf(bytes);
-          if (!extension) return null;
+          const inline = url.match(/^data:([^;,]*)(?:;[^,]*)?;base64,(.*)$/is);
+          const fetched = inline ? { bytes: Buffer.from(inline[2], 'base64'), contentType: inline[1].toLowerCase() } : await fetchPublic(url, MAX_IMAGE_BYTES);
+          const image = IMAGE_EXTENSIONS[fetched.contentType];
+          const font = image ? null : (fontExtensionOf(fetched.bytes) ? await subsetOf(fetched.bytes, text) : null);
+          if (!image && !font) return null;
+          const extension = image ? image : font.extension;
+          const bytes = image ? fetched.bytes : font.bytes;
           const id = `asset-${manifest.length + 1}`;
-          const asset = { id, href: `assets/${id}.${extension}`, mediaType: IMAGE_EXTENSIONS[contentType] ? contentType : FONT_TYPES[extension], bytes };
+          const asset = { id, href: `assets/${id}.${extension}`, mediaType: image ? fetched.contentType : FONT_TYPES[extension], bytes };
           manifest.push(asset);
           zip.file(`OEBPS/${asset.href}`, bytes);
           return asset;
@@ -153,141 +164,82 @@ const absoluteCssUrls = (css, base) => css.replace(/url\(\s*(['"]?)([^'")]*)\1\s
   }
 });
 
-const IMPORT = /@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);/gi;
-
-// [claude comment] a stylesheet with its addresses made absolute and its @imports put in place
-const fetchedCss = async (url, depth) => {
-  try {
-    const { bytes, url: finalUrl } = await fetchPublic(url, MAX_CSS_BYTES);
-    return await withImports(absoluteCssUrls(bytes.toString('utf8'), finalUrl.href), finalUrl.href, depth + 1);
-  } catch {
-    return '';
+// [claude comment] the declarations of a @font-face, split at the semicolons that aren't inside quotes or brackets - a data: url has one ("data:font/woff2;base64,")
+const declarationsOf = (block) => {
+  const declarations = [];
+  let current = '';
+  let quote = null;
+  let depth = 0;
+  for (const character of block) {
+    if (quote) {
+      if (character === quote) quote = null;
+    } else if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === '(') {
+      depth += 1;
+    } else if (character === ')') {
+      depth -= 1;
+    } else if (character === ';' && depth === 0) {
+      declarations.push(current);
+      current = '';
+      continue;
+    }
+    current += character;
   }
-};
-
-const withImports = async (css, base, depth) => {
-  const imports = [...css.matchAll(IMPORT)];
-  const inlined = await Promise.all(imports.map(async ([, , urlAddress, , stringAddress, media]) => {
-    if (depth >= 3) return '';
-    const imported = await fetchedCss(new URL(urlAddress ? urlAddress : stringAddress, base).href, depth);
-    return media.trim() ? `@media ${media.trim()}{\n${imported}\n}` : imported;
-  }));
-  return imports.reduce((result, [statement], index) => result.replace(statement, () => inlined[index]), css);
+  return [...declarations, current].filter((declaration) => declaration.trim());
 };
 
 // [claude comment] a @font-face lists the same font in several formats - only the first woff2 (or else woff, ttf, otf) one is kept, so the epub doesn't carry every format
-const oneFileForEachFont = (css) => css.replace(/@font-face\s*{[^}]*}/gi, (face) => {
-  const sources = [...face.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)\s*(format\([^)]*\))?/gi)].map(([, , address, format]) => ({ address, hint: `${address.split(/[?#]/)[0]} ${format ? format : ''}`.toLowerCase() }));
+const oneFileForEachFont = (css) => css.replace(/@font-face\s*{((?:[^}"']|"[^"]*"|'[^']*')*)}/gi, (face, block) => {
+  const declarations = declarationsOf(block);
+  const sources = declarations.filter((declaration) => /^\s*src\s*:/i.test(declaration)).flatMap((declaration) => [...declaration.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)\s*(format\([^)]*\))?/gi)])
+    .map(([, , address, format]) => ({ address, hint: `${/^data:/i.test(address) ? address.slice(0, 40) : address.split(/[?#]/)[0]} ${format ? format : ''}`.toLowerCase() }));
   const best = ['woff2', 'woff', 'truetype', 'ttf', 'opentype', 'otf'].map((kind) => sources.find((source) => source.hint.includes(kind))).find(Boolean);
   const chosen = best ? best : sources[0];
-  return chosen ? face.replace(/src\s*:[^;}]*/gi, `src: url("${chosen.address}")`) : face;
+  if (!chosen) return face;
+  return `@font-face{${[...declarations.filter((declaration) => !/^\s*src\s*:/i.test(declaration)), ` src: url("${chosen.address}")`].join(';')}}`;
 });
 
-// [claude comment] every stylesheet of the page in order, as one css - a <style> (the extension puts each stylesheet it could read there, with the sheet's address in data-href) or a <link>ed file fetched here; print-only ones are left out, and so is MathJax's and KaTeX's css once all their formulas became MathML
-const cssOfPage = async (document, pageUrl) => {
-  const ifMathJaxCss = (element) => /^MJX-/.test(element.id);
-  const ifKatexCss = (element) => /katex/i.test(element.getAttribute(element.localName === 'link' ? 'href' : 'data-href') || '') || (element.localName === 'style' && /@font-face\s*{[^}]*font-family\s*:\s*['"]?KaTeX_/.test(element.textContent));
-  const ifMathCss = (element) => (ifMathJaxCss(element) && !document.querySelector('mjx-container')) || (ifKatexCss(element) && !document.querySelector('.katex'));
-  const sheets = Array.from(document.querySelectorAll('style, link[rel][href]')).filter((element) => !ifMathCss(element) && (element.localName === 'style' || (/(^|\s)stylesheet(\s|$)/i.test(element.getAttribute('rel')) && !/alternate/i.test(element.getAttribute('rel')))));
-  const parts = await Promise.all(sheets.map(async (element) => {
-    const media = (element.getAttribute('media') || '').trim();
-    if (/^print$/i.test(media)) return '';
-    const css = element.localName === 'style' ?
-      await withImports(absoluteCssUrls(element.textContent, pageUrl), pageUrl, 0) :
-      await fetchedCss(new URL(element.getAttribute('href'), pageUrl).href, 0);
-    return media && !/^(all|screen)$/i.test(media) ? `@media ${media}{\n${css}\n}` : css;
+// [claude comment] the css of a page the browser extension captured (browser-extension/capturePage.js): its own <style>, plus the @font-face rules of the fonts it uses from stylesheets on other sites, which the extension couldn't read
+const cssOfSnapshot = async (document, pageUrl) => {
+  const own = Array.from(document.querySelectorAll('style')).map((style) => style.textContent).join('\n');
+  const families = new Set([...own.matchAll(/font-family\s*:\s*([^;}]+)/gi)].flatMap(([, value]) => value.split(',').map((name) => name.trim().replace(/^["']|["']$/g, '').toLowerCase())));
+  const faces = await Promise.all(Array.from(document.querySelectorAll('link[rel="stylesheet"][href]')).map(async (link) => {
+    try {
+      const { bytes, url } = await fetchPublic(new URL(link.getAttribute('href'), pageUrl).href, MAX_CSS_BYTES);
+      return (bytes.toString('utf8').match(/@font-face\s*{[^}]*}/gi) || [])
+        .filter((face) => {
+          const family = (face.match(/font-family\s*:\s*['"]?([^;'"}]+)/i) || [])[1];
+          return family && families.has(family.trim().toLowerCase());
+        })
+        .map((face) => absoluteCssUrls(face, url.href)).join('\n');
+    } catch {
+      return '';
+    }
   }));
   document.querySelectorAll('style, link').forEach((element) => element.remove());
-  return oneFileForEachFont(withoutWindowSizes(parts.join('\n')));
+  return oneFileForEachFont(`${faces.join('\n')}\n${own}`);
 };
 
-// [claude comment] the reader measures a page in a frame and draws it as an image of another size, so css that depends on the window's size would lay out differently in the two - media queries are decided here for a 600px-wide portrait screen in light mode (left as they are when they ask about anything else), vw becomes % (px in font sizes) and vh becomes px
-const READING_WIDTH = 600;
-const READING_HEIGHT = 900;
-
-const lengthInPx = (value, unit) => Number(value) * ({ px: 1, em: 16, rem: 16 })[unit.toLowerCase()];
-
-const ifMediaQueryHolds = (query) => {
-  const ifPart = (part) => {
-    const words = part.trim().toLowerCase();
-    const negated = /^not\s/.test(words);
-    const body = words.replace(/^(not|only)\s+/, '');
-    const type = (body.match(/^(all|screen|print|speech)\b/) || [])[1];
-    const conditions = [...body.matchAll(/\(([^()]*)\)/g)].map(([, condition]) => condition.trim());
-    const leftover = body.replace(/^(all|screen|print|speech)\b/, '').replace(/\([^()]*\)/g, '').replace(/\band\b/g, '').trim();
-    if (leftover) return null;
-    const results = conditions.map((condition) => {
-      let match = condition.match(/^(min-|max-)?(width|height)\s*:\s*([\d.]+)(px|em|rem)$/);
-      if (match) {
-        const size = match[2] === 'width' ? READING_WIDTH : READING_HEIGHT;
-        const limit = lengthInPx(match[3], match[4]);
-        return match[1] === 'min-' ? size >= limit : (match[1] === 'max-' ? size <= limit : size === limit);
-      }
-      match = condition.match(/^(width|height)\s*(<=|>=|<|>)\s*([\d.]+)(px|em|rem)$/);
-      if (match) {
-        const size = match[1] === 'width' ? READING_WIDTH : READING_HEIGHT;
-        const limit = lengthInPx(match[3], match[4]);
-        return { '<=': size <= limit, '>=': size >= limit, '<': size < limit, '>': size > limit }[match[2]];
-      }
-      match = condition.match(/^(orientation|prefers-color-scheme|prefers-reduced-motion)\s*:\s*([a-z-]+)$/);
-      if (match) return ['portrait', 'light', 'no-preference'].includes(match[2]);
-      return null;
-    });
-    if (results.includes(null)) return null;
-    const holds = type !== 'print' && type !== 'speech' && results.every(Boolean);
-    return negated ? !holds : holds;
-  };
-  const parts = query.split(',').map(ifPart);
-  if (parts.includes(true)) {
-    return true;
-  } else if (parts.includes(null)) {
-    return null;
-  } else {
-    return false;
-  }
-};
-
-const withoutWindowSizes = (css) => {
-  let result = '';
-  let index = 0;
-  for (let at = css.indexOf('@media', index); at !== -1; at = css.indexOf('@media', index)) {
-    const open = css.indexOf('{', at);
-    if (open === -1) break;
-    let depth = 1;
-    let close = open + 1;
-    while (close < css.length && depth > 0) {
-      if (css[close] === '{') depth += 1;
-      if (css[close] === '}') depth -= 1;
-      close += 1;
-    }
-    const query = css.slice(at + '@media'.length, open);
-    const inner = withoutWindowSizes(css.slice(open + 1, close - 1));
-    const holds = ifMediaQueryHolds(query);
-    result += css.slice(index, at) + (holds === true ? inner : (holds === false ? '' : `@media${query}{${inner}}`));
-    index = close;
-  }
-  result += css.slice(index);
-  // [claude comment] url()s are left alone - a font's base64 can contain "9vw"
-  return result.split(/(url\([^)]*\))/i).map((part, partIndex) => (partIndex % 2 === 1 ? part : part
-    .replace(/(font-size|line-height|letter-spacing)\s*:([^;{}]*)/gi, (whole) => whole.replace(/(-?[\d.]+)(?:d|s|l)?vw\b/gi, (unit, number) => `${(Number(number) * READING_WIDTH) / 100}px`))
-    .replace(/(-?[\d.]+)(?:d|s|l)?vw\b/gi, '$1%')
-    .replace(/(-?[\d.]+)(?:d|s|l)?vh\b/gi, (unit, number) => `${(Number(number) * READING_HEIGHT) / 100}px`)
-    .replace(/(-?[\d.]+)vmin\b/gi, (unit, number) => `${(Number(number) * READING_WIDTH) / 100}px`)
-    .replace(/(-?[\d.]+)vmax\b/gi, (unit, number) => `${(Number(number) * READING_HEIGHT) / 100}px`)
-  )).join('');
-};
-
-// [claude comment] the files in url()s become the epub's own (a url() that can't be fetched becomes url("")) - relative to the css file for css, as data: urls for style attributes, which the reader doesn't look into
+// [claude comment] the files in url()s become the epub's own (a url() that can't be fetched becomes url("")) - relative to the css file for css, as data: urls for style attributes, which the reader doesn't look into; fonts already in data: urls are cut down to the page's characters too
 const packCssUrls = async (css, packAsset, asDataUrl) => {
-  const addresses = [...new Set([...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)].map(([, , address]) => address))].filter((address) => !/^(data:|#)/i.test(address));
-  const assets = await Promise.all(addresses.map((address) => (/^https?:/i.test(address) ? packAsset(address) : null)));
+  const ifInlineFont = (address) => /^data:(font\/|application\/(x-)?font|application\/octet-stream)[^,]*;base64,/i.test(address);
+  const addresses = [...new Set([...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)].map(([, , address]) => address))].filter((address) => !/^#/.test(address) && (!/^data:/i.test(address) || (ifInlineFont(address) && !asDataUrl)));
+  const assets = await Promise.all(addresses.map((address) => (/^(https?:|data:)/i.test(address) ? packAsset(address) : null)));
   const replacements = {};
   addresses.forEach((address, index) => {
     const asset = assets[index];
-    replacements[address] = asset ? (asDataUrl ? `data:${asset.mediaType};base64,${asset.bytes.toString('base64')}` : asset.href) : '';
+    if (asset) {
+      replacements[address] = asDataUrl ? `data:${asset.mediaType};base64,${asset.bytes.toString('base64')}` : asset.href;
+    } else if (!/^data:/i.test(address)) {
+      replacements[address] = '';
+    }
   });
   return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (whole, quote, address) => (address in replacements ? `url("${replacements[address]}")` : whole));
 };
+
+// [claude comment] text css draws with content: "..." (MathJax's glyphs, labels) - the subset fonts need its characters too
+const cssContentText = (css) => [...css.matchAll(/content\s*:\s*"((?:[^"\\]|\\.)*)"/gi)].map(([, text]) => text.replace(/\\([0-9a-fA-F]{1,6})\s?/g, (whole, hex) => String.fromCodePoint(parseInt(hex, 16))).replace(/\\(.)/g, '$1')).join('');
 
 // [claude comment] what the page says about itself: <meta> tags and schema.org json-ld
 const metadataOf = (document) => {
@@ -317,12 +269,8 @@ const metadataOf = (document) => {
   };
 };
 
-const XML_NAME = /^[A-Za-z_][\w.-]*$/;
-const KEPT_NAMESPACES = ['http://www.w3.org/1999/xlink', 'http://www.w3.org/XML/1998/namespace', 'http://www.w3.org/2000/xmlns/'];
-
-// [claude comment] the page without what isn't part of its text: everything around its one <article> or <main>, scripts, embeds, form controls, and navigation, sidebars, site headers and footers (a <header> inside <article> or <main> is the article's own) - and without anything that isn't well-formed xhtml, which the reader can't read
+// [claude comment] a page the server fetched (or an old extension sent) keeps its one <article> (or else one <main>), without scripts, embeds, form controls, navigation, sidebars, the site's header and footer, and without the page's css
 const stripPage = (document) => {
-  // [claude comment] a page with one <article> (or else one <main>) keeps only that and the elements it sits in, so the page's css still applies to it - comments, related posts and sign-up boxes next to it go
   const articles = document.querySelectorAll('article');
   const mains = document.querySelectorAll('main, [role="main"]');
   const kept = articles.length === 1 ? articles[0] : (mains.length === 1 ? mains[0] : null);
@@ -331,15 +279,36 @@ const stripPage = (document) => {
       if (sibling !== element) sibling.remove();
     });
   }
-  document.querySelectorAll('script, noscript, template, iframe, frame, frameset, object, embed, base, meta, button, select, textarea, input:not([type="checkbox"]):not([type="radio"]), dialog').forEach((element) => element.remove());
+  document.querySelectorAll('script, noscript, template, iframe, frame, frameset, object, embed, base, meta, style, link, button, select, textarea, input:not([type="checkbox"]):not([type="radio"]), dialog').forEach((element) => element.remove());
   document.querySelectorAll('nav, aside, header, footer, [role="navigation"], [role="complementary"], [role="banner"], [role="contentinfo"], [role="search"]').forEach((element) => {
     if (!(element.parentElement && element.parentElement.closest('main, article, [role="main"]'))) element.remove();
   });
+  document.body.querySelectorAll('[class], [style]').forEach((element) => {
+    if (!element.closest('math, svg')) {
+      element.removeAttribute('class');
+      element.removeAttribute('style');
+    }
+  });
+};
+
+const PLAIN_CSS = `
+img{ max-width: 100%; height: auto; }
+figure{ margin: 1em 0; }
+figcaption{ color: #666; font-size: 0.85em; }
+pre{ white-space: pre-wrap; font-size: 0.85em; }
+blockquote{ margin: 1em 0; padding-left: 1em; border-left: 3px solid #ccc; color: #444; }
+`;
+
+const XML_NAME = /^[A-Za-z_][\w.-]*$/;
+const KEPT_NAMESPACES = ['http://www.w3.org/1999/xlink', 'http://www.w3.org/XML/1998/namespace', 'http://www.w3.org/2000/xmlns/'];
+
+// [claude comment] the reader reads a page as xhtml, so comments, elements with a prefix ("o:p") and attributes that aren't well-formed xml ("@click", "x-on:click") go, and so do event handlers and javascript: links
+const sanitize = (document) => {
   const walker = document.createTreeWalker(document.documentElement, 128);
   const comments = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) comments.push(node);
   comments.forEach((comment) => comment.remove());
-  Array.from(document.querySelectorAll('*')).forEach((element) => {
+  Array.from(document.body.querySelectorAll('*')).forEach((element) => {
     if (element.localName.includes(':')) {
       element.replaceWith(...element.childNodes);
       return;
@@ -427,8 +396,58 @@ const styleMathLetters = (content) => {
   });
 };
 
+const MATHML = 'http://www.w3.org/1998/Math/MathML';
+
+// [claude comment] MathJax 3 and KaTeX keep each formula as MathML next to their drawing of it - the MathML is kept instead, as text the reader can search and mark
+const swapMathDrawings = (document) => {
+  document.querySelectorAll('mjx-container, .katex-display, .katex').forEach((drawing) => {
+    const math = drawing.querySelector('math');
+    if (math && drawing.isConnected) {
+      if (drawing.matches('.katex-display, mjx-container[display="true"]')) math.setAttribute('display', 'block');
+      drawing.replaceWith(math);
+    }
+  });
+};
+
+// [claude comment] TeX MathJax hasn't typeset - \(...\), \[...\] and $$...$$ in a page that loads MathJax or KaTeX, as the server fetched it - becomes <math data-tex>, for texToMathml
+const findTex = (document) => {
+  const walker = document.createTreeWalker(document.body, 4);
+  const nodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (/\\\(|\\\[|\$\$/.test(node.nodeValue) && !node.parentElement.closest('pre, code, kbd, samp, script, style, textarea, math')) nodes.push(node);
+  }
+  nodes.forEach((node) => {
+    const parts = node.nodeValue.split(/(\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]|\$\$[\s\S]+?\$\$)/);
+    if (parts.length === 1) return;
+    node.replaceWith(...parts.map((part, index) => {
+      if (index % 2 === 0) return document.createTextNode(part);
+      const math = document.createElementNS(MATHML, 'math');
+      math.setAttribute('data-tex', part.slice(2, -2));
+      if (!part.startsWith('\\(')) math.setAttribute('display', 'block');
+      return math;
+    }));
+  });
+};
+
+const texToMathml = (content) => {
+  content.querySelectorAll('math[data-tex]').forEach((placeholder) => {
+    const holder = content.ownerDocument.createElement('div');
+    holder.innerHTML = temml.renderToString(placeholder.getAttribute('data-tex'), { displayMode: placeholder.getAttribute('display') === 'block', throwOnError: false });
+    const math = holder.querySelector('math');
+    if (math) {
+      math.removeAttribute('class');
+      math.removeAttribute('style');
+      placeholder.replaceWith(math);
+    }
+  });
+};
+
+// [claude comment] every formula is set in STIX Two Math, cut down to the characters the page's formulas use plus those MathML draws on its own (radicals, big operators, stretchy brackets)
+const MATH_FONT = fs.readFileSync(createRequire(import.meta.url).resolve('@fontsource/stix-two-math/files/stix-two-math-latin-400-normal.woff2'));
+const MATH_DRAWN = '√∛∜∑∏∐∫∬∭∮∯∰⋃⋂⋁⋀⨀⨁⨂⨄⨆()[]{}|‖⟨⟩⌈⌉⌊⌋⟦⟧←→↔⇐⇒⇔↑↓⏞⏟⎴⎵¯_‾ˆˇ˜~^−+=/\\';
+
 // [claude comment] a link to a pdf or epub file answers { book: { bytes, format }, title, url } instead - the file as it is, to be added like an upload
-// [claude comment] fetches a web page and packs it into an epub as it is, with its css, fonts and images, minus navigation and sidebars (stripPage); answers { epub, title, url, clues } - url being where the page ended up after redirects; with html (the page as the browser extension saw it, so pages behind a login and local files work too) the page isn't fetched
+// [claude comment] makes a web page into an epub; answers { epub, title, url, clues } - url being where the page ended up after redirects. html from the browser extension is the page as the extension captured it (with its look, see browser-extension/capturePage.js) and is kept as it is; a page the server fetches itself keeps only its text, with the reader's own look
 const articleToEpub = async (href, html = null) => {
   let url;
   try {
@@ -443,18 +462,22 @@ const articleToEpub = async (href, html = null) => {
   if (page.bytes.length > MAX_PAGE_BYTES) throw userError('This page is too big');
   if (page.contentType && !page.contentType.includes('html')) throw userError('This link is not a web page, a PDF or an EPUB');
 
-  const dom = new JSDOM(page.bytes.toString('utf8'), { url: page.url.href });
+  const source = page.bytes.toString('utf8');
+  const dom = new JSDOM(source, { url: page.url.href });
   const document = dom.window.document;
   const metadata = metadataOf(document);
-  // [claude comment] MathJax 3 and KaTeX keep each formula as MathML next to their drawing of it - the MathML is shown instead, as text the reader can search and mark, without the drawing's thousands of elements and dozens of fonts that make a page slow to draw
-  document.querySelectorAll('mjx-container, .katex').forEach((drawing) => {
-    const math = drawing.querySelector('math');
-    if (math) drawing.replaceWith(math);
-  });
-  const pageCss = await cssOfPage(document, page.url.href);
-  stripPage(document);
+  let pageCss = PLAIN_CSS;
+  if (document.querySelector('meta[name="memcode-snapshot"]')) {
+    pageCss = await cssOfSnapshot(document, page.url.href);
+  } else {
+    swapMathDrawings(document);
+    if (/mathjax|katex/i.test(source)) findTex(document);
+    stripPage(document);
+  }
+  sanitize(document);
   const content = document.body;
   if (!content || (!content.textContent.trim() && !content.querySelector('img'))) throw userError('This page is empty');
+  texToMathml(content);
   unwrapLayoutTables(content);
   styleMathLetters(content);
   content.querySelectorAll('a[href]').forEach((a) => {
@@ -469,31 +492,37 @@ const articleToEpub = async (href, html = null) => {
   zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
   const images = await packImages(content, page.url, zip);
   const assets = [];
-  const packAsset = assetPackerOf(zip, assets);
-  const css = await packCssUrls(pageCss, packAsset, false);
-  await Promise.all(Array.from(content.querySelectorAll('[style]')).map(async (element) => {
-    const style = withoutWindowSizes(element.getAttribute('style'));
-    element.setAttribute('style', style.includes('url(') ? await packCssUrls(absoluteCssUrls(style, page.url.href), packAsset, true) : style);
+  const packAsset = assetPackerOf(zip, assets, `${content.textContent}${cssContentText(pageCss)}`);
+  let css = await packCssUrls(pageCss, packAsset, false);
+  await Promise.all(Array.from(content.querySelectorAll('[style*="url("]')).map(async (element) => {
+    element.setAttribute('style', await packCssUrls(absoluteCssUrls(element.getAttribute('style'), page.url.href), packAsset, true));
   }));
+  const formulas = Array.from(content.querySelectorAll('math'));
+  if (formulas.length) {
+    const mathFont = await subsetOf(MATH_FONT, `${formulas.map((math) => math.textContent).join('')}${MATH_DRAWN}`);
+    const asset = { id: 'math-font', href: `assets/math.${mathFont.extension}`, mediaType: FONT_TYPES[mathFont.extension] };
+    assets.push(asset);
+    zip.file(`OEBPS/${asset.href}`, mathFont.bytes);
+    css = `@font-face{ font-family: 'Epub Math'; src: url("${asset.href}"); }\nmath{ font-family: 'Epub Math', math; }\n${css}`;
+  }
 
   const serializer = new dom.window.XMLSerializer();
-  const bodyXhtml = Array.from(content.childNodes).map((node) => serializer.serializeToString(node)).join('').replace(/[^\t\n\r\u0020-\uFFFD\u{10000}-\u{10FFFF}]/gu, '');
+  const bodyXhtml = Array.from(content.childNodes).map((node) => serializer.serializeToString(node)).join('').replace(/[^\t\n\r -�\u{10000}-\u{10FFFF}]/gu, '');
   const title = (metadata.title ? metadata.title : page.url.hostname).trim();
   const { author, siteName, language } = metadata;
   const date = metadata.date ? new Date(metadata.date) : null;
   const dateText = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
-  const properties = [content.querySelector('math') && 'mathml', content.querySelector('svg') && 'svg'].filter(Boolean);
-  const attributesOf = (element) => ['class', 'dir'].filter((name) => element.getAttribute(name)).map((name) => ` ${name}="${escapeXml(element.getAttribute(name))}"`).join('');
+  const properties = [formulas.length && 'mathml', content.querySelector('svg') && 'svg'].filter(Boolean);
+  const dirOf = (element) => (element.getAttribute('dir') ? ` dir="${escapeXml(element.getAttribute('dir'))}"` : '');
 
   zip.file('META-INF/container.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`);
-  // [claude comment] a page of the reader can't be scrolled, so the scrollbars of the page's scrolling boxes would only cover text
-  zip.file('OEBPS/page.css', `${css}\n*{ scrollbar-width: none !important; }\n`);
+  zip.file('OEBPS/page.css', css);
   zip.file('OEBPS/article.xhtml', `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(language)}"${attributesOf(document.documentElement)}>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(language)}"${dirOf(document.documentElement)}>
 <head><meta charset="utf-8"/><title>${escapeXml(title)}</title><link rel="stylesheet" type="text/css" href="page.css"/></head>
-<body${attributesOf(content)}>${bodyXhtml}</body>
+<body>${bodyXhtml}</body>
 </html>`);
   zip.file('OEBPS/nav.xhtml', `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
