@@ -96,9 +96,16 @@ router.get('/sitemap.xml', async (request, response, next) => {
   }
 });
 
+// [claude comment] courses replaced by a public folder: their page redirects there, so search engines move the course's ranking to the folder
+const folderIdOfReplacedCourse = {
+  3643: 331
+};
+
 router.get('/courses/:id', nocache(), async (request, response, next) => {
   try {
     const courseId = Number(request.params.id);
+    const replacingFolder = folderIdOfReplacedCourse[courseId] ? await publicFolders.visibleFolderOf(folderIdOfReplacedCourse[courseId]) : null;
+    if (replacingFolder) return response.redirect(301, publicFolders.urlOfFolder(replacingFolder.folder));
     const course = Number.isInteger(courseId) && courseId > 0 ?
       await knex('course')
         .where({ 'course.id': courseId, 'course.ifPublic': true })
