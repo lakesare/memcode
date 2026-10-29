@@ -10,7 +10,7 @@ Everything below is what the AMO submission form asks for, ready to paste. The z
    - a saved article open in the reader, with a mark and the "Add as flashcard" menu
    - the library (/books) with a few saved articles
    - the welcome page (open `about:debugging#/runtime/this-firefox`, load the extension temporarily, it opens on install)
-3. The listing icon is `icons/icon-96.png` (AMO wants 128×128 or larger - scale icon-96 up, or export a bigger one from the source of the icon).
+3. The listing icon is `icons/icon-128.png` (AMO takes it from the manifest; upload it on the form too if it asks).
 
 ## The submission form
 
