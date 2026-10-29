@@ -24,7 +24,7 @@ Everything below is what the AMO submission form asks for, ready to paste. The z
 
 **Summary** (shown in search results, 250 characters max):
 
-> Save any article with one click, and read it later in a clean reader on your computer, phone or tablet. Mark what matters, and turn marks into flashcards so you remember it.
+> Your read-later pile, finally readable. Save articles in one click, keep your PDFs beside them, and highlight both in one calm reader on every device.
 
 **Description:**
 

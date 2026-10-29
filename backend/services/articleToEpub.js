@@ -11,7 +11,7 @@ const MAX_PAGE_BYTES = 8 * 1024 * 1024;
 // [claude comment] a link straight to a pdf or epub file is downloaded whole, as a book
 const MAX_BOOK_BYTES = 100 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
-const MAX_IMAGES = 60;
+const MAX_IMAGES = 400;
 const MAX_CSS_BYTES = 4 * 1024 * 1024;
 const MAX_ASSETS = 80;
 const MAX_REDIRECTS = 5;
@@ -19,6 +19,40 @@ const TIMEOUT_MS = 15000;
 const USER_AGENT = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
 
 const IMAGE_EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif' };
+const IMAGE_TYPES = Object.fromEntries(Object.entries(IMAGE_EXTENSIONS).map(([type, extension]) => [extension, type]));
+
+// [claude comment] by the content type, or by the first bytes when a server sends images as application/octet-stream
+const imageExtensionOf = (bytes, contentType) => {
+  if (IMAGE_EXTENSIONS[contentType]) return IMAGE_EXTENSIONS[contentType];
+  const head = bytes.subarray(0, 12).toString('latin1');
+  if (head.startsWith('\xFF\xD8\xFF')) return 'jpg';
+  if (head.startsWith('\x89PNG')) return 'png';
+  if (head.startsWith('GIF8')) return 'gif';
+  if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return 'webp';
+  return null;
+};
+
+// [claude comment] a few downloads at a time, each tried twice - dozens at once time out
+const downloaderOf = (limit) => {
+  let active = 0;
+  const queue = [];
+  const next = () => {
+    if (active >= limit || !queue.length) return;
+    active += 1;
+    const { href, maxBytes, resolve, reject } = queue.shift();
+    fetchPublic(href, maxBytes)
+      .catch((error) => (error.ifForUser ? Promise.reject(error) : fetchPublic(href, maxBytes)))
+      .then(resolve, reject)
+      .finally(() => {
+        active -= 1;
+        next();
+      });
+  };
+  return (href, maxBytes) => new Promise((resolve, reject) => {
+    queue.push({ href, maxBytes, resolve, reject });
+    next();
+  });
+};
 
 const userError = (message) => Object.assign(new Error(message), { status: 400, ifForUser: true });
 
@@ -88,33 +122,40 @@ const imageSourceOf = (img) => {
   return img.getAttribute('data-src') || img.getAttribute('src');
 };
 
-// [claude comment] the page's images are downloaded into the epub, so it reads offline like any book; one that fails is just left out
+// [claude comment] the page's images are downloaded into the epub, so it reads offline like any book - each address once; one that fails is just left out
 const packImages = async (content, baseUrl, zip) => {
-  const images = Array.from(content.querySelectorAll('img'));
   content.querySelectorAll('picture source').forEach((source) => source.remove());
-  let n = 0;
+  const download = downloaderOf(6);
   const manifest = [];
-  await Promise.all(images.map(async (img, index) => {
+  const paths = {};
+  await Promise.all(Array.from(content.querySelectorAll('img')).map(async (img) => {
     const source = imageSourceOf(img);
     ['srcset', 'data-srcset', 'data-src', 'sizes', 'loading', 'decoding'].forEach((name) => img.removeAttribute(name));
     if (source && source.startsWith('data:')) {
       img.setAttribute('src', source);
       return;
     }
-    if (!source || index >= MAX_IMAGES) {
-      img.remove();
-      return;
-    }
+    let address = null;
     try {
-      const { bytes, contentType } = await fetchPublic(new URL(source, baseUrl).href, MAX_IMAGE_BYTES);
-      const extension = IMAGE_EXTENSIONS[contentType];
-      if (!extension) throw new Error(`Not an image: ${contentType}`);
-      n += 1;
-      const path = `images/${n}.${extension}`;
-      zip.file(`OEBPS/${path}`, bytes);
-      manifest.push({ id: `image-${n}`, href: path, mediaType: contentType });
-      img.setAttribute('src', path);
+      address = source ? new URL(source, baseUrl).href : null;
     } catch {
+      address = null;
+    }
+    if (address && !(address in paths)) {
+      paths[address] = Object.keys(paths).length >= MAX_IMAGES ? Promise.resolve(null) : download(address, MAX_IMAGE_BYTES).then(({ bytes, contentType }) => {
+        const extension = imageExtensionOf(bytes, contentType);
+        if (!extension) return null;
+        const n = manifest.length + 1;
+        const path = `images/${n}.${extension}`;
+        zip.file(`OEBPS/${path}`, bytes);
+        manifest.push({ id: `image-${n}`, href: path, mediaType: IMAGE_TYPES[extension] });
+        return path;
+      }).catch(() => null);
+    }
+    const path = address ? await paths[address] : null;
+    if (path) {
+      img.setAttribute('src', path);
+    } else {
       img.remove();
     }
   }));
@@ -130,19 +171,20 @@ const subsetOf = (bytes, text) => subsetFont(bytes, text, { targetFormat: 'woff2
 // [claude comment] the fonts and background images the page's css points to go into the epub too - the reader draws pages as images, which can't load anything from the web; answers url => { href, mediaType, bytes } or null
 const assetPackerOf = (zip, manifest, text) => {
   const assets = {};
+  const download = downloaderOf(6);
   return (url) => {
     if (!(url in assets)) {
       assets[url] = Object.keys(assets).length >= MAX_ASSETS ? Promise.resolve(null) : (async () => {
         try {
           const inline = url.match(/^data:([^;,]*)(?:;[^,]*)?;base64,(.*)$/is);
-          const fetched = inline ? { bytes: Buffer.from(inline[2], 'base64'), contentType: inline[1].toLowerCase() } : await fetchPublic(url, MAX_IMAGE_BYTES);
-          const image = IMAGE_EXTENSIONS[fetched.contentType];
+          const fetched = inline ? { bytes: Buffer.from(inline[2], 'base64'), contentType: inline[1].toLowerCase() } : await download(url, MAX_IMAGE_BYTES);
+          const image = imageExtensionOf(fetched.bytes, fetched.contentType);
           const font = image ? null : (fontExtensionOf(fetched.bytes) ? await subsetOf(fetched.bytes, text) : null);
           if (!image && !font) return null;
           const extension = image ? image : font.extension;
           const bytes = image ? fetched.bytes : font.bytes;
           const id = `asset-${manifest.length + 1}`;
-          const asset = { id, href: `assets/${id}.${extension}`, mediaType: image ? fetched.contentType : FONT_TYPES[extension], bytes };
+          const asset = { id, href: `assets/${id}.${extension}`, mediaType: image ? IMAGE_TYPES[image] : FONT_TYPES[extension], bytes };
           manifest.push(asset);
           zip.file(`OEBPS/${asset.href}`, bytes);
           return asset;
@@ -328,7 +370,13 @@ const unwrapLayoutTables = (content) => {
   for (;;) {
     const layoutTable = Array.from(content.querySelectorAll('table')).find((table) => {
       const cells = ownCellsOf(table);
-      return cells.length <= 1 || cells.some((cell) => cell.querySelector(LAYOUT_CONTENT));
+      if (cells.length <= 1 || cells.some((cell) => cell.querySelector('table'))) {
+        return true;
+      } else if (cells.some((cell) => cell.localName === 'th')) {
+        return false;
+      } else {
+        return cells.some((cell) => cell.querySelector(LAYOUT_CONTENT));
+      }
     });
     if (!layoutTable) break;
     const unwrapped = document.createElement('div');
@@ -338,10 +386,19 @@ const unwrapLayoutTables = (content) => {
       while (caption.firstChild) paragraph.appendChild(caption.firstChild);
       unwrapped.appendChild(paragraph);
     }
-    ownCellsOf(layoutTable).forEach((cell) => {
-      const part = document.createElement('div');
-      while (cell.firstChild) part.appendChild(cell.firstChild);
-      unwrapped.appendChild(part);
+    const ownRows = Array.from(layoutTable.querySelectorAll('tr')).filter((row) => row.closest('table') === layoutTable);
+    ownRows.forEach((row) => {
+      const line = document.createElement('div');
+      if (row.getAttribute('class')) line.setAttribute('class', row.getAttribute('class'));
+      const cells = Array.from(row.children).filter((cell) => /^t[dh]$/.test(cell.localName));
+      cells.forEach((cell, index) => {
+        const part = document.createElement(cells.length === 1 || cell.querySelector(LAYOUT_CONTENT) ? 'div' : 'span');
+        if (cell.getAttribute('class')) part.setAttribute('class', cell.getAttribute('class'));
+        while (cell.firstChild) part.appendChild(cell.firstChild);
+        if (index > 0 && part.localName === 'span') line.appendChild(document.createTextNode(' '));
+        line.appendChild(part);
+      });
+      unwrapped.appendChild(line);
     });
     layoutTable.replaceWith(unwrapped);
   }
@@ -437,6 +494,7 @@ const texToMathml = (content) => {
     if (math) {
       math.removeAttribute('class');
       math.removeAttribute('style');
+      if (placeholder.getAttribute('class')) math.setAttribute('class', placeholder.getAttribute('class'));
       placeholder.replaceWith(math);
     }
   });
