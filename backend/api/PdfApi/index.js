@@ -12,6 +12,8 @@ import { mustOwnPdf, mustOwnBookmark } from './mustOwnPdf.js';
 
 const getMyPdfs = async (request, response) => {
   await mustBeAuthenticated(request.currentUser);
+  // [claude comment] a page from the browser extension that never became a book (the server restarted while making it)
+  await knex('pdf').where({ userId: request.currentUser.id }).whereNull('s3Key').where('createdAt', '<', knex.raw(`now() - interval '10 minutes'`)).del();
 
   const pdfs = await knex('pdf')
     .where({ userId: request.currentUser.id })
@@ -53,7 +55,7 @@ const updatePdf = async (request, response) => {
 const deletePdf = async (request, response) => {
   const pdf = await mustOwnPdf(request.body['pdfId'], request.currentUser);
   await knex('pdf').where({ id: pdf.id }).del();
-  await awsS3.send(new DeleteObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: pdf.s3Key }));
+  if (pdf.s3Key) await awsS3.send(new DeleteObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: pdf.s3Key }));
   response.success({});
 };
 
@@ -172,7 +174,7 @@ const setBookNameFormat = async (request, response) => {
 // [claude comment] body: { pdfIds } - reads what those books (ones not read before) say about themselves, small pieces straight from S3, and saves it; the client sends one book per request, so it can count them off
 const collectBookClues = async (request, response) => {
   await mustBeAuthenticated(request.currentUser);
-  const pdfs = await knex('pdf').whereIn('id', request.body['pdfIds'] || []).where({ userId: request.currentUser.id }).whereNull('clues');
+  const pdfs = await knex('pdf').whereIn('id', request.body['pdfIds'] || []).where({ userId: request.currentUser.id }).whereNull('clues').whereNotNull('s3Key');
   await Promise.all(pdfs.map(async (pdf) => {
     const clues = await bookCluesOf(pdf).catch((error) => { console.error(`Clues of pdf ${pdf.id}:`, error.message); return ''; });
     await knex('pdf').where({ id: pdf.id }).update({ clues });

@@ -141,6 +141,55 @@ const unwrapLayoutTables = (content) => {
   }
 };
 
+// [claude comment] MathML Core, which Chromium implements, ignores mathvariant on letters (\mathbb{C} shows as a plain C), so styled letters and digits become Unicode's mathematical letters (ℂ) - [capitals, small letters, digits] of each alphabet
+const MATH_ALPHABETS = {
+  'bold':                   [0x1D400, 0x1D41A, 0x1D7CE],
+  'italic':                 [0x1D434, 0x1D44E],
+  'bold-italic':            [0x1D468, 0x1D482],
+  'script':                 [0x1D49C, 0x1D4B6],
+  'bold-script':            [0x1D4D0, 0x1D4EA],
+  'fraktur':                [0x1D504, 0x1D51E],
+  'bold-fraktur':           [0x1D56C, 0x1D586],
+  'double-struck':          [0x1D538, 0x1D552, 0x1D7D8],
+  'sans-serif':             [0x1D5A0, 0x1D5BA, 0x1D7E2],
+  'bold-sans-serif':        [0x1D5D4, 0x1D5EE, 0x1D7EC],
+  'sans-serif-italic':      [0x1D608, 0x1D622],
+  'sans-serif-bold-italic': [0x1D63C, 0x1D656],
+  'monospace':              [0x1D670, 0x1D68A, 0x1D7F6]
+};
+const MATH_LETTERS_ELSEWHERE = {
+  0x1D455: 0x210E,
+  0x1D49D: 0x212C, 0x1D4A0: 0x2130, 0x1D4A1: 0x2131, 0x1D4A3: 0x210B, 0x1D4A4: 0x2110, 0x1D4A7: 0x2112, 0x1D4A8: 0x2133, 0x1D4AD: 0x211B, 0x1D4BA: 0x212F, 0x1D4BC: 0x210A, 0x1D4C4: 0x2134,
+  0x1D506: 0x212D, 0x1D50B: 0x210C, 0x1D50C: 0x2111, 0x1D515: 0x211C, 0x1D51D: 0x2128,
+  0x1D53A: 0x2102, 0x1D53F: 0x210D, 0x1D545: 0x2115, 0x1D547: 0x2119, 0x1D548: 0x211A, 0x1D549: 0x211D, 0x1D551: 0x2124
+};
+
+const mathLetterOf = (character, [capitals, smalls, digits]) => {
+  const code = character.charCodeAt(0);
+  let point = null;
+  if (/[A-Z]/.test(character)) {
+    point = capitals + code - 65;
+  } else if (/[a-z]/.test(character)) {
+    point = smalls + code - 97;
+  } else if (/[0-9]/.test(character) && digits) {
+    point = digits + code - 48;
+  }
+  if (point) {
+    return String.fromCodePoint(MATH_LETTERS_ELSEWHERE[point] ? MATH_LETTERS_ELSEWHERE[point] : point);
+  } else {
+    return character;
+  }
+};
+
+const styleMathLetters = (content) => {
+  content.querySelectorAll('[mathvariant]').forEach((token) => {
+    const alphabet = MATH_ALPHABETS[token.getAttribute('mathvariant')];
+    if (!alphabet || token.children.length) return;
+    token.textContent = Array.from(token.textContent).map((character) => mathLetterOf(character, alphabet)).join('');
+    token.removeAttribute('mathvariant');
+  });
+};
+
 const STYLE = `
 body{ margin: 0; }
 h1.article-title{ margin: 0 0 0.3em; font-size: 1.6em; line-height: 1.2; }
@@ -161,7 +210,7 @@ const articleToEpub = async (href, html = null) => {
   } catch {
     throw userError("That doesn't look like a link");
   }
-  if (!['http:', 'https:'].includes(url.protocol)) throw userError('This link is not a web page');
+  if (!['http:', 'https:'].includes(url.protocol) && !(html && url.protocol === 'file:')) throw userError('This link is not a web page');
   const page = html ? { url, bytes: Buffer.from(html, 'utf8') } : await fetchPublic(url.href, MAX_BOOK_BYTES);
   const bookFormat = html ? null : bookFormatOf(page);
   if (bookFormat) return { book: { bytes: page.bytes, format: bookFormat }, title: fileTitleOf(page.url), url: page.url.href };
@@ -169,6 +218,12 @@ const articleToEpub = async (href, html = null) => {
   if (page.contentType && !page.contentType.includes('html')) throw userError('This link is not a web page, a PDF or an EPUB');
 
   const dom = new JSDOM(page.bytes.toString('utf8'), { url: page.url.href });
+  const documentTitle = dom.window.document.title.trim();
+  // [claude comment] MathJax 3 and KaTeX draw a formula with elements that hold no text, which Readability drops, and keep the same formula as MathML next to the drawing
+  dom.window.document.querySelectorAll('mjx-container, .katex').forEach((drawing) => {
+    const math = drawing.querySelector('math');
+    if (math) drawing.replaceWith(math);
+  });
   const article = new Readability(dom.window.document).parse();
   if (!article || !article.content || (article.textContent || '').trim().length < 200) throw userError("Couldn't find an article on this page");
 
@@ -176,6 +231,7 @@ const articleToEpub = async (href, html = null) => {
   const content = contentDom.window.document.body;
   content.querySelectorAll('script, style, iframe, object, embed, form, input, button, noscript, svg').forEach((el) => el.remove());
   unwrapLayoutTables(content);
+  styleMathLetters(content);
   content.querySelectorAll('a[href]').forEach((a) => a.setAttribute('href', new URL(a.getAttribute('href'), page.url).href));
   content.querySelectorAll('*').forEach((el) => {
     for (const attribute of Array.from(el.attributes)) {
@@ -189,7 +245,8 @@ const articleToEpub = async (href, html = null) => {
 
   const serializer = new contentDom.window.XMLSerializer();
   const bodyXhtml = Array.from(content.childNodes).map((node) => serializer.serializeToString(node)).join('');
-  const title = (article.title || page.url.hostname).trim();
+  // [claude comment] Readability takes og:title, which for a Substack note is only the author ("Kun Chen (@kunchenguid)"), while the page's <title> goes on with the note's text after a colon
+  const title = (article.title && documentTitle.startsWith(`${article.title.trim()}:`) ? documentTitle : article.title || page.url.hostname).trim();
   const author = (article.byline || '').trim();
   const date = article.publishedTime ? new Date(article.publishedTime) : null;
   const dateText = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
@@ -227,7 +284,7 @@ ${article.siteName ? `<dc:publisher>${escapeXml(article.siteName)}</dc:publisher
 </metadata>
 <manifest>
 <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
-<item id="article" href="article.xhtml" media-type="application/xhtml+xml"/>
+<item id="article" href="article.xhtml" media-type="application/xhtml+xml"${content.querySelector('math') ? ' properties="mathml"' : ''}/>
 <item id="style" href="style.css" media-type="text/css"/>
 ${images.map((image) => `<item id="${image.id}" href="${image.href}" media-type="${image.mediaType}"/>`).join('\n')}
 </manifest>

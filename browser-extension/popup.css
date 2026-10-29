@@ -1,13 +1,22 @@
 body{
   margin: 0;
-  width: 300px;
+  width: 320px;
   background: #1f2340;
   color: #fff;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 #popup{
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  column-gap: 12px;
+  align-items: start;
   padding: 14px 16px 16px;
 }
+.icon{
+  width: 44px;
+  height: 44px;
+}
+.text{ min-height: 44px; }
 .state{
   margin: 0;
   font-size: 15px;
@@ -28,12 +37,14 @@ body{
   line-height: 1.4;
 }
 .buttons{
+  grid-column: 2;
   display: flex;
   gap: 8px;
   margin-top: 12px;
 }
 .buttons:not(:has(:not([hidden]))){ display: none; }
 .primary, .secondary{
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   height: 34px;

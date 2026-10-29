@@ -1,23 +1,37 @@
+/* global iconAnimation */
+
 const elements = {
+  icon:     document.getElementById('icon'),
   state:    document.getElementById('state'),
   title:    document.getElementById('title'),
   error:    document.getElementById('error'),
   openBook: document.getElementById('open-book'),
   logIn:    document.getElementById('log-in'),
+  remove:   document.getElementById('remove'),
   retry:    document.getElementById('retry')
 };
 
+elements.icon.width = elements.icon.height = Math.round(44 * devicePixelRatio);
+const icon = iconAnimation((render) => elements.icon.getContext('2d').putImageData(render(elements.icon.width), 0, 0));
+
+// [claude comment] the title stays as it was when the popup opened, so it doesn't change under the reader - the page's own, or memcode's name for the book once the server has made it
+let shownTitle = null;
+
 const show = (save) => {
-  const state = save ? save.state : 'saving';
-  elements.state.textContent = save && save.ifLoggedOut ? 'Almost there' : { saving: 'Saving to memcode…', saved: 'Saved to memcode', failed: "Couldn't save" }[state];
-  elements.title.textContent = save && save.title ? save.title : '';
-  elements.error.hidden = state !== 'failed';
-  elements.error.textContent = save && save.error ? save.error : '';
-  elements.openBook.hidden = state !== 'saved';
-  if (state === 'saved') elements.openBook.href = save.bookUrl;
-  elements.logIn.hidden = !(state === 'failed' && save.ifLoggedOut);
-  if (state === 'failed' && save.ifLoggedOut) elements.logIn.href = `${save.server}/books`;
-  elements.retry.hidden = state !== 'failed' || save.ifLoggedOut;
+  const ifLoggedOut = !!save.ifLoggedOut;
+  icon.show(ifLoggedOut ? 'waiting' : save.state);
+  elements.state.textContent = ifLoggedOut ? 'Almost there' : { saved: 'Saved to memcode', failed: "Couldn't save", removed: 'Removed from memcode' }[save.state];
+  if (shownTitle === null) shownTitle = save.bookTitle ? save.bookTitle : (save.title ? save.title : '');
+  elements.title.textContent = shownTitle;
+  elements.error.hidden = !save.error;
+  elements.error.textContent = save.error ? save.error : '';
+  elements.openBook.hidden = save.state !== 'saved';
+  elements.openBook.href = save.bookUrl ? save.bookUrl : '#';
+  elements.remove.hidden = save.state !== 'saved';
+  elements.logIn.hidden = !ifLoggedOut;
+  if (ifLoggedOut) elements.logIn.href = `${save.server}/books`;
+  elements.retry.hidden = !(save.state === 'removed' || (save.state === 'failed' && !ifLoggedOut));
+  elements.retry.textContent = save.state === 'removed' ? 'Save again' : 'Try again';
 };
 
 // [claude comment] opening the popup is the "save" click - the background page does the saving, the popup shows how it goes until it's closed
@@ -26,20 +40,23 @@ const start = async () => {
   await browser.runtime.sendMessage({ type: 'saveTab', tabId: tab.id, url: tab.url });
   const poll = async () => {
     const save = await browser.runtime.sendMessage({ type: 'getSave', tabId: tab.id });
-    show(save);
-    if (!save || save.state === 'saving') setTimeout(poll, 400);
+    if (save) show(save);
+    setTimeout(poll, 250);
   };
-  elements.retry.addEventListener('click', async () => {
-    await browser.runtime.sendMessage({ type: 'retry', tabId: tab.id });
-    show(null);
-    setTimeout(poll, 400);
+  elements.retry.addEventListener('click', () => browser.runtime.sendMessage({ type: 'retry', tabId: tab.id }));
+  elements.remove.addEventListener('click', () => browser.runtime.sendMessage({ type: 'remove', tabId: tab.id }));
+  // [claude comment] the background page opens the book once the server has given it an id, which can be after the popup is closed
+  elements.openBook.addEventListener('click', async (event) => {
+    event.preventDefault();
+    await browser.runtime.sendMessage({ type: 'openBook', tabId: tab.id });
+    window.close();
   });
   // [claude comment] a new tab next to this one - Firefox opens target="_blank" links from a popup in a new window
-  [elements.openBook, elements.logIn].forEach((link) => link.addEventListener('click', async (event) => {
+  elements.logIn.addEventListener('click', async (event) => {
     event.preventDefault();
-    await browser.tabs.create({ url: link.href, index: tab.index + 1 });
+    await browser.tabs.create({ url: elements.logIn.href, index: tab.index + 1 });
     window.close();
-  }));
+  });
   poll();
 };
 

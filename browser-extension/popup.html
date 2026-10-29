@@ -6,15 +6,20 @@
 </head>
 <body>
   <main id="popup">
-    <p class="state" id="state">Saving to memcode…</p>
-    <p class="title" id="title"></p>
-    <p class="error" id="error" hidden></p>
+    <canvas class="icon" id="icon"></canvas>
+    <div class="text">
+      <p class="state" id="state"></p>
+      <p class="title" id="title"></p>
+      <p class="error" id="error" hidden></p>
+    </div>
     <div class="buttons">
       <a class="primary" id="open-book" href="#" target="_blank" hidden>Open in memcode</a>
       <a class="primary" id="log-in" href="#" target="_blank" hidden>Log in to memcode</a>
-      <button type="button" class="secondary" id="retry" hidden>Try again</button>
+      <button type="button" class="secondary" id="remove" hidden>Remove</button>
+      <button type="button" class="primary" id="retry" hidden>Try again</button>
     </div>
   </main>
+  <script src="iconAnimation.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

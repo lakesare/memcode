@@ -147,6 +147,14 @@ class PdfReader extends React.Component {
   load = async () => {
     try {
       let { pdf, highlights, bookmarks, flashcards } = await readerCache.getPdf(this.props.pdfId);
+      // [claude comment] a page just saved from the browser extension, which the server is still making into a book - its row goes away if that fails
+      while (!pdf.s3Key) {
+        this.ifWaitedForSaving = true;
+        this.setState({ progress: { phase: 'saving' } });
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (this.unmounted) return;
+        ({ pdf, highlights, bookmarks, flashcards } = await readerCache.getPdf(this.props.pdfId));
+      }
       const onProgress = (loaded, total, phase) => !this.unmounted && this.setState({ progress: { loaded, total, phase } });
       const epubLayout = this.epubLayoutFor(this.state.textSize);
       const loaded = await loadPdf(pdf, onProgress, epubLayout.dims);
@@ -186,6 +194,7 @@ class PdfReader extends React.Component {
     } catch (error) {
       console.error('Opening a book:', error);
       const message =
+        this.ifWaitedForSaving ? "Couldn't save this page to memcode." :
         typeof error === 'string' ? error :
         (error instanceof TypeError || !navigator.onLine) ? "This book isn't saved on this device yet - open it once while online to read it offline." :
         (error.message || "Couldn't open this book");
@@ -1036,6 +1045,7 @@ class PdfReader extends React.Component {
                 progress && progress.total && progress.phase === 'layout' ? `Laying out chapter ${progress.loaded} / ${progress.total}` :
                 progress && progress.total && progress.phase === 'anchoring' ? `Updating your marks for the new layout, chapter ${progress.loaded} / ${progress.total}` :
                 progress && progress.total ? `Downloading ${(progress.loaded / 1e6).toFixed(1)} / ${(progress.total / 1e6).toFixed(1)} MB` :
+                progress && progress.phase === 'saving' ? 'Saving this page…' :
                 'Opening…'
               }
             </p>

@@ -31,6 +31,7 @@
   ],
   "background": {
     "scripts": [
+      "iconAnimation.js",
       "background.js"
     ]
   },
@@ -40,6 +41,7 @@
       "32": "icons/icon-32.png"
     },
     "default_title": "Save to memcode",
+    "default_area": "navbar",
     "default_popup": "popup.html"
   },
   "content_scripts": [

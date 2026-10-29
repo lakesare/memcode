@@ -79,6 +79,7 @@ class Page_pdfs extends React.Component {
     this.unmounted = true;
     document.removeEventListener('pointerdown', this.onDocumentPointerDown);
     clearTimeout(this.highlightTimeout);
+    clearTimeout(this.savingTimeout);
   }
 
   onDocumentPointerDown = (event) => {
@@ -87,6 +88,11 @@ class Page_pdfs extends React.Component {
 
   load = () =>
     Promise.all([readerCache.getMyPdfs(), readerCache.getMyFolders()])
+      .then(([pdfs, folders]) => {
+        clearTimeout(this.savingTimeout);
+        if (!this.unmounted && pdfs.some((pdf) => !pdf.s3Key)) this.savingTimeout = setTimeout(this.load, 2000);
+        return [pdfs, folders];
+      })
       .then(([pdfs, folders]) => this.setState((state) => {
         // [claude comment] the library opens on the leftmost folder ("Articles" is shown on the right, so it's only first when it's the only folder)
         const defaultFolder = folders.find((f) => !f.parentId && !ifArticlesFolder(f)) || folders.find((f) => !f.parentId);
@@ -480,6 +486,7 @@ class Page_pdfs extends React.Component {
             <span>
               {
                 ifUnreadLink ? 'Waiting for a connection to read this page' :
+                !pdf.s3Key ? 'Saving this page…' :
                 pdf.nOfPages ? `p. ${pdf.viewedPage} of ${pdf.nOfPages}` : 'Not opened yet'
               }
               {pdf.ifWaitingToUpload && !ifUnreadLink && <span className="waiting"> · not uploaded yet</span>}
