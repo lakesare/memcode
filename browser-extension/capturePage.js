@@ -7,7 +7,7 @@
   const MATHML = 'http://www.w3.org/1998/Math/MathML';
   const pageWindow = window.wrappedJSObject ? window.wrappedJSObject : window;
 
-  // [claude comment] widespread sites, tuned by hand: test() tells the site, root is where its article is (the first match), drop what inside the article isn't part of it, show what the site keeps collapsed (proofs) but belongs to the article
+  // [claude comment] widespread sites, tuned by hand: test() tells the site, root is where its article is (the first match), drop what inside the article isn't part of it, show what the site keeps collapsed (proofs) but belongs to the article, plainLinks shows links as the text around them (pages where almost every other word is a link)
   const SITES = [
     {
       name: 'substack-note',
@@ -53,6 +53,7 @@
       name: 'wikipedia',
       test: () => /(^|\.)(wikipedia|wiktionary|wikibooks|wikiversity|wikisource|wikiquote|wikivoyage|wikinews)\.org$/.test(location.hostname) && !!document.querySelector('#mw-content-text .mw-parser-output'),
       root: '#bodyContent',
+      plainLinks: true,
       drop: '.mw-editsection, .mw-portlet-lang, #siteSub, #contentSub, #contentSub2, .mw-jump-link, .mw-indicators, #catlinks, .catlinks, .printfooter, .navbox, .navbox-styles, .vertical-navbox, .sidebar, .sistersitebox, .side-box, .portalbox, .noprint, .mw-empty-elt, #toc, .toc, .taxobox-edit-taxonomy'
     },
     {
@@ -580,7 +581,10 @@
       }
       if (display !== (defaultDisplay ? defaultDisplay : (PHRASING.has(outTag) ? 'inline' : 'block'))) declarations.display = display;
       // [claude comment] the reader's own css styles links and headings, so these always carry the page's colour and decoration
-      if (tag === 'a') {
+      if (tag === 'a' && site && site.plainLinks) {
+        declarations.color = 'inherit';
+        declarations['text-decoration-line'] = 'none';
+      } else if (tag === 'a') {
         declarations.color = typography.all.color;
         if (!declarations['text-decoration-line']) declarations['text-decoration-line'] = 'none';
       }

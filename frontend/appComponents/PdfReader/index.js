@@ -74,7 +74,7 @@ class PdfReader extends React.Component {
     highlights: [],
     bookmarks: [],
 
-    color: [...MARKER_COLORS.map((c) => c.value), ERASER_COLOR].includes(readSetting('color', null)) ? readSetting('color', null) : MARKER_COLORS[0].value,
+    color: [...MARKER_COLORS.map((c) => c.value), ERASER_COLOR].includes(readSetting('color', null)) ? readSetting('color', null) : MARKER_COLORS.find((c) => c.name === 'Blue').value,
 
     viewedPage: 1,
     currentPosition: null,
