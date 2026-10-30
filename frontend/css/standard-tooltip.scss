@@ -54,18 +54,6 @@
   .tippy-arrow{ color: rgb(34, 39, 78); }
 }
 
-// [claude comment] the tooltip of the globe next to a public course's title (CourseActions)
-.public-mark-tooltip{
-  padding: 4px 2px;
-  font-size: 13px;
-  line-height: 1.5;
-  p{ margin: 0 0 10px; }
-  .sharing-button{
-    min-width: 0;
-    padding: 7px 14px;
-  }
-}
-
 // [claude comment] "Save my progress" next to TEST DRIVE (n) while signed out (CuilButtons)
 .save-progress-tooltip{
   padding: 6px 4px 8px;

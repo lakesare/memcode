@@ -12,7 +12,8 @@ class CourseDescriptionAndStats extends React.Component {
   static propTypes = {
     currentUser: orFalse(PropTypes.object).isRequired,
     courseDto: PropTypes.object.isRequired,
-    My: PropTypes.object.isRequired
+    My: PropTypes.object.isRequired,
+    onOpenSharing: PropTypes.func
   }
 
   state = {
@@ -105,6 +106,7 @@ class CourseDescriptionAndStats extends React.Component {
             currentUser={this.props.currentUser}
             courseDto={this.props.courseDto}
             My={this.props.My}
+            onOpenSharing={this.props.onOpenSharing}
             publicFolderCard={this.state.folderCards.length > 0 ? this.state.folderCards[0] : undefined}
           />
           {

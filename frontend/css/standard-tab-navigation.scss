@@ -23,4 +23,8 @@ nav.standard-tab-navigation{
       border-bottom: 1px solid variables.$purple;
     }
   }
+
+  @media(max-width: 500px){
+    > button{ margin-right: 16px; }
+  }
 }

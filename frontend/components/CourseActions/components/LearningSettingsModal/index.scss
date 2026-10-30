@@ -1,3 +1,5 @@
+@use '~/css/variables.scss';
+
 :local(.local){
   max-width: 500px;
 
@@ -28,12 +30,12 @@
           min-height: 38px;
           box-sizing: border-box;
           padding: 9px 12px;
-          background-color: rgba(21, 23, 55, 0.48);
+          background-color: variables.$color-main-3;
           color: white;
           font-size: inherit;
           border-radius: 4px;
           &:focus, &:hover{
-            background-color: rgba(21, 23, 55, 0.664);
+            background-color: variables.$color-main-3-hover;
           }
         }
       }

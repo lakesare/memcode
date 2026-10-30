@@ -1,3 +1,5 @@
+@use '~/css/variables.scss';
+
 :local(.tab){
   form.standard-form{
     max-width: none;
@@ -9,6 +11,44 @@
       color: white !important;
     }
 
+    .two-form-lines-in-row > .form-line{
+      min-width: 0;
+    }
+
+    // [claude comment] the folder picker (FolderTabs) dressed as the Category select next to it (react-select.scss)
+    .form-line.-folder{
+      > .input-and-validation-error > div{ margin-bottom: 0; }
+      .folder-tabs.-picker .picker-holder{
+        flex: 1;
+        .folder-picker-button{
+          width: 100%;
+          height: 38px;
+          padding: 0 0 0 11px;
+          border-radius: 4px;
+          background-color: variables.$color-main-3;
+          // [claude comment] the line before the chevron, drawn on the button - the chevron itself turns over when the list opens
+          background-image: linear-gradient(rgb(84, 88, 147), rgb(84, 88, 147));
+          background-size: 1px 20px;
+          background-position: right 36px center;
+          background-repeat: no-repeat;
+          font-size: 16px;
+          font-weight: 300;
+          &:hover, &:focus, &[aria-expanded="true"]{ background-color: variables.$color-main-3-hover; }
+          .chevron{
+            margin-left: auto;
+            padding: 0 8px;
+            font-size: 20px;
+            color: rgb(84, 88, 147);
+            opacity: 1;
+          }
+        }
+        .picker-list{
+          width: 100%;
+          max-height: min(300px, 45vh);
+        }
+      }
+    }
+
     .save-row{
       display: flex;
       align-items: center;
@@ -16,6 +56,16 @@
       margin-top: 28px;
       .save-button{
         min-width: 140px;
+      }
+    }
+  }
+
+  @media(max-width: 500px){
+    form.standard-form .two-form-lines-in-row{
+      flex-direction: column;
+      > .form-line{
+        padding: 0 !important;
+        + .form-line{ margin-top: 30px; }
       }
     }
   }

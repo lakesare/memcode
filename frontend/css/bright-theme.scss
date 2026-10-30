@@ -223,7 +223,7 @@ body.-bright-theme .-articles-page{
   .category_and_author .author,
   .course-stats .label,
   .course-stats .number,
-  .course-meta,
+  .meta-and-description,
   section.choose-type label,
   section.how-to-create label,
   section.how-to-create .shortcut,
@@ -317,7 +317,7 @@ body.-bright-theme .-articles-page{
   // Hierarchy comes from colour, not weight, so the labels stay one visual family.
   .category_and_author .category,
   .category_and_author .author,
-  .course-meta,
+  .meta-and-description,
   .course-stats{
     color: rgb(118, 100, 86) !important;
   }
@@ -730,7 +730,8 @@ body.-bright-theme .tippy-box:not(.bg-button-dropdown){
 
 // [claude comment] folder tabs (FolderTabs - the user page and /books) and the left column of the user page
 body.-bright-theme{
-  .folder-tabs{
+  // [claude comment] not the folder pickers in modals, which stay dark in the bright theme
+  .folder-tabs:not(.ReactModal__Content *){
     .folder-tab{
       background: rgb(234, 225, 220);
       color: rgb(65, 52, 44);

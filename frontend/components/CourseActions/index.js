@@ -8,7 +8,6 @@ import { Link }        from 'react-router';
 import StandardTooltip from '~/components/StandardTooltip';
 import MetaTags        from './components/MetaTags';
 import Loading         from '~/components/Loading';
-import Icon            from '~/components/Icon';
 
 import CourseModal from './components/CourseModal';
 import CuilButtons from './components/CuilButtons';
@@ -36,7 +35,7 @@ class CourseActions extends React.Component {
   }
 
   state = {
-    // [claude comment] the edit modal opened on its Sharing tab, from the globe's tooltip
+    // [claude comment] the edit modal opened on its Sharing tab, from "Public"/"Private" under the title (CourseMeta)
     ifSharingOpen: false
   }
 
@@ -169,24 +168,6 @@ class CourseActions extends React.Component {
           </h1>
 
           {
-            this.props.type === 'editOrShow' &&
-            courseDto.course.ifPublic &&
-            this.canIEditCourse() &&
-            <StandardTooltip
-              width={230}
-              tooltipEl={
-                <div className="public-mark-tooltip">
-                  <p>Public - anyone can find this course and start learning it.</p>
-                  <button type="button" className="button -purple -move-up-on-hover sharing-button" onClick={() => { if (this.globeTooltip) this.globeTooltip.hide(); this.setState({ ifSharingOpen: true }); }}>Sharing settings</button>
-                </div>
-              }
-              tooltipProps={{ placement: 'bottom', interactive: true, appendTo: () => document.body, onCreate: (instance) => { this.globeTooltip = instance; } }}
-            >
-              <span className="public-mark" aria-label="Public"><Icon name="public"/></span>
-            </StandardTooltip>
-          }
-
-          {
             this.state.ifSharingOpen &&
             <CourseModal
               initialTab="Sharing"
@@ -256,6 +237,7 @@ class CourseActions extends React.Component {
             currentUser={this.props.currentUser}
             courseDto={courseDto}
             My={this.props.My}
+            onOpenSharing={this.canIEditCourse() ? () => this.setState({ ifSharingOpen: true }) : undefined}
           />
         }
 

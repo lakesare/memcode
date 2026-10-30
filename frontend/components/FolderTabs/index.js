@@ -13,7 +13,7 @@ class FolderTabs extends React.Component {
     // [claude comment] 'everything', 'unsorted' (no folder, the "All" tab) or a folder id
     selected: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     onSelect: PropTypes.func.isRequired,
-    // [claude comment] (folderId) => what a tab shows: the items in the folder and in the folders nested in it; ownCountOf(folderId) - only those in the folder itself (null for "All")
+    // [claude comment] (folderId) => what a tab shows: the items in the folder and in the folders nested in it; ownCountOf(folderId) - only those in the folder itself (null for "All"); in the picker both can answer null, for no count
     countOf: PropTypes.func.isRequired,
     ownCountOf: PropTypes.func.isRequired,
     // [claude comment] while an item is dragged: the folder it is in (null for "All"); undefined when nothing is dragged
@@ -45,7 +45,9 @@ class FolderTabs extends React.Component {
     // [claude comment] the name of the tab of the items in no folder
     allName: PropTypes.string,
     // [claude comment] the folder picker of a phone on every screen - for choosing a folder (in ImportCoursesModal)
-    ifPicker: PropTypes.bool
+    ifPicker: PropTypes.bool,
+    // [claude comment] "All" is offered even while nothing is in no folder - for choosing where a course goes (TabEditCourseDetails)
+    ifAllAlwaysShown: PropTypes.bool
   }
 
   static defaultProps = {
@@ -57,7 +59,8 @@ class FolderTabs extends React.Component {
     ifCountsComplete: true,
     ifReadOnly: false,
     allName: 'All',
-    ifPicker: false
+    ifPicker: false,
+    ifAllAlwaysShown: false
   }
 
   state = {
@@ -103,7 +106,7 @@ class FolderTabs extends React.Component {
 
   // [claude comment] "All" shows only while something is in no folder - and during a drag, so things can be dragged back out of folders
   ifShowingAll = () =>
-    this.props.folders.length === 0 || this.props.ownCountOf(null) > 0 || this.props.ifDragging || this.state.draggedFolderId !== null
+    this.props.ifAllAlwaysShown || this.props.folders.length === 0 || this.props.ownCountOf(null) > 0 || this.props.ifDragging || this.state.draggedFolderId !== null
 
   componentDidUpdate = () => {
     this.avoidEmptySelection();
@@ -416,7 +419,7 @@ class FolderTabs extends React.Component {
       onClick={() => { this.setState({ menu: null }); this.props.onSelect(key); }}
     >
       <span className="name">{name}{mark}{markAfter}</span>
-      <span className="count">{count}</span>
+      {count !== null && <span className="count">{count}</span>}
     </button>
 
   // [claude comment] every folder, the nested ones indented under the folder they are in

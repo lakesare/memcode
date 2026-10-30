@@ -130,20 +130,6 @@
           margin-left: 10px;
         }
 
-        .public-mark{
-          display: inline-flex;
-          margin-left: 12px;
-          opacity: 0.55;
-          cursor: default;
-          &:hover{ opacity: 0.9; }
-          svg{
-            width: 20px;
-            height: 20px;
-            fill: #acb5da;
-            body.-bright-theme &{ fill: rgb(118, 100, 86); }
-          }
-        }
-
         .-duplicated{
           color: rgb(120, 175, 244);
           background: rgba(76, 138, 236, 0.18);
@@ -229,19 +215,30 @@
           }
         }
       }
+      // [claude comment] the meta rows and the description in the same letters - only the meta rows are in capitals
       > .meta-and-description{
         flex-grow: 1;
         flex-shrink: 1;
         flex-basis: 100%;
         min-width: 0;
+        font-size: 11px;
+        line-height: 17px;
+        letter-spacing: 0.5px;
+        cursor: default;
+        color: rgb(172, 181, 218);
         > section.course-meta{
-          font-size: 11px;
-          line-height: 17px;
-          letter-spacing: 0.5px;
           text-transform: uppercase;
-          cursor: default;
-          color: rgb(172, 181, 218);
           a{ color: inherit; }
+          button.visibility{
+            padding: 0;
+            border: none;
+            background: none;
+            color: inherit;
+            font: inherit;
+            letter-spacing: inherit;
+            text-transform: inherit;
+            cursor: pointer;
+          }
           .separator{
             padding: 0 6px;
             opacity: 0.6;
@@ -268,12 +265,15 @@
       }
       > .meta-and-description > .course-description{
         margin-top: 4px;
+        font-size: 12px;
+        text-transform: none;
         .ql-snow.ql-container{
           border: none !important;
+          font: inherit;
           > .ql-editor{
             padding: 0;
-            font-family: inherit;
-            font-size: 14px;
+            font: inherit;
+            letter-spacing: inherit;
             min-height: initial;
             height: auto;
             overflow-y: hidden;
@@ -288,8 +288,8 @@
               span, strong, em, b, a, sup, sub, mark, p, ul, ol, u, blockquote{
                 color: rgb(118, 100, 86) !important;
               }
-              strong{
-                font-weight: 600;
+              strong, b{
+                font-weight: 700;
               }
               pre.ql-syntax, .ql-code-block-container, code, code *{
                 background: rgb(244, 239, 231) !important;

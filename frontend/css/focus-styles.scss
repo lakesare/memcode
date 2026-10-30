@@ -1,4 +1,4 @@
-
+@use '~/css/variables.scss';
 
 *{
   outline: none;
@@ -10,9 +10,10 @@ header .avatar{
   }
 }
 
-input.standard-input:not(.answer-input):not(.toggler){
+input.standard-input:not(.answer-input):not(.toggler),
+.standard-input.-EditorTextarea.quill .ql-editor{
   &:focus, &:hover{
-    background: rgb(27, 31, 65);
+    background: variables.$color-main-3-hover;
   }  
 }
 
@@ -108,7 +109,7 @@ input.answer-input:focus{
 }
 
 section.course-actions{
-  .course-meta a{
+  .course-meta a, .course-meta button{
     &:focus, &:hover{
       text-decoration: underline;
     }

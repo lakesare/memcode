@@ -10,6 +10,8 @@ class CourseMeta extends React.Component {
     currentUser: orFalse(PropTypes.object).isRequired,
     courseDto: PropTypes.object.isRequired,
     My: PropTypes.object.isRequired,
+    // [claude comment] given to the course's authors and coauthors - who can see the course is then shown, and opens the Sharing tab
+    onOpenSharing: PropTypes.func,
     // [claude comment] the public folder the course is in (CourseFolderApi.getPublicFolders), shown when the viewer hasn't put the course into a folder of their own
     publicFolderCard: PropTypes.object
   }
@@ -66,6 +68,15 @@ class CourseMeta extends React.Component {
             </>
           }
           {amountOfProblems} {pluralize(amountOfProblems, 'flashcard', 'flashcards')}
+          {
+            this.props.onOpenSharing &&
+            <>
+              <span className="separator -wide">/</span>
+              <button type="button" className="visibility" onClick={this.props.onOpenSharing}>
+                {course.ifPublic === true || course.ifPublic === 'true' ? 'public' : 'private'}
+              </button>
+            </>
+          }
         </span>
       </div>
     </section>;

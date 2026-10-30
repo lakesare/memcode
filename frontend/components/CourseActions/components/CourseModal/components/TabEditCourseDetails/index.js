@@ -5,7 +5,8 @@ import MyDuck from '~/ducks/MyDuck';
 import folderTree from '~/components/FolderTabs/folderTree';
 
 import Loading from '~/components/Loading';
-import { TextInput, EditorTextarea, Select } from '~/components/_standardForm';
+import FolderTabs from '~/components/FolderTabs';
+import { TextInput, EditorTextarea } from '~/components/_standardForm';
 import CourseCategoryFormLine from '~/appComponents/CourseCategoryFormLine';
 
 import css from './index.scss';
@@ -24,8 +25,6 @@ class TabEditCourseDetails extends React.Component {
     return folderId ? folderId : null;
   }
 
-  folderKeyOf = (folderId) => (folderId ? `folder-${folderId}` : 'none')
-
   state = {
     speSave: {},
     formState: {
@@ -34,29 +33,17 @@ class TabEditCourseDetails extends React.Component {
       courseCategoryId: this.props.course.courseCategoryId
     },
     formValidation: {},
-    // [claude comment] 'none' or 'folder-<id>' - string keys keep the folders in the order of their tabs (Select's possibleValues is an object)
-    folderKey: this.folderKeyOf(this.placedFolderId())
+    // [claude comment] null for no folder
+    folderId: this.placedFolderId()
   }
 
   componentDidMount = () => {
-    if (!this.props.My.courseFolders) this.props.MyActions.apiGetCourseFolders().then(() => this.setState({ folderKey: this.folderKeyOf(this.placedFolderId()) })).catch(() => {});
-  }
-
-  // [claude comment] every folder of the user page, the nested ones under the folder they're in - folderTree's order, the pinned "Books" last
-  folderOptions = () => {
-    const folders = this.props.My.courseFolders;
-    const ifPinned = folderTree.ifTopLevelNamed('Books');
-    const rowsOf = (parentId, path) => folderTree.childrenOf(folders, parentId, ifPinned).flatMap((f) => [
-      [this.folderKeyOf(f.id), [...path, f.name].join(' › ')],
-      ...rowsOf(f.id, [...path, f.name])
-    ]);
-    return Object.fromEntries([['none', 'No folder ("All")'], ...rowsOf(null, [])]);
+    if (!this.props.My.courseFolders) this.props.MyActions.apiGetCourseFolders().then(() => this.setState({ folderId: this.placedFolderId() })).catch(() => {});
   }
 
   // [claude comment] the folder is the user's own (each user puts courses into their own folders), saved apart from the course
   apiPlaceCourse = () => {
-    const folderKey = this.state.folderKey;
-    const folderId = folderKey === 'none' ? null : parseInt(folderKey.replace('folder-', ''));
+    const folderId = this.state.folderId;
     if (!this.props.My.courseFolders || folderId === this.placedFolderId()) return Promise.resolve();
     return api.post.CourseFolderApi.placeCourses(false, { placements: [{ courseId: this.props.course.id, folderId }] })
       .then(() => this.props.MyActions.setCourseFolders(this.props.My.courseFolders, { ...this.props.My.coursePlacements, [this.props.course.id]: folderId }));
@@ -98,14 +85,30 @@ class TabEditCourseDetails extends React.Component {
             <CourseCategoryFormLine {...this.inputProps()} label="Category" name="courseCategoryId"/>
             {
               this.props.My.courseFolders &&
-              <Select
-                formState={{ folderKey: this.state.folderKey }}
-                updateFormState={({ folderKey }) => this.setState({ folderKey })}
-                formValidation={{}}
-                label="Folder"
-                name="folderKey"
-                possibleValues={this.folderOptions()}
-              />
+              <section className="form-line -folder">
+                <label>Folder</label>
+                <div className="input-and-validation-error">
+                  <FolderTabs
+                    ifPicker
+                    ifReadOnly
+                    ifAllAlwaysShown
+                    allName={'No folder ("All")'}
+                    folders={this.props.My.courseFolders}
+                    ifPinned={folderTree.ifTopLevelNamed('Books')}
+                    selected={this.state.folderId === null ? 'unsorted' : this.state.folderId}
+                    onSelect={(key) => this.setState({ folderId: typeof key === 'number' ? key : null })}
+                    countOf={() => null}
+                    ownCountOf={() => null}
+                    ifDragging={false}
+                    onDrop={() => {}}
+                    itemName="course"
+                    onCreateFolder={() => {}}
+                    onRenameFolder={() => {}}
+                    onMoveFolder={() => {}}
+                    onDeleteFolder={() => {}}
+                  />
+                </div>
+              </section>
             }
           </div>
         </div>

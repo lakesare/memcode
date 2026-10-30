@@ -34,14 +34,14 @@ class CourseModal extends React.Component {
   tabs = () =>
     this.props.course.userId === this.props.currentUser.id ? ['Details', 'Sharing', 'Manage'] : ['Details', 'Sharing']
 
-  renderTab = (closeModal) => {
-    if (this.state.selectedTab === 'Details') {
+  renderTab = (tab, closeModal) => {
+    if (tab === 'Details') {
       return <TabEditCourseDetails
         closeModal={closeModal}
         course={this.props.course}
         uiUpdateCourse={this.props.uiUpdateCourse}
       />;
-    } else if (this.state.selectedTab === 'Sharing') {
+    } else if (tab === 'Sharing') {
       return <TabSharing
         course={this.props.course}
         uiUpdateCourse={this.props.uiUpdateCourse}
@@ -70,16 +70,19 @@ class CourseModal extends React.Component {
         />
       </div>
 
+      {/* [claude comment] every tab stays rendered while the modal is open, so switching tabs keeps what was typed into the Details tab */}
       <div className="standard-modal__main">
-        {this.renderTab(closeModal)}
+        {this.tabs().map((tab) =>
+          <div key={tab} hidden={this.state.selectedTab !== tab}>{this.renderTab(tab, closeModal)}</div>
+        )}
       </div>
     </section>
 
   render = () => {
     if (this.props.toggler) {
-      return <TogglerAndModal toggler={this.props.toggler} className={css.modal}>{this.renderModal}</TogglerAndModal>;
+      return <TogglerAndModal toggler={this.props.toggler} className={css.modal} ifPinnedToTop>{this.renderModal}</TogglerAndModal>;
     } else {
-      return <OpenModal onClose={this.props.onClose} className={css.modal}>{this.renderModal(this.props.onClose)}</OpenModal>;
+      return <OpenModal onClose={this.props.onClose} className={css.modal} ifPinnedToTop>{this.renderModal(this.props.onClose)}</OpenModal>;
     }
   }
 }
