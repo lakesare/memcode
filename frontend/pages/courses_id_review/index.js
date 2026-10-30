@@ -30,7 +30,7 @@ import SettingsDuck from '~/ducks/SettingsDuck';
 import selectors from './duck/selectors';
 import actions from './duck/actions';
 import withRouter from '~/services/withRouter';
-import trackSimulatedReview from '~/services/trackSimulatedReview';
+import analytics from '~/services/analytics';
 import testDriveProgress from '~/services/testDriveProgress';
 import api from '~/api';
 import FailedFlashcardsDuck from '~/ducks/FailedFlashcardsDuck';
@@ -95,7 +95,7 @@ class Page_courses_id_review extends React.Component {
   }
 
   componentWillUnmount = () => {
-    if (this.props.simulated && !this.props.failed && !this.props.presentation) trackSimulatedReview.flush();
+    if (this.props.simulated && !this.props.failed && !this.props.presentation) analytics.testDriveFlush();
   }
 
   // [claude comment] a saved test drive of the same flashcards, not finished - carried on instead of starting over
@@ -106,27 +106,19 @@ class Page_courses_id_review extends React.Component {
     return !saved || saved.ifFinished ? null : (ifSameFlashcards && saved.index < ids.length ? saved : null);
   }
 
-  // [claude comment] a test drive is kept in this browser as it goes (testDriveProgress), and its progress is sent to the analytics - a flashcard counts as answered when the review moves on from it
   trackTestDrive = (prevProps) => {
     const spe = this.props.speGetPage;
     if (spe.status === 'success' && prevProps.speGetPage.status !== 'success') {
       const saved = this.savedTestDriveOf(spe.payload.problems);
       if (saved) {
-        this.ifRestoring = true;
         this.props.restoreTestDrive(saved);
-        trackSimulatedReview.start(this.props.courseId, spe.payload.problems.length, saved.tracking);
+        analytics.testDriveStarted(this.props.courseId, spe.payload.problems.length, saved.tracking);
       } else {
-        trackSimulatedReview.start(this.props.courseId, spe.payload.problems.length);
+        analytics.testDriveStarted(this.props.courseId, spe.payload.problems.length);
       }
     } else if (spe.status === 'success') {
-      if (this.ifRestoring) {
-        this.ifRestoring = false;
-      } else {
-        const prevIndex = prevProps.statusOfSolving ? prevProps.statusOfSolving.index : null;
-        if (prevIndex !== null && (!this.props.statusOfSolving || this.props.statusOfSolving.index !== prevIndex)) trackSimulatedReview.answered(prevIndex);
-      }
       if (prevProps.currentProblem && !this.props.currentProblem) {
-        trackSimulatedReview.finished();
+        analytics.testDriveFinished();
         testDriveProgress.save(this.props.courseId, { ifFinished: true });
       } else if (this.props.statusOfSolving && (this.props.statusOfSolving !== prevProps.statusOfSolving || this.props.indexesOfFailedProblems !== prevProps.indexesOfFailedProblems)) {
         testDriveProgress.save(this.props.courseId, {
@@ -135,7 +127,7 @@ class Page_courses_id_review extends React.Component {
           indexesOfFailedProblems: this.props.indexesOfFailedProblems,
           ifReviewingFailedProblems: this.props.ifReviewingFailedProblems,
           amountOfFailedProblems: this.props.amountOfFailedProblems,
-          tracking: trackSimulatedReview.snapshot()
+          tracking: analytics.testDriveSnapshot()
         });
       }
     }

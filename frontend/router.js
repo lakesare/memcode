@@ -1,5 +1,5 @@
 import { Route, Routes, Navigate, BrowserRouter, useLocation } from 'react-router';
-import trackPageView from './services/trackPageView';
+import analytics from './services/analytics';
 import {
   RequireAuth, RequireAdmin,
   RedirectToOwnCoursesIfAuthenticated, SignInFromUrlToken
@@ -35,7 +35,7 @@ import Page_admin_analytics from './pages/admin_analytics';
 
 const PageViewTracker = () => {
   const { pathname } = useLocation();
-  React.useEffect(() => { trackPageView(pathname); }, [pathname]);
+  React.useEffect(() => { analytics.pageView(pathname); }, [pathname]);
   return null;
 };
 

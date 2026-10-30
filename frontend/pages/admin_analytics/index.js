@@ -13,7 +13,7 @@ const formatDay = (date) =>
 const formatTime = (date) =>
   new Date(date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-// [claude comment] links here carry ?no-tracking, so opening one in a private window to look doesn't count as a visit (services/trackPageView.js)
+// [claude comment] links here carry ?no-tracking, so opening one in a private window to look doesn't count as a visit (services/analytics.js)
 const untracked = (path) => `${path}${path.includes('?') ? '&' : '?'}no-tracking`;
 
 const browserOf = (userAgent) => {
@@ -115,11 +115,14 @@ class Page_admin_analytics extends React.Component {
       </div>;
     };
 
-    const shownVisits = this.state.ifOnlyInteracted ? visits.filter((visit) => visit.ifInteracted === true) : visits;
+    const ifLikelyPerson = (visit) =>
+      visit.ifInteracted === true && visit.ifDataCentreIp !== true && visit.country !== 'CN' &&
+      !(visit.referrer && /^https?:\/\/(www\.)?aocr\.org(\/|$)/.test(visit.referrer));
+    const shownVisits = this.state.ifOnlyInteracted ? visits.filter(ifLikelyPerson) : visits;
 
     return visits.length > 0 && <>
       <div className="days">
-        <button type="button" className={this.state.ifOnlyInteracted ? '-active' : ''} onClick={() => this.setState({ ifOnlyInteracted: !this.state.ifOnlyInteracted })}>With interaction</button>
+        <button type="button" className={this.state.ifOnlyInteracted ? '-active' : ''} onClick={() => this.setState({ ifOnlyInteracted: !this.state.ifOnlyInteracted })}>Likely people</button>
       </div>
       <table className="timeline">
         <thead>

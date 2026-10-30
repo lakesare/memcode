@@ -6,6 +6,7 @@ import withOfflineFallback from '~/services/offline/withOfflineFallback';
 import offlineFallbacks from '~/services/offline/fallbacks';
 import tempIds from '~/services/offline/tempIds';
 import testDriveProgress from '~/services/testDriveProgress';
+import analytics from '~/services/analytics';
 
 import selectors from './selectors';
 
@@ -168,7 +169,10 @@ const enterPressedInSimulatedReview = (isPersistentReview = false, ifPresentatio
         case 'seeingAnswer': {
           const score = selectors.deriveScore(state, getState().global.Settings.clozeDeletionMode);
           const currentIndex = state.statusOfSolving.index;
-          if (!isPersistentReview && !ifPresentation) trackTestDrivePile(currentProblem, score);
+          if (!isPersistentReview && !ifPresentation) {
+            trackTestDrivePile(currentProblem, score);
+            analytics.testDriveAnswered(currentProblem.id);
+          }
           // readd if it was bad again
           if (score < 5) {
             dispatch({
