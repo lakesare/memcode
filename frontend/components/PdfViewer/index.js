@@ -8,8 +8,8 @@ import READER_THEMES from '~/services/pdf/readerThemes';
 
 import css from './index.scss';
 
-const PAGE_PADDING_TOP = 14;
-const MAX_PAGE_WIDTH = 1000;
+const PAGE_PADDING_TOP = 0;
+const MAX_PAGE_WIDTH = 1200;
 const MAX_CANVAS_PIXELS = 5 * 1000 * 1000;
 const MAX_RENDER_ATTEMPTS = 3;
 const STUCK_RENDER_MS = 20000;
@@ -302,7 +302,7 @@ class PdfViewer extends React.Component {
   }
 
   // ___layout
-  pageWidth = () => Math.max(200, Math.min(this.state.containerWidth - 24, this.props.maxPageWidth || MAX_PAGE_WIDTH) * this.props.zoom)
+  pageWidth = () => Math.max(200, Math.min(this.state.containerWidth, this.props.maxPageWidth || MAX_PAGE_WIDTH) * this.props.zoom)
 
   // [left, right] of the page that's shown, or null while the automatic trim isn't known yet
   trimOf = (pageNumber) => {
@@ -998,7 +998,7 @@ class PdfViewer extends React.Component {
         <div
           className={`pages ${this.props.ifFingerDrawing ? '-finger-drawing' : ''}`}
           ref={this.setPagesEl}
-          style={{ width: width + 24 }}
+          style={{ width }}
           onPointerDown={this.onPointerDown}
           onPointerMove={this.onPointerMove}
           onPointerUp={this.onPointerUp}

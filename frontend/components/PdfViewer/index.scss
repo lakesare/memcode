@@ -63,7 +63,7 @@
     // [claude comment] one finger marks like the stylus, two fingers scroll (handled in onSwipeMove)
     &.-finger-drawing{ touch-action: none; }
     margin: 0 auto;
-    padding: 14px 12px;
+    padding: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;

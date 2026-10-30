@@ -13,12 +13,12 @@ const MAX_DISPLAY_WIDTH = 1200;
 // [claude comment] the page size an epub is laid out at for this screen: the page fills the reading area (up to MAX_DISPLAY_WIDTH, whatever the text size, so a smaller text size puts more words on a line), and a bigger text size is a smaller page drawn larger, so any book's css scales with it
 const epubDimsFor = (areaWidth, areaHeight, textSize) => {
   const scale = textSize / BOOK_TEXT_SIZE;
-  const displayWidth = Math.max(240, Math.min(areaWidth - 24, MAX_DISPLAY_WIDTH));
-  const displayHeight = Math.max(320, areaHeight - 28);
-  const snap = (number) => Math.round(number / 8) * 8;
-  const pageWidth = snap(displayWidth / scale);
-  const pageHeight = snap(displayHeight / scale);
-  return { dims: { pageWidth, pageHeight }, displayWidth: pageWidth * scale };
+  const displayWidth = Math.max(240, Math.min(areaWidth, MAX_DISPLAY_WIDTH));
+  const displayHeight = Math.max(320, areaHeight);
+  // [claude comment] the width rounded up and the height down, so the page drawn to fit the screen's height still reaches the screen's edges
+  const pageWidth = Math.ceil(displayWidth / scale / 8) * 8;
+  const pageHeight = Math.floor(displayHeight / scale / 8) * 8;
+  return { dims: { pageWidth, pageHeight }, displayWidth };
 };
 
 // [claude comment] marks of an epub as the reader shows them in this layout - kept alongside the stored anchors, so they can be laid out again
