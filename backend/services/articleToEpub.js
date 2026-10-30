@@ -566,8 +566,11 @@ const articleToEpub = async (href, html = null) => {
 
   const serializer = new dom.window.XMLSerializer();
   const bodyXhtml = Array.from(content.childNodes).map((node) => serializer.serializeToString(node)).join('').replace(/[^\t\n\r -�\u{10000}-\u{10FFFF}]/gu, '');
-  const title = (metadata.title ? metadata.title : page.url.hostname).trim();
   const { author, siteName, language } = metadata;
+  const pageTitle = (metadata.title ? metadata.title : page.url.hostname).trim();
+  // [claude comment] the page's own title, without the site's name that <title> often adds at its start or end ("… | Asterisk")
+  const siteAround = siteName ? new RegExp(`^${siteName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[|\u2013\u2014:·•-]\\s*|\\s*[|\u2013\u2014:·•-]\\s*${siteName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : null;
+  const title = siteAround && pageTitle.replace(siteAround, '').trim() ? pageTitle.replace(siteAround, '').trim() : pageTitle;
   const date = metadata.date ? new Date(metadata.date) : null;
   const dateText = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
   const properties = [formulas.length && 'mathml', content.querySelector('svg') && 'svg'].filter(Boolean);

@@ -5,14 +5,15 @@ import {
   highlightAnchorOf, highlightPiecesOf, bookmarkAnchorOf, bookmarkInLayoutOf, pageColorsInLayoutOf
 } from '~/services/epub/anchors';
 
-const TEXT_SIZES = [14, 16, 18, 20, 22, 24, 26, 28];
+const TEXT_SIZES = [12, 14, 16, 18, 20, 22, 24, 26, 28];
 const DEFAULT_TEXT_SIZE = 18;
 const BOOK_TEXT_SIZE = 16;
+const MAX_DISPLAY_WIDTH = 1200;
 
-// [claude comment] the page size an epub is laid out at for this screen: the page fills the reading area (lines no longer than about 34 em), and a bigger text size is a smaller page drawn larger, so any book's css scales with it
+// [claude comment] the page size an epub is laid out at for this screen: the page fills the reading area (up to MAX_DISPLAY_WIDTH, whatever the text size, so a smaller text size puts more words on a line), and a bigger text size is a smaller page drawn larger, so any book's css scales with it
 const epubDimsFor = (areaWidth, areaHeight, textSize) => {
   const scale = textSize / BOOK_TEXT_SIZE;
-  const displayWidth = Math.max(240, Math.min(areaWidth - 24, textSize * 34 + 88 * scale));
+  const displayWidth = Math.max(240, Math.min(areaWidth - 24, MAX_DISPLAY_WIDTH));
   const displayHeight = Math.max(320, areaHeight - 28);
   const snap = (number) => Math.round(number / 8) * 8;
   const pageWidth = snap(displayWidth / scale);

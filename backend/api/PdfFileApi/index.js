@@ -62,12 +62,11 @@ const bookOfLink = async (userId, href, html) => {
     const named = await nameBook({ title: result.title, clues }, format).catch((error) => { console.error('Naming a linked book:', error.message); return null; });
     return { title: (named || result.title).slice(0, 300), s3Key, sizeBytes, sourceUrl: result.url, clues, namedFormat: named ? format : null, folderId: null };
   } else {
+    // [claude comment] a web page keeps its own title
     const { epub, title, url, clues } = result;
-    // [claude comment] a web page is named only from what the page says - a web search for the page's title finds other works with similar titles
-    const named = await nameBook({ title, clues }, format, false).catch((error) => { console.error('Naming a link:', error.message); return null; });
     const s3Key = `pdfs/${userId}/${Date.now()}.epub`;
     await awsS3.send(new PutObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: s3Key, Body: epub, ContentType: 'application/epub+zip', ACL: 'private' }));
-    return { title: (named || title).slice(0, 300), s3Key, sizeBytes: epub.length, sourceUrl: url, clues, namedFormat: named ? format : null, folderId: await articlesFolderIdOf(userId) };
+    return { title: title.slice(0, 300), s3Key, sizeBytes: epub.length, sourceUrl: url, clues, namedFormat: null, folderId: await articlesFolderIdOf(userId) };
   }
 };
 
