@@ -60,29 +60,14 @@ class CoursesDropdown extends React.Component {
       dto.course.title.toLowerCase().includes(this.state.searchString.toLowerCase())
     )
 
-  // [claude comment] the pinned courses show above the list, so not in it again
   getCourseDtos = () => {
     let courseDtos = this.props.My.courses
-      .filter((dto) => !this.props.Settings.pinnedCourseIds.includes(dto.course.id))
       .map(MyModel.dtoToCourseCardProps);
 
     courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings, this.props.My);
 
     MyModel.sortByHowMuchToDo(courseDtos);
     return courseDtos;
-  }
-
-  getPinnedCourses = () => {
-    let pinned = this.props.My.courses.filter((dto) =>
-      this.props.Settings.pinnedCourseIds.includes(dto.course.id)
-    );
-
-    pinned = MyModel.filterCoursesByFocus(pinned, this.props.Settings, this.props.My);
-
-    pinned = pinned
-      .map(MyModel.dtoToCourseCardProps)
-      .sort((a, b) => a.course.title.localeCompare(b.course.title));
-    return pinned;
   }
 
   // [claude comment] what the list and the review count are narrowed to: { kind: 'course' | 'folder', id, name }, or null
@@ -128,7 +113,7 @@ class CoursesDropdown extends React.Component {
     const courseDtos = this.getCourseDtos();
     if (!this.props.My.coursesAlreadyFetched) {
       return <div style={{ padding: "5px 10px", fontSize: "12px" }}>Loading courses...</div>;
-    } else if (courseDtos.length === 0 && this.getPinnedCourses().length === 0) {
+    } else if (courseDtos.length === 0) {
       return focus ?
         <div className={css.tooltip}>
           {this.renderFocusLine(focus)}
@@ -142,16 +127,6 @@ class CoursesDropdown extends React.Component {
       return <div className={css.tooltip}>
         {focus && this.renderFocusLine(focus)}
         {!focus && this.state.unfocused && this.renderUnfocusedLine(this.state.unfocused)}
-        <div className="pinned-courses">
-          {this.getPinnedCourses().map((courseDto) =>
-            <CourseCard
-              key={courseDto.course.id}
-              courseDto={courseDto}
-              pinned
-            />
-          )}
-        </div>
-
         <div className="search-courses">
           <input
             className="standard-input -TextInput"

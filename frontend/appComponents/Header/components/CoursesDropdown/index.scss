@@ -143,32 +143,6 @@
         background: color.scale(rgb(66, 69, 98), $alpha: -30%);
       }
     }
-    &.-pinned{
-      position: relative;
-      .action{
-        &.-review{
-          background: variables.$review-button-color;
-          &:hover{
-            background: color.scale(variables.$review-button-color, $alpha: -10%);
-          }
-        }
-        &.-learn{
-          background: variables.$learn-button-color;
-          &:hover{
-            background: color.scale(variables.$learn-button-color, $alpha: -10%);
-          }
-        }
-        // &.-pinned{
-        //   cursor: default;
-        //   i {
-        //     font-size: 15px;
-        //   }
-        // }
-      }
-      a.title:hover{
-        background: color.scale(rgb(66, 69, 98), $alpha: -30%);
-      }
-    }
   }
 
 

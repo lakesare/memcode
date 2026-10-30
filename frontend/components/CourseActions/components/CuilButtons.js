@@ -283,37 +283,6 @@ class CuilButtons extends React.Component {
       {
         this.ifCourseIsLearnedAndActive() &&
         <li>
-          <button
-            type="button"
-            onClick={() => {
-              const courseId = this.props.courseDto.course.id;
-              const currentIds = this.props.Settings.pinnedCourseIds;
-              const isPinned = currentIds.includes(courseId);
-              if (isPinned) {
-                this.props.SettingsActions.removePinnedCourse(courseId, currentIds);
-              } else {
-                this.props.SettingsActions.addPinnedCourse(courseId, currentIds);
-              }
-              this.closeDropdown();
-            }}
-            style={{ color: 'rgb(247, 54, 54)' }}
-          >
-            <div className="text">
-              {
-                this.props.Settings.pinnedCourseIds.includes(this.props.courseDto.course.id) ?
-                  'Unpin' : 'Pin'
-              }
-            </div>
-            <div className="comment -white">
-              Pin your course to see it in the header.
-            </div>
-          </button>
-        </li>
-      }
-
-      {
-        this.ifCourseIsLearnedAndActive() &&
-        <li>
           <button type="button" onClick={this.toggleFocus}>
             <div className="text">{this.props.Settings.focusedCourseId === this.props.courseDto.course.id ? 'Unfocus' : 'Focus'}</div>
             <div className="comment -white">

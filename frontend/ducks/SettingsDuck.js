@@ -2,11 +2,6 @@ const namespace = 'global.settings';
 
 const UPDATE_SETTING = `${namespace}.UPDATE_SETTING`;
 
-// Helper function for parsing localStorage values
-const parsePinnedCourseIdsFromLS = (pinnedCourseIds) => {
-  return pinnedCourseIds ? JSON.parse(pinnedCourseIds) : [];
-};
-
 // [claude comment] recomputes from localStorage (not just the value passed in) since the editor theme also depends on the theme setting - the bright theme always has bright flashcards, the dark theme has whichever the user picked
 const applyEditorThemeClass = () => {
   const theme = localStorage.getItem('theme') || 'dark';
@@ -44,7 +39,6 @@ const sideEffects = {
 const initialState = {
   flashcardOrder: localStorage.getItem('flashcardOrder') === 'false' ? false : true,
   ifMonospace: localStorage.getItem('ifMonospace') === 'true' ? true : false,
-  pinnedCourseIds: parsePinnedCourseIdsFromLS(localStorage.getItem('pinnedCourseIds')),
   backgroundImage:
     (localStorage.getItem('backgroundImage') &&
     localStorage.getItem('backgroundImage') !== 'false') ?
@@ -83,14 +77,8 @@ const reducer = (state = initialState, action) => {
 // Action creators
 const getActions = (dispatch) => ({
   updateSetting: (key, value) => {
-    // Handle special cases for localStorage serialization
-    let storageValue = value;
-    if (key === 'pinnedCourseIds') {
-      storageValue = JSON.stringify(value);
-    }
-
     // Persist to localStorage
-    localStorage.setItem(key, storageValue);
+    localStorage.setItem(key, value);
 
     // Apply side effects if any
     if (sideEffects[key]) {
@@ -105,28 +93,6 @@ const getActions = (dispatch) => ({
   toggleSetting: (key, currentValue) => {
     const actions = getActions(dispatch);
     actions.updateSetting(key, !currentValue);
-  },
-
-  addPinnedCourse: (courseId, currentIds) => {
-    const safeCurrentIds = Array.isArray(currentIds) ? currentIds : [];
-    const newIds = [...safeCurrentIds, courseId];
-
-    // Persist to localStorage
-    localStorage.setItem('pinnedCourseIds', JSON.stringify(newIds));
-
-    // Dispatch Redux action
-    dispatch({ type: UPDATE_SETTING, payload: { key: 'pinnedCourseIds', value: newIds } });
-  },
-
-  removePinnedCourse: (courseId, currentIds) => {
-    const safeCurrentIds = Array.isArray(currentIds) ? currentIds : [];
-    const newIds = safeCurrentIds.filter(id => id !== courseId);
-
-    // Persist to localStorage
-    localStorage.setItem('pinnedCourseIds', JSON.stringify(newIds));
-
-    // Dispatch Redux action
-    dispatch({ type: UPDATE_SETTING, payload: { key: 'pinnedCourseIds', value: newIds } });
   }
 });
 

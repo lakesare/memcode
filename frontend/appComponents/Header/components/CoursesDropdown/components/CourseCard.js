@@ -11,7 +11,6 @@ class CourseCard extends React.Component {
       amountOfProblemsToReview: PropTypes.number.isRequired,
       nextDueDate: PropTypes.string,
     }),
-    pinned: PropTypes.bool,
     searchString: PropTypes.string
   }
 
@@ -42,38 +41,17 @@ class CourseCard extends React.Component {
     const title = this.props.courseDto.course.title;
     const searchString = this.props.searchString;
 
-    if (this.props.pinned) {
-      return <div className="title">{title}</div>;
-    } else {
-      return <div
-        className="title"
-        dangerouslySetInnerHTML={{
-          __html: this.boldenTitle(title, searchString)
-        }}
-      />;
-    }
+    return <div
+      className="title"
+      dangerouslySetInnerHTML={{
+        __html: this.boldenTitle(title, searchString)
+      }}
+    />;
   }
 
   render = () => {
     const courseDto = this.props.courseDto;
-    if (this.props.pinned && (courseDto.amountOfProblemsToReview || courseDto.amountOfProblemsToLearn)) {
-      return (
-        <div className="course-li -pinned">
-          <Link className="title" to={Urls.courseShow(courseDto.course.id)}>
-            {this.renderTitle()}
-          </Link>
-          {
-            courseDto.amountOfProblemsToReview ?
-              <Link className="action -review" to={Urls.courseReview(courseDto.course.id)}>
-                {courseDto.amountOfProblemsToReview}
-              </Link> :
-              <Link className="action -learn" to={Urls.courseLearn(courseDto.course.id)}>
-                {courseDto.amountOfProblemsToLearn}
-              </Link>
-          }
-        </div>
-      );
-    } else if (courseDto.amountOfProblemsToReview) {
+    if (courseDto.amountOfProblemsToReview) {
       return (
         <div className="course-li -review">
           <Link className="title" to={Urls.courseReview(courseDto.course.id)}>
