@@ -98,7 +98,8 @@ router.get('/sitemap.xml', async (request, response, next) => {
 
 // [claude comment] courses replaced by a public folder: their page redirects there, so search engines move the course's ranking to the folder
 const folderIdOfReplacedCourse = {
-  3643: 331
+  3643: 331,
+  4108: 430
 };
 
 router.get('/courses/:id', nocache(), async (request, response, next) => {
