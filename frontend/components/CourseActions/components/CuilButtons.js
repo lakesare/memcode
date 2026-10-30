@@ -211,7 +211,7 @@ class CuilButtons extends React.Component {
       {(!this.ifReviewMode() || !this.props.currentProblem) && <>
       {
         this.props.canIEditCourse &&
-        <li className="mobile-only-edit-button">
+        <li className="edit-course-item">
           <CourseModal
             toggler={
               <button
@@ -238,7 +238,7 @@ class CuilButtons extends React.Component {
 
       {
         this.props.canIEditCourse &&
-        <li className="mobile-only-import-button">
+        <li className="import-export-item">
           <ImportExportModal
             course={this.props.courseDto.course}
             MyActions={this.props.MyActions}

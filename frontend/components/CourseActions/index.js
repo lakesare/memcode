@@ -12,7 +12,6 @@ import Icon            from '~/components/Icon';
 
 import CourseModal from './components/CourseModal';
 import CuilButtons from './components/CuilButtons';
-import ImportExportModal from '~/appComponents/ImportExportModal';
 import CourseDescriptionAndStats from './components/CourseDescriptionAndStats';
 
 import css from './index.scss';
@@ -140,7 +139,6 @@ class CourseActions extends React.Component {
         // <CourseDescriptionAndStats
         //   currentUser={this.props.currentUser}
         //   courseDto={courseDto}
-        //   ifWithDescriptionPlaceholder={this.canIEditCourse()}
         //   My={this.props.My}
         // />
       }
@@ -169,63 +167,6 @@ class CourseActions extends React.Component {
               {courseDto.course.title}
             </Link>
           </h1>
-
-          {
-            (
-              this.props.type === 'editOrShow' ||
-              this.props.type === 'learn'
-            ) &&
-            <section className="category_and_author">
-              <div className="category">
-                <span className="in-or-by">In</span>
-                <Link to={`/courses?categoryId=${courseDto.courseCategory.id}`}>
-                  {courseDto.courseCategory.name}
-                </Link>
-              </div>
-
-              <div className="author">
-                <span className="in-or-by">By</span>
-                <Link to={`/users/${courseDto.author.id}`}>
-                  {courseDto.author.username}
-                </Link>
-              </div>
-            </section>
-          }
-
-          {
-            (
-              this.props.type === 'editOrShow' ||
-              this.props.type === 'learn'
-            ) &&
-            this.canIEditCourse() &&
-            <section className="edit-invite-buttons">
-              <CourseModal
-                toggler={
-                  <button className="button edit-button" type="button">
-                    <i className="fa fa-hand-pointer-o"/> EDIT
-                  </button>
-                }
-                course={courseDto.course}
-                uiUpdateCourse={this.uiUpdateCourse}
-                MyActions={this.props.MyActions}
-                author={courseDto.author}
-                coauthors={courseDto.coauthors}
-                amountOfProblems={courseDto.amountOfProblems}
-                amountOfLearners={courseDto.amountOfLearners}
-              />
-
-              <ImportExportModal
-                course={courseDto.course}
-                MyActions={this.props.MyActions}
-                onProblemsImported={this.props.onProblemsImported}
-                toggler={
-                  <button className="button invite-coauthor-button" type="button">
-                    <i className="fa fa-download"/> IMPORT
-                  </button>
-                }
-              />
-            </section>
-          }
 
           {
             this.props.type === 'editOrShow' &&
@@ -314,7 +255,6 @@ class CourseActions extends React.Component {
           <CourseDescriptionAndStats
             currentUser={this.props.currentUser}
             courseDto={courseDto}
-            ifWithDescriptionPlaceholder={this.canIEditCourse()}
             My={this.props.My}
           />
         }

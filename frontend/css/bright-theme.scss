@@ -222,11 +222,11 @@ body.-bright-theme .-articles-page{
   .category_and_author .category,
   .category_and_author .author,
   .course-stats .label,
+  .course-stats .number,
+  .course-meta,
   section.choose-type label,
   section.how-to-create label,
   section.how-to-create .shortcut,
-  .edit-button,
-  .invite-coauthor-button,
   .resume-learning-button,
   .how-to-create button{
     font-size: 11px !important;
@@ -247,12 +247,6 @@ body.-bright-theme .-articles-page{
       width: 104px;
     }
   }
-  // The stat itself is a number, not a label - it stays a step larger and untracked.
-  .course-stats .number{
-    font-size: 13px !important;
-    font-weight: 600;
-    letter-spacing: normal !important;
-  }
 
   .button.-orange,
   .resume-learning-button,
@@ -266,8 +260,6 @@ body.-bright-theme .-articles-page{
 
   .button.link:hover,
   .notifications-toggler:hover,
-  .edit-button:hover,
-  .invite-coauthor-button:hover,
   .more-button:hover,
   .course-categories-nav li a.name:hover,
   ul.categories > li a.cross:hover{
@@ -324,7 +316,9 @@ body.-bright-theme .-articles-page{
 
   // Hierarchy comes from colour, not weight, so the labels stay one visual family.
   .category_and_author .category,
-  .category_and_author .author{
+  .category_and_author .author,
+  .course-meta,
+  .course-stats{
     color: rgb(118, 100, 86) !important;
   }
   header a.logo{
@@ -338,9 +332,6 @@ body.-bright-theme .-articles-page{
     color: rgb(65, 52, 44) !important;
   }
 
-  section.title-and-buttons section.category_and_author{
-    border-left: 2px solid rgba(118, 100, 86, 0.8) !important;
-  }
   .standard-course-card .category{
     border-left: none !important;
     padding-left: 0 !important;

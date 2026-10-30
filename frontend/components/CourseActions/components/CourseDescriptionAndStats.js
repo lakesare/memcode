@@ -4,22 +4,14 @@ import pluralize from '~/services/pluralize';
 import MyModel from '~/models/MyModel';
 import api from '~/api';
 
-import { Link } from 'react-router';
-
 import ReadonlyEditor from '~/components/ReadonlyEditor';
 import StandardTooltip from '~/components/StandardTooltip';
-import StatsModal from '../components/StatsModal';
-
-const repeatEveryHoursToLabel = (hours) => {
-  const { amount, measure } = MyModel.dateToDueIn(dayjs().add(hours, 'hour'), { shortHours: true });
-  return measure === 'h' ? `${amount}h` : `${amount} ${measure}`;
-};
+import CourseMeta from './CourseMeta';
 
 class CourseDescriptionAndStats extends React.Component {
   static propTypes = {
     currentUser: orFalse(PropTypes.object).isRequired,
     courseDto: PropTypes.object.isRequired,
-    ifWithDescriptionPlaceholder: PropTypes.bool.isRequired,
     My: PropTypes.object.isRequired
   }
 
@@ -56,19 +48,6 @@ class CourseDescriptionAndStats extends React.Component {
     this.props.courseDto.course.userId !== this.props.currentUser.id
   )
 
-  ifAuthor = () => (
-    this.props.currentUser &&
-    this.props.courseDto.course.userId === this.props.currentUser.id
-  )
-
-  getCourseDescription = () => {
-    const description = this.props.courseDto.course.description;
-    if (this.props.ifWithDescriptionPlaceholder && this.ifAuthor() && !description) {
-      return '<div class="placeholder">Click [edit] to add some description to your course ♥</div>';
-    }
-    return description;
-  }
-
   renderStat = (icon, stat) =>
     <li>
       <div className="stat">{stat}</div>
@@ -88,7 +67,7 @@ class CourseDescriptionAndStats extends React.Component {
       return null;
     }
     return this.renderStat(
-      <i className="fa fa-hourglass-start"/>,
+      <i className="fa fa-calendar"/>,
       <div className="stat-line">
         <span className="label">Review in</span>
         <span className="number">{nextDueDateIn.amount}</span>
@@ -97,70 +76,51 @@ class CourseDescriptionAndStats extends React.Component {
     );
   }
 
-  renderFixedIntervalLabel = () => {
+  renderScheduleStat = () => {
     const cuil = this.props.courseDto.courseUserIsLearning;
     if (!cuil || !cuil.active || !cuil.repeatEveryHours) {
       return null;
     }
-    return <li className="-fixed-interval-label">
-      <div className="stat">
-        <StandardTooltip
-          tooltipEl={`This course is on a fixed review schedule, you will be asked to review the flashcards every ${cuil.repeatEveryHours} ${pluralize(cuil.repeatEveryHours, 'hour', 'hours')}.`}
-          tooltipProps={{ placement: 'bottom' }}
-        >
-          <div className="course-label -fixed-interval">FIXED INTERVAL ({repeatEveryHoursToLabel(cuil.repeatEveryHours)})</div>
-        </StandardTooltip>
-      </div>
-    </li>;
+    const { amount, measure } = MyModel.dateToDueIn(dayjs().add(cuil.repeatEveryHours, 'hour'));
+    return this.renderStat(
+      <i className="fa fa-refresh"/>,
+      <StandardTooltip
+        tooltipEl={`This course is on a fixed review schedule, you will be asked to review the flashcards every ${cuil.repeatEveryHours} ${pluralize(cuil.repeatEveryHours, 'hour', 'hours')}.`}
+        tooltipProps={{ placement: 'bottom' }}
+      >
+        <div className="stat-line">
+          <span className="label">Every</span>
+          <span className="number">{amount}</span>
+          <span className="label">{measure}</span>
+        </div>
+      </StandardTooltip>
+    );
   }
 
   render = () =>
     <section className="course-description-and-stats">
       <div className="container">
-        <ReadonlyEditor
-          className="course-description"
-          html={this.getCourseDescription()}
-        />
+        <div className="meta-and-description">
+          <CourseMeta
+            currentUser={this.props.currentUser}
+            courseDto={this.props.courseDto}
+            My={this.props.My}
+            publicFolderCard={this.state.folderCards.length > 0 ? this.state.folderCards[0] : undefined}
+          />
+          {
+            this.props.courseDto.course.description &&
+            <ReadonlyEditor className="course-description" html={this.props.courseDto.course.description}/>
+          }
+        </div>
 
         <ul className="course-stats">
-          {this.renderFixedIntervalLabel()}
+          {this.renderScheduleStat()}
 
           {
             this.props.courseDto.courseUserIsLearning &&
             this.props.courseDto.courseUserIsLearning.active &&
             this.renderReviewInStat()
           }
-
-          {this.props.courseDto.amountOfLearners > 0 && this.renderStat(
-            <i className="fa fa-users"/>,
-            <StatsModal
-              toggler={
-                <a className="stat-line -fade-out-on-hover">
-                  <span className="number">{this.props.courseDto.amountOfLearners}</span>
-                  <span className="label">{pluralize(this.props.courseDto.amountOfLearners, 'student', 'students')}</span>
-                </a>
-              }
-              course={this.props.courseDto.course}
-              currentUser={this.props.currentUser}
-              author={this.props.courseDto.author}
-            />
-          )}
-
-          {this.renderStat(
-            <i className="fa fa-list"/>,
-            <div className="stat-line">
-              <span className="number">{this.props.courseDto.amountOfProblems}</span>
-              <span className="label">{pluralize(this.props.courseDto.amountOfProblems, 'flashcard', 'flashcards')}</span>
-            </div>
-          )}
-
-          {this.state.folderCards.length > 0 && this.renderStat(
-            <i className="fa fa-folder-o"/>,
-            <Link className="stat-line folder-line -fade-out-on-hover" to={`/users/${this.state.folderCards[0].author.id}/folders/${this.state.folderCards[0].folder.id}`} title={`${this.state.folderCards[0].nOfCourses} courses in this folder`}>
-              <span className="label">In</span>
-              <span className="folder-name">{this.state.folderCards[0].folder.name}</span>
-            </Link>
-          )}
 
           {/* <CourseStarRating */}
           {/*   courseId={this.props.courseDto.course.id} */}
