@@ -69,4 +69,18 @@ const trackSimulatedReview = async (request, response) => {
   response.success({});
 };
 
-export default { trackPageView, trackInteraction, trackSimulatedReview };
+// body: { visitorId, courseId, nLearned } - sent on every click on the test drive learn page, with how many flashcards are learned now
+const trackTestDriveLearning = async (request, response) => {
+  const visitorId = textOrNull(request.body['visitorId'], 64);
+  const courseId = countOrNull(request.body['courseId']);
+  const nLearned = countOrNull(request.body['nLearned']);
+  if (!visitorId || !courseId || nLearned === null || ifBot(request.headers['user-agent'])) return response.success({});
+  if (!await knex('course').where({ id: courseId }).first('id')) return response.success({});
+  await knex.raw(`
+    INSERT INTO test_drive_learning (visitor_id, course_id, n_learned) VALUES (?, ?, ?)
+    ON CONFLICT (visitor_id, course_id) DO UPDATE SET n_learned = EXCLUDED.n_learned, updated_at = now()
+  `, [visitorId, courseId, nLearned]);
+  response.success({});
+};
+
+export default { trackPageView, trackInteraction, trackSimulatedReview, trackTestDriveLearning };

@@ -112,7 +112,11 @@ const testDriveFinished = () => {
   sendTestDrive();
 };
 
+const testDriveLearned = (courseId, nLearned) => {
+  if (!ifNotTracked()) post('trackTestDriveLearning', { visitorId: visitorId(), courseId, nLearned }).catch(() => {});
+};
+
 window.addEventListener('pagehide', testDriveFlush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') testDriveFlush(); });
 
-export default { pageView, testDriveStarted, testDriveAnswered, testDriveFinished, testDriveFlush, testDriveSnapshot };
+export default { pageView, testDriveLearned, testDriveStarted, testDriveAnswered, testDriveFinished, testDriveFlush, testDriveSnapshot };

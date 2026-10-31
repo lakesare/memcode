@@ -43,6 +43,8 @@ const actionText = (action, courseTitleOf) => {
     return <>started learning {course}</>;
   } else if (action.kind === 'created a course') {
     return <>created {course}</>;
+  } else if (action.kind === 'test drive learning') {
+    return <>test drive: learned {action.n} flashcard{action.n === 1 ? '' : 's'}</>;
   } else if (action.kind === 'test drive') {
     return <>test-drove: {action.ifFinished ? `all ${action.of} flashcards` : `${action.n} of ${action.of} flashcards`}</>;
   } else if (action.kind === 'made flashcards') {

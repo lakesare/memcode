@@ -5,6 +5,7 @@ import CourseActions from '~/components/CourseActions';
 import Tabs from './components/Tabs';
 import TestDriveFlashcards from './components/TestDriveFlashcards';
 import testDriveProgress from '~/services/testDriveProgress';
+import analytics from '~/services/analytics';
 
 import css from './index.scss';
 import MyDuck from '~/ducks/MyDuck';
@@ -40,7 +41,9 @@ class Page extends React.Component {
     } else {
       testDriveProgress.learn(courseId, problemId);
     }
-    this.setState({ learnedIds: testDriveProgress.readLearned(courseId) });
+    const learnedIds = testDriveProgress.readLearned(courseId);
+    this.setState({ learnedIds });
+    analytics.testDriveLearned(courseId, learnedIds.length);
   }
 
   componentDidUpdate = (prevProps) => {
