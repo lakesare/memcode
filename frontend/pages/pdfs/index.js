@@ -351,6 +351,22 @@ class Page_pdfs extends React.Component {
     }
   }
 
+  // [claude comment] the folder's own books, then a section for each folder nested in it that has books
+  renderSections = (folderId) =>
+    <>
+      {this.pdfsIn(folderId).length > 0 && <ul className="pdfs">{this.pdfsIn(folderId).map(this.renderPdf)}</ul>}
+      {this.childrenOf(folderId).filter((f) => this.pdfsInTree(f.id).length > 0).map((f) =>
+        <section key={f.id} className="nested-folder">
+          <h2>
+            <button type="button" onClick={() => this.setState({ selectedFolder: f.id })}>
+              {f.name}<span className="count">{this.pdfsInTree(f.id).length}</span>
+            </button>
+          </h2>
+          <ul className="pdfs">{this.pdfsInTree(f.id).map(this.renderPdf)}</ul>
+        </section>
+      )}
+    </>
+
   // [claude comment] books are reordered within one folder, so not where every book is shown
   rowDropProps = (pdf) => ({
     onDragOver: (event) => {
@@ -572,6 +588,7 @@ class Page_pdfs extends React.Component {
           this.state.status === 'loading' ? <p className="empty">Loading…</p> :
           this.state.status === 'failure' ? <p className="error">Couldn't load your books - check your connection.</p> :
           this.state.pdfs.length === 0 ? <p className="empty">No books yet. Add a PDF, an EPUB or a link to an article to start reading.</p> :
+          typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.pdfsInTree(selected).length > 0 ? this.renderSections(selected) :
           pdfs.length === 0 ?
             (
               selected === 'unsorted' ? <p className="empty">Every book is in a folder.</p> :

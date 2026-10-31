@@ -21,13 +21,6 @@ const pathOf = (folders, folderId) => {
 const treeOf = (folders, folderId, ifPinned) =>
   [folderId, ...childrenOf(folders, folderId, ifPinned).flatMap((f) => treeOf(folders, f.id, ifPinned))];
 
-// [claude comment] the folder itself, or - when it has nothing of its own (ownCountOf) but has nested folders - its first nested folder, down to one that has something
-const folderToShow = (folders, folderId, ownCountOf, ifPinned) => {
-  let target = folderId;
-  while (childrenOf(folders, target, ifPinned).length > 0 && ownCountOf(target) === 0) target = childrenOf(folders, target, ifPinned)[0].id;
-  return target;
-};
-
 // [claude comment] the pinned top-level folder named so ("Books" on the user page, "Articles" on /books)
 const ifTopLevelNamed = (name) => (folder) =>
   !folder.parentId && folder.name.trim().toLowerCase() === name.toLowerCase();
@@ -73,4 +66,4 @@ const ifCanPlace = (folders, folderId, parentId, ifPinned) => {
     !(parentId && pathOf(folders, parentId).some((f) => f.id === folderId));
 };
 
-export default { childrenOf, pathOf, treeOf, folderToShow, ifTopLevelNamed, swapWithNeighbour, withoutFolder, nestedInto, ifCanPlace };
+export default { childrenOf, pathOf, treeOf, ifTopLevelNamed, swapWithNeighbour, withoutFolder, nestedInto, ifCanPlace };

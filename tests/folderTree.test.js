@@ -40,15 +40,6 @@ test('treeOf - the folder, then the folders nested in it, depth first in the ord
   assert.deepEqual(folderTree.treeOf(folders, 7, ifPinned), [7]);
 });
 
-test('folderToShow - a folder with nothing of its own opens its first nested folder that has something', () => {
-  const counts = { 1: 0, 4: 0, 6: 3, 5: 2, 3: 1 };
-  const ownCountOf = (id) => (counts[id] ? counts[id] : 0);
-  assert.equal(folderTree.folderToShow(folders, 1, ownCountOf, ifPinned), 6);
-  assert.equal(folderTree.folderToShow(folders, 3, ownCountOf, ifPinned), 3);
-  // [claude comment] an empty folder with no nested folders stays itself
-  assert.equal(folderTree.folderToShow(folders, 7, ownCountOf, ifPinned), 7);
-});
-
 test('swapWithNeighbour - swaps with the neighbour in its own row', () => {
   assert.deepEqual(idsOf(folderTree.swapWithNeighbour(folders, 3, -1, ifPinned)), [3, 2, 1, 4, 5, 6, 7]);
   assert.deepEqual(idsOf(folderTree.swapWithNeighbour(folders, 4, 1, ifPinned)), [1, 2, 3, 5, 4, 6, 7]);

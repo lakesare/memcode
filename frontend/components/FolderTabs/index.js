@@ -15,6 +15,10 @@ class FolderTabs extends React.Component {
     onSelect: PropTypes.func.isRequired,
     // [claude comment] (folderId) => what a tab shows: the items in the folder and in the folders nested in it; ownCountOf(folderId) - only those in the folder itself (null for "All"); in the picker both can answer null, for no count
     countOf: PropTypes.func.isRequired,
+    // [claude comment] the number on the "All" tab, when it isn't ownCountOf(null) - null for none
+    allCount: PropTypes.number,
+    // [claude comment] the numbers are flashcards due for review, shown in the review colour
+    ifCountsAreDue: PropTypes.bool,
     ownCountOf: PropTypes.func.isRequired,
     // [claude comment] while an item is dragged: the folder it is in (null for "All"); undefined when nothing is dragged
     draggedFromFolderId: PropTypes.number,
@@ -38,8 +42,6 @@ class FolderTabs extends React.Component {
     renderMarkAfter: PropTypes.func,
     // [claude comment] how many items there are in all - given when the picker on a phone offers to show every item (selected 'everything')
     everythingCount: PropTypes.number,
-    // [claude comment] false while ownCountOf can still grow (the user page before its server copy arrives) - an open folder that looks empty then isn't swapped for its nested folder yet
-    ifCountsComplete: PropTypes.bool,
     // [claude comment] someone else's public folders - only opened, no menus
     ifReadOnly: PropTypes.bool,
     // [claude comment] the name of the tab of the items in no folder
@@ -56,7 +58,6 @@ class FolderTabs extends React.Component {
     renderNewItemsInside: () => null,
     renderMark: () => null,
     renderMarkAfter: () => null,
-    ifCountsComplete: true,
     ifReadOnly: false,
     allName: 'All',
     ifPicker: false,
@@ -112,14 +113,11 @@ class FolderTabs extends React.Component {
     this.avoidEmptySelection();
   }
 
-  // [claude comment] "All" emptied while open (its last item moved into a folder) - the leftmost folder opens instead; an open folder with nothing of its own but nested folders opens its first nested folder (as clicking its tab does) - not on a phone, where the nested folders show under it
+  // [claude comment] "All" emptied while open (its last item moved into a folder) - the leftmost folder opens instead
   avoidEmptySelection = () => {
-    const selected = this.props.selected;
-    if (selected === 'unsorted' && !this.ifShowingAll()) {
+    if (this.props.selected === 'unsorted' && !this.ifShowingAll()) {
       const first = this.childrenOf(null)[0];
-      if (first) this.props.onSelect(folderTree.folderToShow(this.props.folders, first.id, this.props.ownCountOf, this.props.ifPinned));
-    } else if (typeof selected === 'number' && !this.state.ifPhone && !this.props.ifPicker && this.props.ifCountsComplete && !this.props.ifDragging && this.ifEmptyWithFolders(selected)) {
-      this.props.onSelect(folderTree.folderToShow(this.props.folders, selected, this.props.ownCountOf, this.props.ifPinned));
+      if (first) this.props.onSelect(first.id);
     }
   }
 
@@ -129,10 +127,9 @@ class FolderTabs extends React.Component {
 
   childrenOf = (parentId) => folderTree.childrenOf(this.props.folders, parentId, this.props.ifPinned)
 
-  pathOf = (folderId) => folderTree.pathOf(this.props.folders, folderId)
+  allCount = () => (this.props.allCount !== undefined ? this.props.allCount : this.props.ownCountOf(null))
 
-  ifEmptyWithFolders = (folderId) =>
-    this.childrenOf(folderId).length > 0 && this.props.ownCountOf(folderId) === 0
+  pathOf = (folderId) => folderTree.pathOf(this.props.folders, folderId)
 
   onEnterEscape = (onEnter, onEscape) => (event) => {
     if (event.key === 'Enter') {
@@ -309,13 +306,13 @@ class FolderTabs extends React.Component {
   }
 
   // ___tabs
-  // [claude comment] a click on a menu tab toggles the folder's menu; otherwise the folder opens - and a folder with nothing of its own opens its first nested folder instead
+  // [claude comment] a click on a menu tab toggles the folder's menu; otherwise the folder opens, with the folders nested in it shown under it
   onTabClick = (folder, ifMenuTab, ifMenuOpen) => {
     if (ifMenuTab) {
       this.setState({ menu: ifMenuOpen ? null : { kind: 'folder', folderId: folder.id } });
     } else {
       this.setState({ menu: null });
-      this.props.onSelect(folderTree.folderToShow(this.props.folders, folder.id, this.props.ownCountOf, this.props.ifPinned));
+      this.props.onSelect(folder.id);
     }
   }
 
@@ -336,8 +333,8 @@ class FolderTabs extends React.Component {
       />;
     } else {
       const ifOnPath = this.pathOf(selected).includes(f);
-      // [claude comment] the tab that opens this folder's menu: the open folder's, or that of an empty folder above it (which can't be opened, see onTabClick)
-      const ifMenuTab = !this.props.ifReadOnly && (selected === f.id || (ifOnPath && this.ifEmptyWithFolders(f.id)));
+      // [claude comment] the open folder's tab opens its menu
+      const ifMenuTab = !this.props.ifReadOnly && selected === f.id;
       const ifMenuOpen = ifMenuTab && !!this.state.menu && this.state.menu.kind === 'folder' && this.state.menu.folderId === f.id;
       return <span key={f.id} className={`folder-tab-holder ${this.props.ifPinned(f) ? '-pinned' : ''}`}>
         <button
@@ -354,10 +351,13 @@ class FolderTabs extends React.Component {
           {f.name}
           {this.props.renderMark(f)}
           {this.props.renderMarkAfter(f)}
-          <span className="count">
-            {this.props.countOf(f.id)}
-            {ifMenuTab && <span className="menu-arrow" aria-hidden="true">▾</span>}
-          </span>
+          {
+            (this.props.countOf(f.id) !== null || ifMenuTab) &&
+            <span className={`count ${this.props.countOf(f.id) === null ? '-empty' : ''} ${this.props.ifCountsAreDue ? '-due' : ''}`}>
+              {this.props.countOf(f.id)}
+              {ifMenuTab && <span className="menu-arrow" aria-hidden="true">▾</span>}
+            </span>
+          }
           {this.renderSameFolderHint(f.id)}
         </button>
         {ifMenuOpen && this.renderFolderMenu(f)}
@@ -419,7 +419,7 @@ class FolderTabs extends React.Component {
       onClick={() => { this.setState({ menu: null }); this.props.onSelect(key); }}
     >
       <span className="name">{name}{mark}{markAfter}</span>
-      {count !== null && <span className="count">{count}</span>}
+      {count !== null && <span className={`count ${this.props.ifCountsAreDue ? '-due' : ''}`}>{count}</span>}
     </button>
 
   // [claude comment] every folder, the nested ones indented under the folder they are in
@@ -471,7 +471,7 @@ class FolderTabs extends React.Component {
                 ifOpen &&
                 <div className="folder-menu picker-list" role="listbox">
                   {this.renderPickerFolders(null, 0)}
-                  {this.ifShowingAll() && this.renderPickerItem('unsorted', this.props.allName, this.props.ownCountOf(null), 0, null)}
+                  {this.ifShowingAll() && this.renderPickerItem('unsorted', this.props.allName, this.allCount(), 0, null)}
                   {this.props.everythingCount !== undefined && this.renderPickerItem('everything', everything, this.props.everythingCount, 0, null)}
                 </div>
               }
@@ -504,7 +504,7 @@ class FolderTabs extends React.Component {
               onClick={() => { this.setState({ menu: null }); this.props.onSelect('unsorted'); }}
               {...this.dropProps('unsorted')}
             >
-              {this.props.allName}<span className="count">{this.props.ownCountOf(null)}</span>
+              {this.props.allName}{this.allCount() !== null && <span className={`count ${this.props.ifCountsAreDue ? '-due' : ''}`}>{this.allCount()}</span>}
               {this.renderSameFolderHint('unsorted')}
             </button>
           }

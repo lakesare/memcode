@@ -1,4 +1,5 @@
 @use '~/css/menu.scss';
+@use '~/css/variables.scss';
 @use '~/css/focusDot.scss';
 
 :local(.folderTabs){
@@ -80,6 +81,14 @@
       // [claude comment] a tab that opens a folder menu shows an arrow in place of its count on hover (and while its menu is open)
       .count{
         position: relative;
+        // [claude comment] the open folder's tab with no number shows its menu arrow all the time
+        &.-empty{
+          display: inline-flex;
+          justify-content: center;
+          width: 0.8em;
+          .menu-arrow{ position: static; display: flex; }
+        }
+        &.-due{ color: variables.$review-button-color; }
         .menu-arrow{
           position: absolute;
           inset: 0;
@@ -326,6 +335,7 @@
             color: rgba(255, 255, 255, 0.45);
             font-weight: 500;
             font-variant-numeric: tabular-nums;
+            &.-due{ color: variables.$review-button-color; }
           }
         }
       }

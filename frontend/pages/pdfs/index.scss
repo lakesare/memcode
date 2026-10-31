@@ -112,6 +112,27 @@
     .error{ color: #ff9a8f; }
     .empty{ opacity: 0.6; }
 
+    ul.pdfs + .nested-folder, .nested-folder + .nested-folder{ margin-top: 28px; }
+    .nested-folder{
+      h2{
+        margin: 6px 0 14px;
+        button{
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: rgba(255, 255, 255, 0.7);
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          cursor: pointer;
+          &:hover{ color: #fff; }
+          .count{ margin-left: 8px; font-weight: 500; color: rgba(255, 255, 255, 0.7); }
+        }
+      }
+    }
+
     ul.pdfs{
       list-style: none;
       margin: 0;

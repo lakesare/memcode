@@ -175,7 +175,7 @@ class Courses extends React.Component {
     if (folderToOpen && folderToOpen !== prevProps.folderToOpen && this.state.folders && this.state.folders.some((f) => f.id === folderToOpen.folderId)) {
       // [claude comment] clicking the bar of the folder already open goes back to the folder the page opens on
       this.setState((state) => ({
-        selectedFolder: this.pathOf(state.selectedFolder).some((f) => f.id === folderToOpen.folderId) ? this.defaultFolderIdOf(state.folders) : this.folderToShow(folderToOpen.folderId)
+        selectedFolder: this.pathOf(state.selectedFolder).some((f) => f.id === folderToOpen.folderId) ? this.defaultFolderIdOf(state.folders) : folderToOpen.folderId
       }));
     }
     // [claude comment] the header's course list and the reviews narrow to the focused folder with this copy
@@ -281,8 +281,6 @@ class Courses extends React.Component {
   childrenOf = (parentId) => folderTree.childrenOf(this.state.folders, parentId, ifBooksFolder)
 
   pathOf = (folderId) => folderTree.pathOf(this.state.folders, folderId)
-
-  folderToShow = (folderId) => folderTree.folderToShow(this.state.folders, folderId, (id) => this.coursesIn(this.getCourseDtos(), id).length, ifBooksFolder)
 
   // [claude comment] the courses of a folder and then those of the folders nested in it, in the order of their tabs
   coursesInTree = (courseDtos, folderId) =>
@@ -650,7 +648,9 @@ class Courses extends React.Component {
       ifPinned={ifBooksFolder}
       selected={this.state.selectedFolder}
       onSelect={(selectedFolder) => this.setState({ selectedFolder })}
-      countOf={(folderId) => this.countOf(folderId, this.coursesInTree(courseDtos, folderId).length)}
+      countOf={(folderId) => (this.props.isCurrentUser ? this.dueOf(this.coursesInTree(courseDtos, folderId)) : this.countOf(folderId, this.coursesInTree(courseDtos, folderId).length))}
+      allCount={this.props.isCurrentUser ? this.dueOf(this.coursesIn(courseDtos, null)) : undefined}
+      ifCountsAreDue={this.props.isCurrentUser}
       ownCountOf={(folderId) => this.countOf(`own:${folderId}`, this.coursesIn(courseDtos, folderId).length)}
       ifDragging={!!this.state.draggedCourseId}
       draggedFromFolderId={this.state.draggedCourseId ? this.folderIdOf(this.state.draggedCourseId) : undefined}
@@ -662,7 +662,6 @@ class Courses extends React.Component {
       onNestFolder={this.nestFolder}
       onDeleteFolder={this.deleteFolder}
       everythingCount={this.countOf('everything', this.everyCourse(courseDtos).length)}
-      ifCountsComplete={this.props.ifCreatedCoursesLoaded !== false}
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
       renderNewItemsInside={this.renderNewItemsInside}
@@ -671,6 +670,12 @@ class Courses extends React.Component {
       ifReadOnly={!this.props.isCurrentUser}
       allName={this.props.isCurrentUser ? 'All' : 'Other courses'}
     />
+
+  // [claude comment] on the user's own page the tabs show how many flashcards are due for review in the folder - null (no number) when none are
+  dueOf = (courseDtos) => {
+    const due = courseDtos.reduce((sum, dto) => sum + (dto.amountOfProblemsToReview ? dto.amountOfProblemsToReview : 0), 0);
+    return due > 0 ? due : null;
+  }
 
   countsOf = (courseDtos) => {
     const counts = { everything: this.everyCourse(courseDtos).length, 'own:null': this.coursesIn(courseDtos, null).length };
@@ -709,7 +714,7 @@ class Courses extends React.Component {
     >{card}</div>;
   }
 
-  // [claude comment] on a phone: the folder's own courses, then a section for each folder nested in it that has courses
+  // [claude comment] the folder's own courses, then a section for each folder nested in it that has courses
   renderSections = (courseDtos, folderId) =>
     <>
       {this.coursesIn(courseDtos, folderId).length > 0 && <ListOfCourseCards className="list-of-courses" courseDtos={this.coursesIn(courseDtos, folderId)} wrapCard={this.cardWrapper()}/>}
@@ -781,7 +786,7 @@ class Courses extends React.Component {
         {
           courseDtos.length === 0 ?
             (this.props.isCurrentUser ? this.renderGetStarted('No courses yet. Make your own, or start learning one of the courses other people made.') : <p className="empty">No public courses yet.</p>) :
-          (this.state.ifPhone || ifSharedFolder) && typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.coursesInTree(courseDtos, selected).length > 0 ?
+          typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.coursesInTree(courseDtos, selected).length > 0 ?
             this.renderSections(courseDtos, selected) :
           visible.length === 0 ?
             (

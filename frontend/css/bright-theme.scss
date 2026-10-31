@@ -741,12 +741,20 @@ body.-bright-theme{
         background: rgb(65, 52, 44);
         color: rgb(250, 246, 243);
         .count{ color: rgba(250, 246, 243, 0.6); }
+        .count.-due{ color: rgb(235, 140, 90); }
         .count .menu-arrow{ color: rgb(250, 246, 243); }
       }
       &.-same-folder{ box-shadow: 0 0 0 2px rgba(65, 52, 44, 0.25); }
       .count{ color: rgb(118, 100, 86); }
       // [claude comment] through .count, to outweigh the component's white arrow
       .count .menu-arrow{ color: rgb(65, 52, 44); }
+      .count.-due{ color: variables.$review-button-color; }
+      // [claude comment] the number makes way for the menu arrow on hover, as in the dark theme - repeated here to outweigh the colours above
+      @media(hover: hover){
+        &.-menu-tab:hover, &.-menu-tab[aria-expanded="true"]{
+          .count{ color: transparent; }
+        }
+      }
     }
     &.-nested{ border-top-color: rgba(65, 52, 44, 0.12); }
     // [claude comment] the folder picker on a phone - through its holders, to outweigh the component's own selectors
@@ -758,6 +766,8 @@ body.-bright-theme{
       &.-nested{ color: rgb(65, 52, 44); }
       &.-active{ background: rgb(65, 52, 44); color: rgb(250, 246, 243); .count{ color: rgba(250, 246, 243, 0.6); } }
       .count{ color: rgb(118, 100, 86); }
+      .count.-due{ color: variables.$review-button-color; }
+      &.-active .count.-due{ color: rgb(235, 140, 90); }
     }
     .folder-menu-holder .folder-menu .menu-heading{ color: rgb(118, 100, 86); }
     // [claude comment] through the holders, to outweigh the component's own selectors
