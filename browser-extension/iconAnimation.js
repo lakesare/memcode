@@ -9,12 +9,11 @@ const easeInBack   = (p) => 2.70158 * p ** 3 - 1.70158 * p ** 2;
 const easeInOut    = (p) => p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
 const progress     = (t, start, duration) => Math.min(1, Math.max(0, (t - start) / duration));
 
+// [claude comment] loaded with fetch, not new Image() - Chrome runs the background in a service worker, which has no DOM
 const iconImages = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 96: 'icons/icon-96.png' };
-const iconImagesLoaded = Promise.all(Object.keys(iconImages).map((size) => {
-  const image = new Image();
-  image.src = iconImages[size];
-  iconImages[size] = image;
-  return image.decode();
+const iconImagesLoaded = Promise.all(Object.keys(iconImages).map(async (size) => {
+  const response = await fetch(browser.runtime.getURL(iconImages[size]));
+  iconImages[size] = await createImageBitmap(await response.blob());
 }));
 
 const iconCanvases = {};
@@ -135,7 +134,7 @@ const drawIcon = (size, look) => {
 
 // [claude comment] the toolbar icon (and the popup's) acting out a save: 'saved' presses the water in, splashes two ripples out of it, sweeps memcode's click-shine across and pops in a green check; 'failed' shakes it and pops in a red "!"; 'waiting' (for a login) pops in a purple "…"; 'removed' (or null) pops the mark away - onFrame(render) is called on every frame, render(size) gives that frame's ImageData
 const iconAnimation = (onFrame) => {
-  const ifReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ifReducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let state = null;
   let savedAt = -Infinity;
   let shakeAt = -Infinity;

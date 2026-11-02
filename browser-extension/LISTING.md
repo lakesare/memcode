@@ -70,11 +70,15 @@ Everything below is what the AMO submission form asks for, ready to paste. The z
 >
 > To test: install, click "Log in" on the welcome page and log in with the account above, then open any article (e.g. a Wikipedia page) and click the memread toolbar button. The popup shows "Saved to memread"; "Open in memread" opens the saved article in the reader on memcode.com, where it is also listed under https://www.memcode.com/books.
 >
-> What the extension sends: when the user saves a page, the page's address and its HTML as rendered (captured by capturePage.js in the active tab, via activeTab) go to https://www.memcode.com/api/pdfs/from-link with the user's login token. Nothing is sent otherwise. The login token is read from memcode.com's own localStorage by memcodeLogin.js (a content script on memcode.com only) and kept in storage.local.
+> What the extension sends: when the user saves a page, the page's address and its HTML as rendered (captured by capturePage.js in the active tab, via activeTab and scripting.executeScript) go to https://www.memcode.com/api/pdfs/from-link with the user's login token. Nothing is sent otherwise. The login token is read from memcode.com's own localStorage by memcodeLogin.js (a content script on memcode.com only) and kept in storage.local.
 >
-> The optional "http://localhost/*" permission is for people who run the open-source memcode server on their own computer (memcode is MIT-licensed, github.com/lakesare/memcode); it is only requested from the options page when they choose that, and the content script is only registered on localhost after they grant it.
+> The optional "http://localhost/*" permission is for people who run the open-source memcode server on their own computer (memcode is MIT-licensed, github.com/lakesare/memcode); it is only requested from the options page when they choose that, and the content script is only registered on localhost (scripting.registerContentScripts) after they grant it.
 >
-> The linter's innerHTML warning in capturePage.js: the markup assigned there is MathML that MathJax on the page produced for a formula, written into a detached element of a new document the script builds (not the page's document), and read back with querySelector('math') - it is never rendered.
+> The linter's warning about background.service_worker: Firefox uses background.scripts; service_worker is for the Chrome build of the same files.
+
+**Version notes for 1.2.0:**
+
+> Manifest V3. Saved pages keep their own titles. If memread's access to memcode.com is switched off, the popup says so and offers to allow it again.
 
 **Version notes for 1.1.0:**
 

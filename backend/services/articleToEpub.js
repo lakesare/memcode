@@ -570,7 +570,12 @@ const articleToEpub = async (href, html = null) => {
   const pageTitle = (metadata.title ? metadata.title : page.url.hostname).trim();
   // [claude comment] the page's own title, without the site's name that <title> often adds at its start or end ("… | Asterisk")
   const siteAround = siteName ? new RegExp(`^${siteName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[|\u2013\u2014:·•-]\\s*|\\s*[|\u2013\u2014:·•-]\\s*${siteName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : null;
-  const title = siteAround && pageTitle.replace(siteAround, '').trim() ? pageTitle.replace(siteAround, '').trim() : pageTitle;
+  const withoutSiteName = siteAround && pageTitle.replace(siteAround, '').trim() ? pageTitle.replace(siteAround, '').trim() : pageTitle;
+  // [claude comment] ...or, for a site that doesn't say its name, an ending that is a part of its address ("Tide - Wikipedia" on en.wikipedia.org)
+  const ending = withoutSiteName.match(/\s+[|\u2013\u2014-]\s+([^|\u2013\u2014-]+)$/);
+  const letters = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ifEndingIsSite = ending && letters(ending[1]).length >= 3 && page.url.hostname.split('.').some((label) => letters(label) === letters(ending[1]));
+  const title = ifEndingIsSite ? withoutSiteName.slice(0, ending.index).trim() : withoutSiteName;
   const date = metadata.date ? new Date(metadata.date) : null;
   const dateText = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
   const properties = [formulas.length && 'mathml', content.querySelector('svg') && 'svg'].filter(Boolean);

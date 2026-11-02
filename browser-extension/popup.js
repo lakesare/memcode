@@ -7,6 +7,7 @@ const elements = {
   error:    document.getElementById('error'),
   openBook: document.getElementById('open-book'),
   logIn:    document.getElementById('log-in'),
+  allow:    document.getElementById('allow'),
   remove:   document.getElementById('remove'),
   retry:    document.getElementById('retry')
 };
@@ -17,7 +18,10 @@ const icon = iconAnimation((render) => elements.icon.getContext('2d').putImageDa
 // [claude comment] the title stays as it was when the popup opened, so it doesn't change under the reader - the page's own, or memcode's name for the book once the server has made it
 let shownTitle = null;
 
+let shownSave = null;
+
 const show = (save) => {
+  shownSave = save;
   const ifLoggedOut = !!save.ifLoggedOut;
   icon.show(ifLoggedOut ? 'waiting' : save.state);
   elements.state.textContent = ifLoggedOut ? 'Almost there' : { saved: 'Saved to memread', failed: "Couldn't save", removed: 'Removed from memread' }[save.state];
@@ -30,7 +34,8 @@ const show = (save) => {
   elements.remove.hidden = save.state !== 'saved';
   elements.logIn.hidden = !ifLoggedOut;
   if (ifLoggedOut) elements.logIn.href = `${save.server}/books`;
-  elements.retry.hidden = !(save.state === 'removed' || (save.state === 'failed' && !ifLoggedOut));
+  elements.allow.hidden = !save.ifNoAccess;
+  elements.retry.hidden = !(save.state === 'removed' || (save.state === 'failed' && !ifLoggedOut && !save.ifNoAccess));
   elements.retry.textContent = save.state === 'removed' ? 'Save again' : 'Try again';
 };
 
@@ -45,6 +50,12 @@ const start = async () => {
   };
   elements.retry.addEventListener('click', () => browser.runtime.sendMessage({ type: 'retry', tabId: tab.id }));
   elements.remove.addEventListener('click', () => browser.runtime.sendMessage({ type: 'remove', tabId: tab.id }));
+  // [claude comment] the browser asks for site access only straight from a click, so the request comes before anything is awaited
+  elements.allow.addEventListener('click', () => {
+    const server = shownSave.server;
+    browser.permissions.request({ origins: [server.startsWith('http://localhost') ? 'http://localhost/*' : `${server}/*`] })
+      .then((ifAllowed) => ifAllowed && browser.runtime.sendMessage({ type: 'retry', tabId: tab.id }));
+  });
   // [claude comment] the background page opens the book once the server has given it an id, which can be after the popup is closed
   elements.openBook.addEventListener('click', async (event) => {
     event.preventDefault();

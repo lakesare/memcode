@@ -351,9 +351,8 @@
     return layoutTables.get(table);
   };
   const mathFromString = (markup) => {
-    const holder = out.createElement('div');
-    holder.innerHTML = markup;
-    return holder.querySelector('math');
+    const math = new DOMParser().parseFromString(markup, 'text/html').querySelector('math');
+    return math ? out.importNode(math, true) : null;
   };
   // [claude comment] MathML for a formula drawing: MathML kept next to it (KaTeX, MathJax's assistive MathML), MathJax 3's own MathML, or MathJax 2's TeX for the server to turn into MathML
   const mathOf = (drawing) => {

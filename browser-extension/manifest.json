@@ -1,7 +1,7 @@
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "name": "memread",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Save any article with one click, and read it later in a clean reader on any device - mark what matters, and turn marks into flashcards.",
   "homepage_url": "https://www.memcode.com/books",
   "icons": {
@@ -27,19 +27,24 @@
   "permissions": [
     "activeTab",
     "contextMenus",
-    "storage",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
     "https://www.memcode.com/*"
   ],
-  "optional_permissions": [
+  "optional_host_permissions": [
     "http://localhost/*"
   ],
   "background": {
     "scripts": [
+      "browserShim.js",
       "iconAnimation.js",
       "background.js"
-    ]
+    ],
+    "service_worker": "serviceWorker.js"
   },
-  "browser_action": {
+  "action": {
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"
@@ -54,6 +59,7 @@
         "https://www.memcode.com/*"
       ],
       "js": [
+        "browserShim.js",
         "memcodeLogin.js"
       ],
       "run_at": "document_idle"
