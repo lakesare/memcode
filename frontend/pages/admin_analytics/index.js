@@ -133,7 +133,7 @@ class Page_admin_analytics extends React.Component {
       </div>
       <table className="timeline">
         <thead>
-          <tr><th>When</th><th>Who</th><th>Came from</th><th>Opened and did</th><th>Course or folder</th></tr>
+          <tr><th>When</th><th>Who</th><th>Opened and did</th><th>Course or folder</th></tr>
         </thead>
         <tbody>
           {shownVisits.map((visit, index) => {
@@ -151,11 +151,9 @@ class Page_admin_analytics extends React.Component {
                     {visit.userAgent && <div className="user-agent" title={visit.userAgent}>{browserOf(visit.userAgent)}</div>}
                     {visit.ipAddress && <div className="ip-address">{visit.ipAddress}{visit.country && ` · ${countryNameOf(visit.country)}`}</div>}
                     {visit.ifDataCentreIp === true && <div className="likely-bot">LIKELY BOT</div>}
-                  </td>
-                  <td rowSpan={items.length} className="from">
                     {visit.referrer &&
-                      <a href={visit.referrer} target="_blank" rel="noopener noreferrer">{visit.referrer.replace(/^[a-zA-Z]+:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
-                    {visit.source && visit.source.startsWith('utm: ') && <div>{visit.source}</div>}
+                      <a className="from" href={visit.referrer} target="_blank" rel="noopener noreferrer">from {visit.referrer.replace(/^[a-zA-Z]+:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
+                    {visit.source && visit.source.startsWith('utm: ') && <div className="from">{visit.source}</div>}
                   </td>
                 </>}
                 {item.page ?
