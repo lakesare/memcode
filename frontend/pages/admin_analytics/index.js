@@ -119,11 +119,10 @@ class Page_admin_analytics extends React.Component {
     const renderPage = (page) => {
       const courseId = courseIdOf(page);
       const folderName = folderNameOf(page);
-      return <div key={page.at} className="page">
-        <Link to={untracked(page.path)}>{page.path}</Link>
-        {courseId && <div className="course-title">course "{courseTitleOf(courseId)}"</div>}
-        {folderName && <div className="course-title">folder "{folderName}"</div>}
-      </div>;
+      return <React.Fragment key={page.at}>
+        <Link className="page" to={untracked(page.path)}>{page.path}</Link>
+        <div className="page-title">{courseId ? `course "${courseTitleOf(courseId)}"` : (folderName ? `folder "${folderName}"` : '')}</div>
+      </React.Fragment>;
     };
 
     const ifLikelyPerson = (visit) =>
@@ -137,7 +136,7 @@ class Page_admin_analytics extends React.Component {
       </div>
       <table className="timeline">
         <thead>
-          <tr><th>When</th><th>Who</th><th>Came from</th><th>Interacted</th><th>Opened and did</th></tr>
+          <tr><th>When</th><th>Who</th><th>Came from</th><th>Opened and did</th></tr>
         </thead>
         <tbody>
           {shownVisits.map((visit, index) => {
@@ -157,15 +156,14 @@ class Page_admin_analytics extends React.Component {
                   <a href={visit.referrer} target="_blank" rel="noopener noreferrer">{visit.referrer.replace(/^[a-zA-Z]+:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
                 {visit.source && visit.source.startsWith('utm: ') && <div>{visit.source}</div>}
               </td>
-              <td className="interacted" title="scrolled, moved the mouse, touched or typed - ? when unknown: before this was recorded, or a browser still running an older version of the app">{visit.ifInteracted === true ? <span className="-yes">YES</span> : (visit.ifInteracted === false ? <span className="-no">NO</span> : '?')}</td>
-              <td className="pages">
+              <td className="pages"><div className="items">
                 {[...visit.pages.map((page) => ({ page, at: page.at })), ...visit.actions.map((action) => ({ action, at: action.at }))]
                   .sort((a, b) => new Date(a.at) - new Date(b.at) || (a.page ? -1 : 1))
                   .map((item, i) => item.page ?
                     renderPage(item.page) :
                     <div key={i} className={`action -${item.action.kind.replace(/ /g, '-')}`}>{actionText(item.action, courseTitleOf)}</div>
                   )}
-              </td>
+              </div></td>
             </tr>;
           })}
         </tbody>
