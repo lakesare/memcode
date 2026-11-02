@@ -117,6 +117,12 @@ const getVisits = async (request, response) => {
     if (match) courseIds.add(parseInt(match[1]));
   }));
   const courses = courseIds.size === 0 ? [] : await knex('course').whereIn('id', [...courseIds]).select('id', 'title');
+  const folderIds = new Set();
+  visits.forEach((visit) => visit.pages.forEach((page) => {
+    const match = page.path.match(/^\/users\/\d+\/folders\/(\d+)/);
+    if (match) folderIds.add(parseInt(match[1]));
+  }));
+  const folders = folderIds.size === 0 ? [] : await knex('courseFolder').whereIn('id', [...folderIds]).select('id', 'name');
 
   const ifDataCentreIp = await dataCentreIps.checker();
   const countryOf = ipCountries.lookup();
@@ -126,7 +132,7 @@ const getVisits = async (request, response) => {
   });
 
   visits.sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
-  response.success({ days, visits, users, courses });
+  response.success({ days, visits, users, courses, folders });
 };
 
 export default getVisits;

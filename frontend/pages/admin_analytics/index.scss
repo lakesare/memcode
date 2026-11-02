@@ -1,3 +1,5 @@
+@use '~/css/variables.scss';
+
 :local(.adminAnalyticsPage){
   .tabs{
     display: flex;
@@ -82,8 +84,8 @@
       .action + .action{ margin-top: 6px; }
       .action{
         &.-signed-up{ color: #6fd08c; }
-        &.-reviewed{ color: #7fb0ee; }
-        &.-test-drive{ color: rgb(92, 214, 170); }
+        &.-reviewed, &.-test-drive{ color: variables.$review-button-color; }
+        &.-test-drive-learning{ color: variables.$learn-button-color; }
         &.-started-learning{ color: #e6b84a; }
         &.-created-a-course, &.-made-flashcards{ color: #c98be0; }
       }

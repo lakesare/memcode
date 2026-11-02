@@ -46,7 +46,8 @@ const actionText = (action, courseTitleOf) => {
   } else if (action.kind === 'test drive learning') {
     return <>test drive: learned {action.n} flashcard{action.n === 1 ? '' : 's'}</>;
   } else if (action.kind === 'test drive') {
-    return <>test-drove: {action.ifFinished ? `all ${action.of} flashcards` : `${action.n} of ${action.of} flashcards`}</>;
+    const n = action.ifFinished ? action.of : action.n;
+    return <>test drive: reviewed {n} flashcard{n === 1 ? '' : 's'}</>;
   } else if (action.kind === 'made flashcards') {
     return <>made {action.n} flashcard{action.n === 1 ? '' : 's'} in {course}</>;
   } else {
@@ -95,7 +96,7 @@ class Page_admin_analytics extends React.Component {
   selectTab = (tab) =>
     this.setState({ tab }, this.load)
 
-  renderTimeline = ({ visits, users, courses }) => {
+  renderTimeline = ({ visits, users, courses, folders }) => {
     const courseTitleOf = (id) => {
       const course = courses.find((c) => c.id === id);
       return course ? course.title : `course ${id}`;
@@ -109,11 +110,19 @@ class Page_admin_analytics extends React.Component {
       return match ? parseInt(match[1]) : null;
     };
 
+    const folderNameOf = (page) => {
+      const match = page.path.match(/^\/users\/\d+\/folders\/(\d+)/);
+      const folder = match ? folders.find((f) => f.id === parseInt(match[1])) : null;
+      return folder ? folder.name : null;
+    };
+
     const renderPage = (page) => {
       const courseId = courseIdOf(page);
+      const folderName = folderNameOf(page);
       return <div key={page.at} className="page">
         <Link to={untracked(page.path)}>{page.path}</Link>
         {courseId && <div className="course-title">course "{courseTitleOf(courseId)}"</div>}
+        {folderName && <div className="course-title">folder "{folderName}"</div>}
       </div>;
     };
 
