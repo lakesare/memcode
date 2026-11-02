@@ -44,6 +44,7 @@ const queuedChangeNames = {
   'PdfApi.createFolder':                                  libraryChanges,
   'PdfApi.renameFolder':                                  libraryChanges,
   'PdfApi.moveFolder':                                    libraryChanges,
+  'PdfApi.nestFolder':                                    libraryChanges,
   'PdfApi.deleteFolder':                                  libraryChanges
 };
 const otherChanges = ['other change', 'other changes'];

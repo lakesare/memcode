@@ -299,7 +299,7 @@ const articlesFolderIdOf = (userId) => folders.pinnedFolderIdOf(knex, userId);
 export { articlesFolderIdOf };
 export default {
   getMyFolders, movePdf, setPdfPosition,
-  createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder,
+  createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder, nestFolder: folders.nestFolder,
   getMyPdfs, getPdf, updatePdf, deletePdf,
   createHighlight, deleteHighlight,
   createBookmark, removeBookmark, restoreBookmark, deleteBookmark, setBookmarkRegion, setAnchors,

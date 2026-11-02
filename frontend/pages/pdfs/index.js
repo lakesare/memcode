@@ -295,6 +295,11 @@ class Page_pdfs extends React.Component {
     offlineApi.PdfApi.moveFolder(false, { folderId, direction }).catch(this.load);
   }
 
+  nestFolder = (folderId, parentId, beforeFolderId) => {
+    this.setState((state) => ({ folders: folderTree.nestedInto(state.folders, folderId, parentId, beforeFolderId) }));
+    offlineApi.PdfApi.nestFolder(false, { folderId, parentId, beforeFolderId }).catch(this.load);
+  }
+
   // [claude comment] the books and folders inside move up into the folder it was in (as deleteFolder on the server does)
   deleteFolder = (folderId) => {
     this.setState((state) => {
@@ -418,6 +423,7 @@ class Page_pdfs extends React.Component {
       onCreateFolder={this.createFolder}
       onRenameFolder={this.renameFolder}
       onMoveFolder={this.moveFolder}
+      onNestFolder={this.nestFolder}
       onDeleteFolder={this.deleteFolder}
       renderGeneralMenuItems={(close) =>
         this.state.pdfs.length > 0 &&

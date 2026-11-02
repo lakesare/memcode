@@ -306,6 +306,7 @@ const changeTypes = {
   'PdfApi.deletePdf':         readerChange('deletePdf'),
   'PdfApi.renameFolder':      readerChange('renameFolder'),
   'PdfApi.moveFolder':        readerChange('moveFolder'),
+  'PdfApi.nestFolder':        readerChange('nestFolder'),
   'PdfApi.deleteFolder':      readerChange('deleteFolder'),
 
   'PdfApi.createFolder': {
