@@ -421,7 +421,7 @@ class Page_pdfs extends React.Component {
       onDeleteFolder={this.deleteFolder}
       renderGeneralMenuItems={(close) =>
         this.state.pdfs.length > 0 &&
-        <button type="button" role="menuitem" onClick={() => { close(); this.setState({ ifRenamingBooks: true }); }}>Book name format</button>
+        <button type="button" role="menuitem" onClick={() => { close(); this.setState({ ifRenamingBooks: true }); }}>Rename all books</button>
       }
     />;
   }

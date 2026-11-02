@@ -44,7 +44,7 @@ const updatePdf = async (request, response) => {
   });
   if (request.body['pageColors'] !== undefined) changes.pageColors = JSON.stringify(request.body['pageColors']);
   if (request.body['currentAnchor'] !== undefined) changes.currentAnchor = JSON.stringify(request.body['currentAnchor']);
-  // [claude comment] a title set by hand is the user's choice, so it's never offered for renaming again; one from "Book name format" carries its format
+  // [claude comment] a title set by hand is the user's choice, so it's never offered for renaming again; one from "Rename all books" carries its format
   if (request.body['title'] !== undefined || request.body['namedFormat'] !== undefined) changes.namedFormat = request.body['namedFormat'] ? String(request.body['namedFormat']).slice(0, 300) : 'manual';
   if (request.body['opened']) changes.lastOpenedAt = new Date();
 

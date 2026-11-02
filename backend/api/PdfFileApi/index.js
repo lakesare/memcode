@@ -10,7 +10,6 @@ import authenticate from '#~/middlewares/authenticate.js';
 import mustOwnPdf from '#~/api/PdfApi/mustOwnPdf.js';
 import { articlesFolderIdOf } from '#~/api/PdfApi/index.js';
 import articleToEpub from '#~/services/articleToEpub.js';
-import { nameBook, bookNameFormatOf } from '#~/services/nameBooks.js';
 import bookCluesOf from '#~/services/bookClues.js';
 
 const router = express.Router();
@@ -38,31 +37,25 @@ router.post('/upload', authenticate, uploadPdfToAwsS3.single('file'), catchAsync
   } else {
     const fileTitle = request.body['title'] ? request.body['title'] : Buffer.from(request.file.originalname, 'latin1').toString('utf8').replace(/\.(pdf|epub)$/i, '');
     const head = await awsS3.send(new HeadObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: request.file.key }));
-    // [claude comment] named right away in the user's "Book name format", from what the book says about itself - the file name stays when that fails
     const clues = await bookCluesOf({ s3Key: request.file.key, sizeBytes: head.ContentLength }).catch(() => '');
-    const format = await bookNameFormatOf(request.currentUser.id);
-    const named = await nameBook({ title: fileTitle, clues }, format).catch((error) => { console.error('Naming an upload:', error.message); return null; });
     const pdf = (await knex('pdf')
-      .insert({ userId: request.currentUser.id, title: (named || fileTitle).slice(0, 300), s3Key: request.file.key, sizeBytes: head.ContentLength, clues, namedFormat: named ? format : null })
+      .insert({ userId: request.currentUser.id, title: fileTitle.slice(0, 300), s3Key: request.file.key, sizeBytes: head.ContentLength, clues })
       .returning('*')
     )[0];
     response.status(200).json(pdf);
   }
 }));
 
-// [claude comment] the columns of the book made from a link - a web page becomes an epub in "Articles"; a link to a pdf or epub file is added like an uploaded book, named from what the book says about itself, and not into "Articles"
+// [claude comment] the columns of the book made from a link - a web page becomes an epub in "Articles"; a link to a pdf or epub file is added like an uploaded book, not into "Articles"
 const bookOfLink = async (userId, href, html) => {
   const result = await articleToEpub(href, html);
-  const format = await bookNameFormatOf(userId);
   if (result.book) {
     const s3Key = `pdfs/${userId}/${Date.now()}.${result.book.format}`;
     await awsS3.send(new PutObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: s3Key, Body: result.book.bytes, ContentType: CONTENT_TYPES[result.book.format], ACL: 'private' }));
     const sizeBytes = result.book.bytes.length;
     const clues = await bookCluesOf({ s3Key, sizeBytes }).catch(() => '');
-    const named = await nameBook({ title: result.title, clues }, format).catch((error) => { console.error('Naming a linked book:', error.message); return null; });
-    return { title: (named || result.title).slice(0, 300), s3Key, sizeBytes, sourceUrl: result.url, clues, namedFormat: named ? format : null, folderId: null };
+    return { title: result.title.slice(0, 300), s3Key, sizeBytes, sourceUrl: result.url, clues, namedFormat: null, folderId: null };
   } else {
-    // [claude comment] a web page keeps its own title
     const { epub, title, url, clues } = result;
     const s3Key = `pdfs/${userId}/${Date.now()}.epub`;
     await awsS3.send(new PutObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: s3Key, Body: epub, ContentType: 'application/epub+zip', ACL: 'private' }));

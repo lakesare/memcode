@@ -12,6 +12,9 @@ const ifAddedFromMemory = (oldTitle, newTitle) => {
 
 const FORMAT_FIELDS = ['Title', 'Author', 'Year'];
 
+// [claude comment] instructions made only of Title / Author / Year and punctuation, like "Author - Title (Year)", are a template the name is built from; any other instructions go to the model, which writes the name itself
+const ifTemplate = (format) => FORMAT_FIELDS.some((field) => new RegExp(`\\b${field}\\b`).test(format)) && !/\p{L}/u.test(format.replace(/\b(Title|Author|Year)\b/g, ''));
+
 // [claude comment] builds a name from the format's Title / Author / Year, dropping the parts that are unknown along with the brackets and commas around them - e.g. "Title (Author, Year)" without a year becomes "Title (Author)"
 const formatName = (format, fields) => {
   let name = format.replace(/\b(Title|Author|Year)\b/g, (field) => `\uE000${fields[field.toLowerCase()] || ''}\uE000`);
@@ -19,9 +22,9 @@ const formatName = (format, fields) => {
   return name.replace(/\(\s*\)|\[\s*\]/g, '').replace(/\(\s*,\s*/g, '(').replace(/,\s*\)/g, ')').replace(/\s{2,}/g, ' ').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '').trim();
 };
 
-// [claude comment] input: [{ id, title, clues }], answers [{ id, title, ifSure, ifComplete }] in the given format - the model only finds each book's title, author and year, the name is built from them here, so no part of the format can go missing unnoticed; with ifSearching the model may also search the web
+// [claude comment] input: [{ id, title, clues }], answers [{ id, title, ifSure, ifComplete }] in the given format - for a template the model only finds each book's title, author and year, the name is built from them here, so no part of the format can go missing unnoticed; with ifSearching the model may also search the web
 const nameBooks = async (input, format, ifSearching) => {
-  const fieldsInFormat = FORMAT_FIELDS.filter((field) => new RegExp(`\\b${field}\\b`).test(format));
+  const fieldsInFormat = ifTemplate(format) ? FORMAT_FIELDS.filter((field) => new RegExp(`\\b${field}\\b`).test(format)) : [];
   const result = await openai.responses.create({
     model: 'gpt-4.1-mini',
     temperature: 0,
@@ -33,7 +36,7 @@ const nameBooks = async (input, format, ifSearching) => {
       'Never use em dashes or en dashes, use a plain hyphen "-" instead.',
       'Set ifSure to true only when the current title or the clues clearly name this exact book - never guess a book from its topic.',
       ...(ifSearching ? ['Search the web with the title and clues to find which book it is, and to find its author and year of first publication when they are not in the clues. Set ifSure to true when the search confirms the book.'] : []),
-      ...(fieldsInFormat.length ? [] : [`Also give the book's name written in this format: ${format}`]),
+      ...(fieldsInFormat.length ? [] : [`Also give the book's name written following these instructions: ${format}`]),
       `Answer only with JSON: { "books": [{ "id": <id>, "title": "<title>", "author": "<author>", "year": "<year>", ${fieldsInFormat.length ? '' : '"formatted": "<name in the format>", '}"ifSure": <boolean> }] }, one entry per book, same ids.`
     ].join('\n'),
     input: JSON.stringify(input)
@@ -57,22 +60,13 @@ const nameBooks = async (input, format, ifSearching) => {
     });
 };
 
-// [claude comment] one book, named the way "Rename books" does it: from its title and clues, then (with ifSearching) with a web search if that leaves it unsure or missing a part of the format; null when even that doesn't tell
-const nameBook = async ({ title, clues }, format, ifSearching = true) => {
-  const [first] = await nameBooks([{ id: 1, title, ...(clues ? { clues } : {}) }], format, false);
-  if (first && first.ifSure && first.ifComplete) return first.title;
-  const [searched] = ifSearching ? await nameBooks([{ id: 1, title, ...(clues ? { clues } : {}) }], format, true) : [];
-  if (searched && searched.ifSure) return searched.title;
-  return first && first.ifSure ? first.title : null;
-};
-
 const DEFAULT_BOOK_NAME_FORMAT = 'Title (Author)';
 
-// [claude comment] the format a user wants books named in, chosen in "Book name format"
+// [claude comment] the format a user wants books named in, saved from "Rename all books"
 const bookNameFormatOf = async (userId) => {
   const user = await knex('user').where({ id: userId }).select('bookNameFormat').first();
   return user && user.bookNameFormat ? user.bookNameFormat : DEFAULT_BOOK_NAME_FORMAT;
 };
 
-export { nameBooks, nameBook, bookNameFormatOf };
+export { nameBooks, bookNameFormatOf };
 export default nameBooks;

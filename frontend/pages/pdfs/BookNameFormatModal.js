@@ -3,16 +3,11 @@ import OpenModal from '~/components/OpenModal';
 
 import css from './BookNameFormatModal.scss';
 
-const FORMATS = [
-  { name: 'Title (Author)',       value: 'Title (Author)' },
-  { name: 'Title (Author, Year)', value: 'Title (Author, Year)' }
-];
-
 const BOOKS_PER_BATCH = 4;
 const BATCHES_AT_ONCE = 3;
 const BOOKS_READ_AT_ONCE = 4;
 
-// [claude comment] the format the user's books are named in (new uploads and links get it automatically), and renaming the books whose titles aren't in it: the server reads what each book says about itself (once per book), names them, then searches the web for the ones it still can't tell
+// [claude comment] renaming all books in the format the user's instructions describe (saved for next time): the server reads what each book says about itself (once per book), names them, then searches the web for the ones it still can't tell
 class BookNameFormatModal extends React.Component {
   static propTypes = {
     pdfs: PropTypes.array.isRequired,
@@ -22,10 +17,8 @@ class BookNameFormatModal extends React.Component {
   }
 
   state = {
-    format: FORMATS[0].value,
+    instructions: '',
     savedFormat: null,
-    customFormat: '',
-    ifCustom: false,
     status: 'loading',
     progress: null,
     error: null,
@@ -36,8 +29,7 @@ class BookNameFormatModal extends React.Component {
     api.get.PdfApi.getBookNameFormat(false, {})
       .then(({ format }) => {
         if (this.unmounted) return;
-        const ifPreset = FORMATS.some((f) => f.value === format);
-        this.setState({ status: 'choosing', savedFormat: format, format: ifPreset ? format : FORMATS[0].value, ifCustom: !ifPreset, customFormat: ifPreset ? '' : format });
+        this.setState({ status: 'choosing', savedFormat: format, instructions: format });
       })
       .catch(() => !this.unmounted && this.setState({ status: 'choosing', error: "Couldn't load your format - check your connection." }));
   }
@@ -46,16 +38,12 @@ class BookNameFormatModal extends React.Component {
     this.unmounted = true;
   }
 
-  formatOf = () => (this.state.ifCustom ? this.state.customFormat.trim() : this.state.format)
+  formatOf = () => this.state.instructions.trim()
 
   saveFormat = (format) => {
     if (!format || format === this.state.savedFormat) return;
     this.setState({ savedFormat: format, error: null });
     api.post.PdfApi.setBookNameFormat(false, { format }).catch(() => !this.unmounted && this.setState({ error: "Couldn't save the format - check your connection." }));
-  }
-
-  chooseFormat = (format) => {
-    this.setState({ format, ifCustom: false });
   }
 
   // [claude comment] runs makeRequest on batches of pdfIds, a few at a time, counting finished books into progress
@@ -144,49 +132,22 @@ class BookNameFormatModal extends React.Component {
 
   renderChoosing = () => {
     const format = this.formatOf();
-    const ifSaved = format === this.state.savedFormat;
     return <>
-      <h4 className="section-title">Formats</h4>
-      <div className="formats" role="radiogroup" aria-label="Book name format">
-        {FORMATS.map((f) =>
-          <button
-            type="button"
-            role="radio"
-            key={f.value}
-            aria-checked={!this.state.ifCustom && this.state.format === f.value}
-            className={!this.state.ifCustom && this.state.format === f.value ? '-active' : ''}
-            onClick={() => this.chooseFormat(f.value)}
-          >{f.name}</button>
-        )}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={this.state.ifCustom}
-          className={this.state.ifCustom ? '-active' : ''}
-          onClick={() => this.setState({ ifCustom: true })}
-        >Your own…</button>
-      </div>
-      {
-        this.state.ifCustom &&
-        <>
-          <input
-            autoComplete="off"
-            id="book-name-format"
-            className="custom-format"
-            placeholder="e.g. Author - Title (Year)"
-            value={this.state.customFormat}
-            onChange={(event) => this.setState({ customFormat: event.target.value })}
-            aria-label="Your own format"
-            autoFocus
-          />
-          <p className="format-hint">Use the words Title, Author and Year.<br/>E.g. "Author - Title (Year)" gives "Jane Austen - Pride and Prejudice (1813)", or "Jane Austen - Pride and Prejudice" when the year can't be found.</p>
-        </>
-      }
+      <label className="section-title" htmlFor="book-name-format">Custom instructions for the rename format</label>
+      <input
+        autoComplete="off"
+        id="book-name-format"
+        className="custom-format"
+        placeholder="e.g. Title (Author, Year)"
+        value={this.state.instructions}
+        onChange={(event) => this.setState({ instructions: event.target.value })}
+        autoFocus
+      />
+      <p className="format-hint">E.g. "Author - Title (Year)" gives "Jane Austen - Pride and Prejudice (1813)", or "Jane Austen - Pride and Prejudice" when the year can't be found.</p>
       {this.state.error && <p className="error">{this.state.error}</p>}
       <footer>
-        <button type="button" className="rename-all" onClick={this.suggest} disabled={!format}>Rename all books (automatically)</button>
         <button type="button" className="secondary" onClick={this.props.onClose}>Close</button>
-        <button type="button" className="primary" onClick={() => this.saveFormat(format)} disabled={!format || ifSaved}>{ifSaved ? 'Saved' : 'Save'}</button>
+        <button type="button" className="primary" onClick={this.suggest} disabled={!format}>Suggest new names</button>
       </footer>
     </>;
   }
@@ -232,8 +193,7 @@ class BookNameFormatModal extends React.Component {
     <OpenModal onClose={this.props.onClose}>
       <section className={`standard-modal standard-modal--md ${css.bookNameFormat}`}>
         <div className="standard-modal__header">
-          <h2 className="standard-modal__title">Book name format</h2>
-          <div className="standard-modal__description">New books and links are named in this format automatically.</div>
+          <h2 className="standard-modal__title">Rename all books</h2>
         </div>
         <div className="standard-modal__main">
           {
