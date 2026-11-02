@@ -116,13 +116,10 @@ class Page_admin_analytics extends React.Component {
       return folder ? folder.name : null;
     };
 
-    const renderPage = (page) => {
+    const pageTitleOf = (page) => {
       const courseId = courseIdOf(page);
       const folderName = folderNameOf(page);
-      return <React.Fragment key={page.at}>
-        <Link className="page" to={untracked(page.path)}>{page.path}</Link>
-        <div className="page-title">{courseId ? `course "${courseTitleOf(courseId)}"` : (folderName ? `folder "${folderName}"` : '')}</div>
-      </React.Fragment>;
+      return courseId ? `course "${courseTitleOf(courseId)}"` : (folderName ? `folder "${folderName}"` : '');
     };
 
     const ifLikelyPerson = (visit) =>
@@ -136,35 +133,39 @@ class Page_admin_analytics extends React.Component {
       </div>
       <table className="timeline">
         <thead>
-          <tr><th>When</th><th>Who</th><th>Came from</th><th>Opened and did</th></tr>
+          <tr><th>When</th><th>Who</th><th>Came from</th><th>Opened and did</th><th>Course or folder</th></tr>
         </thead>
         <tbody>
           {shownVisits.map((visit, index) => {
             const user = userOfVisitor[visit.visitorId];
-            return <tr key={index}>
-              <td className="date">{formatDay(visit.startedAt)} {formatTime(visit.startedAt)}</td>
-              <td className="who">
-                {user ?
-                  <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
-                  <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
-                {visit.userAgent && <div className="user-agent" title={visit.userAgent}>{browserOf(visit.userAgent)}</div>}
-                {visit.ipAddress && <div className="ip-address">{visit.ipAddress}{visit.country && ` · ${countryNameOf(visit.country)}`}</div>}
-                {visit.ifDataCentreIp === true && <div className="likely-bot">LIKELY BOT</div>}
-              </td>
-              <td className="from">
-                {visit.referrer &&
-                  <a href={visit.referrer} target="_blank" rel="noopener noreferrer">{visit.referrer.replace(/^[a-zA-Z]+:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
-                {visit.source && visit.source.startsWith('utm: ') && <div>{visit.source}</div>}
-              </td>
-              <td className="pages"><div className="items">
-                {[...visit.pages.map((page) => ({ page, at: page.at })), ...visit.actions.map((action) => ({ action, at: action.at }))]
-                  .sort((a, b) => new Date(a.at) - new Date(b.at) || (a.page ? -1 : 1))
-                  .map((item, i) => item.page ?
-                    renderPage(item.page) :
-                    <div key={i} className={`action -${item.action.kind.replace(/ /g, '-')}`}>{actionText(item.action, courseTitleOf)}</div>
-                  )}
-              </div></td>
-            </tr>;
+            const items = [...visit.pages.map((page) => ({ page, at: page.at })), ...visit.actions.map((action) => ({ action, at: action.at }))]
+              .sort((a, b) => new Date(a.at) - new Date(b.at) || (a.page ? -1 : 1));
+            return <React.Fragment key={index}>{items.map((item, i) =>
+              <tr key={i} className={`${i === 0 ? '-first' : ''} ${i === items.length - 1 ? '-last' : ''}`}>
+                {i === 0 && <>
+                  <td rowSpan={items.length} className="date">{formatDay(visit.startedAt)} {formatTime(visit.startedAt)}</td>
+                  <td rowSpan={items.length} className="who">
+                    {user ?
+                      <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
+                      <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
+                    {visit.userAgent && <div className="user-agent" title={visit.userAgent}>{browserOf(visit.userAgent)}</div>}
+                    {visit.ipAddress && <div className="ip-address">{visit.ipAddress}{visit.country && ` · ${countryNameOf(visit.country)}`}</div>}
+                    {visit.ifDataCentreIp === true && <div className="likely-bot">LIKELY BOT</div>}
+                  </td>
+                  <td rowSpan={items.length} className="from">
+                    {visit.referrer &&
+                      <a href={visit.referrer} target="_blank" rel="noopener noreferrer">{visit.referrer.replace(/^[a-zA-Z]+:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
+                    {visit.source && visit.source.startsWith('utm: ') && <div>{visit.source}</div>}
+                  </td>
+                </>}
+                {item.page ?
+                  <>
+                    <td className="item page"><Link to={untracked(item.page.path)}>{item.page.path}</Link></td>
+                    <td className="item page-title">{pageTitleOf(item.page)}</td>
+                  </> :
+                  <td colSpan={2} className={`item action -${item.action.kind.replace(/ /g, '-')}`}>{actionText(item.action, courseTitleOf)}</td>}
+              </tr>
+            )}</React.Fragment>;
           })}
         </tbody>
       </table>

@@ -41,8 +41,6 @@
       &:hover{ text-decoration: underline; }
     }
     .date, .who{ width: 1%; white-space: nowrap; }
-    // [claude comment] long addresses with no spaces (typos, query strings) break anywhere rather than make the table wider than the page
-    .pages{ overflow-wrap: anywhere; }
     .from{
       max-width: 280px;
       overflow-wrap: anywhere;
@@ -67,27 +65,26 @@
         color: rgb(255, 120, 100);
       }
     }
-    .pages{
+    td.item{
+      padding-top: 4px;
+      padding-bottom: 4px;
+      vertical-align: baseline;
+      overflow-wrap: anywhere;
+    }
+    tr:not(.-last) td.item{ border-bottom: none; }
+    tr.-first td.item{ padding-top: 14px; }
+    tr.-last td.item{ padding-bottom: 14px; }
+    .page-title{
       padding-right: 0;
-      .items{
-        display: grid;
-        grid-template-columns: auto 1fr;
-        column-gap: 24px;
-        row-gap: 8px;
-        align-items: baseline;
-      }
-      .page-title{
-        font-size: 12px;
-        opacity: 0.5;
-      }
-      .action{
-        grid-column: 1 / -1;
-        &.-signed-up{ color: #6fd08c; }
-        &.-reviewed, &.-test-drive{ color: variables.$review-button-color; }
-        &.-test-drive-learning{ color: variables.$learn-button-color; }
-        &.-started-learning{ color: #e6b84a; }
-        &.-created-a-course, &.-made-flashcards{ color: #c98be0; }
-      }
+      font-size: 12px;
+      opacity: 0.5;
+    }
+    .action{
+      &.-signed-up{ color: #6fd08c; }
+      &.-reviewed, &.-test-drive{ color: variables.$review-button-color; }
+      &.-test-drive-learning{ color: variables.$learn-button-color; }
+      &.-started-learning{ color: #e6b84a; }
+      &.-created-a-course, &.-made-flashcards{ color: #c98be0; }
     }
   }
 
