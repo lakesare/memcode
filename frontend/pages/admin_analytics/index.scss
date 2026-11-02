@@ -46,7 +46,7 @@
       .-no{ color: rgb(255, 120, 100); }
     }
     // [claude comment] long addresses with no spaces (typos, query strings) break anywhere rather than make the table wider than the page
-    .pages, .actions{ overflow-wrap: anywhere; }
+    .pages{ overflow-wrap: anywhere; }
     .from{
       max-width: 280px;
       overflow-wrap: anywhere;
@@ -72,17 +72,18 @@
       }
     }
     .pages{
-      .page + .page{ margin-top: 10px; }
+      padding-right: 0;
+      .page + .page, .action + .page{ margin-top: 10px; }
+      .page + .action, .action + .action{ margin-top: 4px; }
       .course-title{
         margin-top: 2px;
         font-size: 12px;
         opacity: 0.5;
       }
     }
-    .actions{
-      padding-right: 0;
-      .action + .action{ margin-top: 6px; }
+    .pages{
       .action{
+        padding-left: 16px;
         &.-signed-up{ color: #6fd08c; }
         &.-reviewed, &.-test-drive{ color: variables.$review-button-color; }
         &.-test-drive-learning{ color: variables.$learn-button-color; }
