@@ -17,9 +17,11 @@ db-reset:
 # the memread Firefox extension (browser-extension/) packed for addons.mozilla.org - how to submit it is in browser-extension/LISTING.md
 extension-zip:
 	rm -f memread.zip
-	cd browser-extension && zip -r ../memread.zip . -x '.*' -x 'LISTING.md'
+	cd browser-extension && zip -r ../memread.zip . -x '.*' -x 'LISTING.md' -x 'publish.mjs'
 extension-lint:
 	npx --yes addons-linter browser-extension
+extension-publish:
+	node browser-extension/publish.mjs
 test:
 	node --test tests/*.test.js
 lint:
