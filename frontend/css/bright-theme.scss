@@ -801,8 +801,8 @@ body.-bright-theme{
     }
   }
 
-  // [claude comment] the headings of the folders nested in the open one, on a phone (users_id Courses)
-  .nested-folder h2 button{
+  // [claude comment] the headings of the folders nested in the open one (users_id Courses, and /books - where "main .container.pdfs-page" outweighs the page's own main.main styles)
+  .nested-folder h2 button, main .container.pdfs-page .nested-folder h2 button{
     color: rgb(118, 100, 86);
     &:hover{ color: rgb(26, 18, 13); }
     .count{ color: rgba(65, 52, 44, 0.45); }
