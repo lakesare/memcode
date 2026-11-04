@@ -39,11 +39,10 @@ const getPdf = async (request, response) => {
 const updatePdf = async (request, response) => {
   const pdf = await mustOwnPdf(request.body['pdfId'], request.currentUser);
   const changes = {};
-  ['title', 'currentPage', 'currentY', 'nOfPages', 'viewedPage'].forEach((key) => {
+  ['title', 'nOfPages', 'viewedPage'].forEach((key) => {
     if (request.body[key] !== undefined) changes[key] = request.body[key];
   });
   if (request.body['pageColors'] !== undefined) changes.pageColors = JSON.stringify(request.body['pageColors']);
-  if (request.body['currentAnchor'] !== undefined) changes.currentAnchor = JSON.stringify(request.body['currentAnchor']);
   // [claude comment] a title set by hand is the user's choice, so it's never offered for renaming again; one from "Rename all books" carries its format
   if (request.body['title'] !== undefined || request.body['namedFormat'] !== undefined) changes.namedFormat = request.body['namedFormat'] ? String(request.body['namedFormat']).slice(0, 300) : 'manual';
   if (request.body['opened']) changes.lastOpenedAt = new Date();
@@ -136,7 +135,7 @@ const setBookmarkRegion = async (request, response) => {
   }
 };
 
-// [claude comment] body: { pdfId, highlights: [{ id, anchor }], bookmarks: [{ id, anchor }], currentAnchor, pageColors } - an epub's marks tied to its text, saved once when they were made before marks were stored that way
+// [claude comment] body: { pdfId, highlights: [{ id, anchor }], bookmarks: [{ id, anchor }], pageColors } - an epub's marks tied to its text, saved once when they were made before marks were stored that way
 const setAnchors = async (request, response) => {
   const pdf = await mustOwnPdf(request.body['pdfId'], request.currentUser);
   await knex.transaction(async (trx) => {
@@ -147,7 +146,6 @@ const setAnchors = async (request, response) => {
       await trx('pdfBookmark').where({ id, pdfId: pdf.id }).update({ anchor: JSON.stringify(anchor) });
     }
     const changes = {};
-    if (request.body['currentAnchor']) changes.currentAnchor = JSON.stringify(request.body['currentAnchor']);
     if (request.body['pageColors']) changes.pageColors = JSON.stringify(request.body['pageColors']);
     if (Object.keys(changes).length) await trx('pdf').where({ id: pdf.id }).update(changes);
   });

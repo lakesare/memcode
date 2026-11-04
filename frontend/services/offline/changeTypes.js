@@ -50,8 +50,8 @@ const readerChange = (method) => ({
 
 // [claude comment] a book added while the server can't be reached - shown in the library (and readable, see uploadOffline in pages/pdfs) under a temporary id until the upload goes through; a link only shows as waiting, since the server reads the page
 const localPdfOf = (id, fields) => ({
-  id, folderId: null, position: 0, sizeBytes: 0, nOfPages: null, currentPage: 1, currentY: 0, viewedPage: 1,
-  pageColors: {}, currentAnchor: null, sourceUrl: null, namedFormat: null, courseId: null,
+  id, folderId: null, position: 0, sizeBytes: 0, nOfPages: null, viewedPage: 1,
+  pageColors: {}, sourceUrl: null, namedFormat: null, courseId: null,
   nOfBookmarks: 0, nOfFlashcards: 0, createdAt: new Date().toISOString(), lastOpenedAt: new Date().toISOString(),
   ...fields
 });

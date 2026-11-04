@@ -2,7 +2,7 @@ import folderTree from '../../components/FolderTabs/folderTree.js';
 
 // [claude comment] what PdfApi does on the server, done to the reader's saved copy (services/offline/readerCache.js) - so a change made offline shows at once, and a fresh copy from the server gets the changes still waiting in the queue; free of IndexedDB and the api, so tests/readerChanges.test.js can run it
 
-const pdfFields = ['title', 'currentPage', 'currentY', 'nOfPages', 'viewedPage', 'pageColors', 'currentAnchor'];
+const pdfFields = ['title', 'nOfPages', 'viewedPage', 'pageColors'];
 
 const pickPdfFields = (body) => {
   const picked = {};
@@ -69,7 +69,7 @@ const changeGetPdf = (payload, method, body, result) => {
         ...payload,
         highlights: withAnchors(payload.highlights, body.highlights),
         bookmarks: withAnchors(payload.bookmarks, body.bookmarks),
-        pdf: { ...payload.pdf, ...(body.currentAnchor ? { currentAnchor: body.currentAnchor } : {}), ...(body.pageColors ? { pageColors: body.pageColors } : {}) }
+        pdf: { ...payload.pdf, ...(body.pageColors ? { pageColors: body.pageColors } : {}) }
       };
     default:
       return payload;

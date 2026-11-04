@@ -77,7 +77,6 @@ class PdfReader extends React.Component {
     color: [...MARKER_COLORS.map((c) => c.value), ERASER_COLOR].includes(readSetting('color', null)) ? readSetting('color', null) : MARKER_COLORS.find((c) => c.name === 'Blue').value,
 
     viewedPage: 1,
-    currentPosition: null,
     focus: this.props.focus || null,
     ifPlacesOpen: false,
     ifColorMenuOpen: false,
@@ -96,7 +95,6 @@ class PdfReader extends React.Component {
     // [claude comment] per book, in this browser only: { mode: 'off' | 'auto' | 'manual', manual: [left, right] | null }
     trim: readSetting(`trim.${this.props.pdfId}`, { mode: 'off', manual: null }),
     ifMoreMenuOpen: false,
-    ifPositionShown: readSetting('ifPositionShown', false),
     ifReadBarsShown: readSetting('ifReadBarsShown', true),
     ifFingerDrawing: readSetting('ifFingerDrawing', false),
     theme: READER_THEMES[readSetting('theme', 'paper')] ? readSetting('theme', 'paper') : 'paper',
@@ -174,19 +172,17 @@ class PdfReader extends React.Component {
         const shown = marksInLayout(index, { highlights, bookmarks });
         this.epubBook = loaded.epub.book;
         this.epubLayoutKey = `${epubLayout.dims.pageWidth}x${epubLayout.dims.pageHeight}`;
-        const currentPosition = pageOfPosition(index, pdf.currentAnchor) || { page: 1, y: 0 };
         const lastViewed = pageOfPosition(index, readSetting(`lastViewedAnchor.${this.props.pdfId}`, null));
         this.setState((state) => ({
-          status: 'success', pdf, highlights: shown.highlights, bookmarks: shown.bookmarks, flashcards, pdfjs, pdfDocument, pageSizes, currentPosition,
+          status: 'success', pdf, highlights: shown.highlights, bookmarks: shown.bookmarks, flashcards, pdfjs, pdfDocument, pageSizes,
           epubIndex: index, epubDisplayWidth: epubLayout.displayWidth, epubStoredPageColors: pdf.pageColors || {}, pageColors: pageColorsInLayoutOf(index, pdf.pageColors),
-          focus: state.focus ? this.focusInLayout(index, state.focus) : (lastViewed ? { ...lastViewed, key: 'opened' } : { ...currentPosition, key: 'opened' })
+          focus: state.focus ? this.focusInLayout(index, state.focus) : { ...(lastViewed ? lastViewed : { page: 1, y: 0 }), key: 'opened' }
         }));
         this.watchAreaWidth();
       } else {
-        const currentPosition = { page: Math.min(pdf.currentPage, pageSizes.length), y: pdf.currentY };
         this.setState((state) => ({
-          status: 'success', pdf, highlights, bookmarks, flashcards, pdfjs, pdfDocument, pageSizes, currentPosition, pageColors: pdf.pageColors || {},
-          focus: state.focus || this.lastViewedFocus(pageSizes.length) || { ...currentPosition, key: 'opened' }
+          status: 'success', pdf, highlights, bookmarks, flashcards, pdfjs, pdfDocument, pageSizes, pageColors: pdf.pageColors || {},
+          focus: state.focus || this.lastViewedFocus(pageSizes.length) || { page: 1, y: 0, key: 'opened' }
         }));
       }
       this.save('updatePdf', { pdfId: pdf.id, opened: true, nOfPages: pageSizes.length }).catch(() => {});
@@ -276,7 +272,6 @@ class PdfReader extends React.Component {
         return {
           pdfDocument: laid.pdfDocument, pageSizes: laid.pageSizes, epubIndex: index, epubDisplayWidth: layout.displayWidth,
           highlights: shown.highlights, bookmarks: shown.bookmarks, pageColors: pageColorsInLayoutOf(index, state.epubStoredPageColors),
-          currentPosition: pageOfPosition(index, state.pdf.currentAnchor) || { page: 1, y: 0 },
           focus: { ...place, key: `relayout-${Date.now()}` }, viewedPage: place.page,
           layoutKey: state.layoutKey + 1, relayout: null, searchMark: null, selectedBookmark: null, bookmarkPopover: null
         };
@@ -524,7 +519,7 @@ class PdfReader extends React.Component {
   }
 
   // ___navigation
-  // [claude comment] the book reopens on the page last looked at (this browser only), not on the reading position
+  // [claude comment] the book reopens on the page last looked at (this browser only)
   lastViewedFocus = (nOfPages) => {
     const page = readSetting(`lastViewedPage.${this.props.pdfId}`, null);
     return page && page <= nOfPages ? { page, y: 0, key: 'opened' } : null;
@@ -545,12 +540,6 @@ class PdfReader extends React.Component {
   setTrim = (trim) => {
     this.setState({ trim });
     writeSetting(`trim.${this.props.pdfId}`, trim);
-  }
-
-  togglePosition = () => {
-    const ifPositionShown = !this.state.ifPositionShown;
-    this.setState({ ifPositionShown });
-    writeSetting('ifPositionShown', ifPositionShown);
   }
 
   // [claude comment] the marker button: on, one finger draws and two turn pages; off (the default), fingers turn pages and holding one still starts a mark - a stylus and the mouse draw either way
@@ -574,23 +563,11 @@ class PdfReader extends React.Component {
     }
   }
 
-  // [claude comment] the reading position only moves when you say so - jumping around the book to look at highlights never loses it
   saveViewedPage = () => {
     clearTimeout(this.viewedPageTimeout);
     if (!this.state.pdf || this.savedViewedPage === `${this.state.viewedPage}/${this.state.pageSizes.length}`) return;
     this.savedViewedPage = `${this.state.viewedPage}/${this.state.pageSizes.length}`;
     this.save('updatePdf', { pdfId: this.state.pdf.id, viewedPage: this.state.viewedPage, nOfPages: this.state.pageSizes.length }).catch(() => {});
-  }
-
-  setAsCurrent = () => {
-    const position = this.viewer.getPosition();
-    const currentAnchor = this.state.epubIndex ? positionAt(this.state.epubIndex, position.page, position.y) : undefined;
-    this.setState((state) => ({ currentPosition: position, pdf: currentAnchor ? { ...state.pdf, currentAnchor } : state.pdf }));
-    this.save('updatePdf', { pdfId: this.state.pdf.id, currentPage: position.page, currentY: position.y, currentAnchor }).catch(this.saveFailed);
-  }
-
-  backToCurrent = () => {
-    this.setState({ focus: { ...this.state.currentPosition, key: `current-${Date.now()}` }, bookmarkPopover: null });
   }
 
   onSelectPlace = (place) => {
@@ -755,7 +732,7 @@ class PdfReader extends React.Component {
         return <button
           type="button"
           key={page}
-          className={`${page === this.state.viewedPage ? '-current' : ''} ${page === this.state.currentPosition.page ? '-reading' : ''} ${this.state.pageColors[page] ? '-colored' : ''}`}
+          className={`${page === this.state.viewedPage ? '-current' : ''} ${this.state.pageColors[page] ? '-colored' : ''}`}
           style={this.state.pageColors[page] ? { '--page-color': this.state.pageColors[page] } : { '--read-background': this.readBackgroundOf(page) || undefined }}
           onClick={() => this.goToPage(page)}
         >
@@ -779,25 +756,6 @@ class PdfReader extends React.Component {
               <a className="source" href={this.state.pdf.sourceUrl} target="_blank" rel="noopener noreferrer">{this.state.pdf.sourceUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>
             }
           </div>
-          {
-            this.state.status === 'success' && this.state.ifPositionShown &&
-            <div className="position">
-              {
-                this.state.viewedPage === this.state.currentPosition.page ?
-                  <span className="position-control -here">
-                    <span className="dot"/>Current page
-                  </span> :
-                  <span className="position-control">
-                    <button type="button" className="back-to-current" onClick={this.backToCurrent}>
-                      {icons.back}Back to p.{this.state.currentPosition.page}
-                    </button>
-                    <button type="button" className="set-current" onClick={this.setAsCurrent}>
-                      Save p.{this.state.viewedPage}
-                    </button>
-                  </span>
-              }
-            </div>
-          }
         </div>
       </div>
 
@@ -928,9 +886,6 @@ class PdfReader extends React.Component {
           {
             this.state.ifMoreMenuOpen &&
             <span className="more-menu" role="menu">
-              <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifPositionShown} onClick={this.togglePosition}>
-                Show reading position<span className="value">{this.state.ifPositionShown ? 'on' : 'off'}</span>
-              </button>
               <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
                 Reading bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>
               </button>

@@ -36,7 +36,6 @@ const storedHighlightsOf = (pieces) => {
 const ifNeedsAnchors = (pdf, highlights, bookmarks) =>
   highlights.some((h) => !h.anchor) ||
   bookmarks.some((b) => !b.anchor) ||
-  (!pdf.currentAnchor && (pdf.currentPage > 1 || pdf.currentY > 0)) ||
   Object.keys(pdf.pageColors || {}).some((key) => !key.includes(':'));
 
 // [claude comment] marks made while epubs had one fixed page size are tied to the text once: the book is laid out at that old size, every mark found in it, and the result saved
@@ -45,7 +44,6 @@ const anchorOldMarks = async (book, pdf, highlights, bookmarks, onProgress) => {
   const index = indexOf(legacy.epub);
   const anchoredHighlights = highlights.map((h) => (h.anchor ? h : { ...h, anchor: highlightAnchorOf(index, h) }));
   const anchoredBookmarks = bookmarks.map((b) => (b.anchor ? b : { ...b, anchor: bookmarkAnchorOf(index, b, anchoredHighlights) }));
-  const currentAnchor = pdf.currentAnchor || ((pdf.currentPage > 1 || pdf.currentY > 0) ? positionAt(index, Math.min(pdf.currentPage, index.nOfPages), pdf.currentY) : null);
   const pageColors = {};
   Object.entries(pdf.pageColors || {}).forEach(([key, color]) => {
     if (key.includes(':')) {
@@ -58,10 +56,9 @@ const anchorOldMarks = async (book, pdf, highlights, bookmarks, onProgress) => {
     pdfId:      pdf.id,
     highlights: anchoredHighlights.filter((h, i) => h.anchor && !highlights[i].anchor).map((h) => ({ id: h.id, anchor: h.anchor })),
     bookmarks:  anchoredBookmarks.filter((b, i) => b.anchor && !bookmarks[i].anchor).map((b) => ({ id: b.id, anchor: b.anchor })),
-    currentAnchor,
     pageColors
   }, { pdfId: pdf.id });
-  return { highlights: anchoredHighlights, bookmarks: anchoredBookmarks, pdf: { ...pdf, currentAnchor, pageColors } };
+  return { highlights: anchoredHighlights, bookmarks: anchoredBookmarks, pdf: { ...pdf, pageColors } };
 };
 
 export {
