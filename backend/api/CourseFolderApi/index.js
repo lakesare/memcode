@@ -4,7 +4,7 @@ import folderApi from '#~/services/folderApi.js';
 import publicFolders from '#~/services/publicFolders.js';
 import NotificationModel from '#~/models/NotificationModel.js';
 
-// [claude comment] "Books" holds the courses made by "Add as flashcard" in the reader - shown on the right, next to "All", like "Articles" on /books
+// [claude comment] "Books" holds the courses made by "Add as flashcard" in the reader - shown on the right, next to "All"
 const folders = folderApi({
   table: 'courseFolder',
   pinnedName: 'Books',

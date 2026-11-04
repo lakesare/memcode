@@ -336,7 +336,7 @@ const changeTypes = {
     }
   },
 
-  // [claude comment] body: { url, folderId } - sent by OfflineDuck's sendCustom; folderId is only where the waiting link is shown (the "Articles" folder the server will put it in)
+  // [claude comment] body: { url, folderId } - sent by OfflineDuck's sendCustom; folderId is only where the waiting link is shown
   'PdfFileApi.fromLink': {
     ...readerChange('fromLink'),
     noticeWhenRefused: 'a link you added offline',

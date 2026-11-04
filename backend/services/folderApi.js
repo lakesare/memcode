@@ -1,9 +1,9 @@
 import knex from '#~/db/knex.js';
 import { mustBeAuthenticated } from '#~/services/auth.js';
 
-// [claude comment] the folders of the courses on the user page (courseFolder, pinned "Books") and of /books (pdfFolder, pinned "Articles") - nested by parentId, ordered by position among the folders of one row; the pinned top-level folder is shown on the right and keeps out of the moving; moveContentsUp(trx, folder) moves what's in a deleted folder into the folder it was in
+// [claude comment] the folders of the courses on the user page (courseFolder, pinned "Books") and of /books (pdfFolder, no pinned folder) - nested by parentId, ordered by position among the folders of one row; the pinned top-level folder is shown on the right and keeps out of the moving; moveContentsUp(trx, folder) moves what's in a deleted folder into the folder it was in
 const folderApi = ({ table, pinnedName, moveContentsUp }) => {
-  const ifPinned = (folder) => !folder.parentId && folder.name.trim().toLowerCase() === pinnedName.toLowerCase();
+  const ifPinned = (folder) => !!pinnedName && !folder.parentId && folder.name.trim().toLowerCase() === pinnedName.toLowerCase();
 
   const mustOwnFolder = async (folderId, currentUser) => {
     await mustBeAuthenticated(currentUser);

@@ -1,4 +1,4 @@
-// [claude comment] folders are { id, name, parentId } (parentId null for the top row); a "pinned" folder ("Books" on the user page, "Articles" on /books) sits on the right of the top row, can't be moved and holds no folders
+// [claude comment] folders are { id, name, parentId } (parentId null for the top row); a "pinned" folder ("Books" on the user page) sits on the right of the top row, can't be moved and holds no folders
 
 // [claude comment] the folders in one row of tabs - nested in parentId (null for the top row), pinned ones last
 const childrenOf = (folders, parentId, ifPinned) => {
@@ -21,7 +21,7 @@ const pathOf = (folders, folderId) => {
 const treeOf = (folders, folderId, ifPinned) =>
   [folderId, ...childrenOf(folders, folderId, ifPinned).flatMap((f) => treeOf(folders, f.id, ifPinned))];
 
-// [claude comment] the pinned top-level folder named so ("Books" on the user page, "Articles" on /books)
+// [claude comment] the pinned top-level folder named so ("Books" on the user page)
 const ifTopLevelNamed = (name) => (folder) =>
   !folder.parentId && folder.name.trim().toLowerCase() === name.toLowerCase();
 

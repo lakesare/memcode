@@ -203,7 +203,7 @@
         }
       }
     }
-    // [claude comment] pinned folders ("Books" on the user page, "Articles" on /books) and "All" sit on the right
+    // [claude comment] the pinned folder ("Books" on the user page) and "All" sit on the right
     .folder-tab-holder{
       position: relative;
       &.-pinned{ margin-left: auto; }

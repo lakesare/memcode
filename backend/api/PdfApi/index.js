@@ -257,10 +257,8 @@ const addBookFlashcard = async (request, response) => {
 };
 
 // ___folders
-// [claude comment] "Articles" holds the web pages added by link (see PdfFileApi)
 const folders = folderApi({
   table: 'pdfFolder',
-  pinnedName: 'Articles',
   moveContentsUp: (trx, folder) => trx('pdf').where({ folderId: folder.id }).update({ folderId: folder.parentId })
 });
 
@@ -293,10 +291,6 @@ const movePdf = async (request, response) => {
   response.success(updated);
 };
 
-// [claude comment] PdfFileApi puts web pages into "Articles"
-const articlesFolderIdOf = (userId) => folders.pinnedFolderIdOf(knex, userId);
-
-export { articlesFolderIdOf };
 export default {
   getMyFolders, movePdf, setPdfPosition,
   createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder, nestFolder: folders.nestFolder,

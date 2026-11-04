@@ -13,8 +13,7 @@ import folderTree from '~/components/FolderTabs/folderTree';
 import css from './index.scss';
 
 
-// [claude comment] the top-level folder the server puts saved web pages into (articlesFolderIdOf in PdfFileApi) - shown on the right, next to "All"
-const ifArticlesFolder = folderTree.ifTopLevelNamed('Articles');
+const ifPinned = () => false;
 
 class Page_pdfs extends React.Component {
   static propTypes = {
@@ -97,8 +96,8 @@ class Page_pdfs extends React.Component {
         return [pdfs, folders];
       })
       .then(([pdfs, folders]) => this.setState((state) => {
-        // [claude comment] the library opens on the leftmost folder ("Articles" is shown on the right, so it's only first when it's the only folder)
-        const defaultFolder = folders.find((f) => !f.parentId && !ifArticlesFolder(f)) || folders.find((f) => !f.parentId);
+        // [claude comment] the library opens on the leftmost folder
+        const defaultFolder = folders.find((f) => !f.parentId);
         const ifSelectedExists = state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder);
         const fromBook = this.fromBookId ? pdfs.find((p) => p.id === this.fromBookId) : null;
         this.fromBookId = null;
@@ -155,22 +154,18 @@ class Page_pdfs extends React.Component {
       const pdf = await addLink(url.trim()).catch((error) => {
         if (error instanceof TypeError) {
           // [claude comment] offline - the link waits in the queue, the server reads the page once it's reachable
-          const articlesFolder = this.state.folders.find(ifArticlesFolder);
-          return offlineApi.PdfFileApi.fromLink(false, { url: url.trim(), folderId: articlesFolder ? articlesFolder.id : null }).then(() => ({ ifQueued: true, folderId: articlesFolder ? articlesFolder.id : null }));
+          return offlineApi.PdfFileApi.fromLink(false, { url: url.trim(), folderId: null }).then(() => ({ ifQueued: true }));
         } else {
           throw error;
         }
       });
       if (pdf.ifQueued) {
-        // [claude comment] the waiting link's folder is opened once the list has it - "All" isn't there before
+        // [claude comment] the waiting link is in "All", opened once the list has it - "All" isn't there before
         await this.load();
-        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: pdf.folderId ? pdf.folderId : 'unsorted' });
+        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: 'unsorted' });
         return;
-      } else if (pdf.folderId) {
-        // [claude comment] the server puts web pages into the "Articles" folder - shown, so the new article is in view
-        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: pdf.folderId });
       } else {
-        // [claude comment] a link to a pdf or epub file is a book, and goes into the open folder as an uploaded one does
+        // [claude comment] the server puts a link into "All" - it goes into the open folder, as an uploaded book does
         const folderId = this.currentFolderId();
         if (folderId) await offlineApi.PdfApi.movePdf(false, { pdfId: pdf.id, folderId }, { pdfId: pdf.id });
         this.setState({ linkDraft: null, linkStatus: null });
@@ -276,7 +271,7 @@ class Page_pdfs extends React.Component {
   }
 
   // ___folders
-  childrenOf = (parentId) => folderTree.childrenOf(this.state.folders, parentId, ifArticlesFolder)
+  childrenOf = (parentId) => folderTree.childrenOf(this.state.folders, parentId, ifPinned)
 
   createFolder = (name, parentId) => {
     offlineApi.PdfApi.createFolder(false, { name, parentId })
@@ -291,7 +286,7 @@ class Page_pdfs extends React.Component {
 
   // [claude comment] swaps the folder with its neighbour in its row of tabs
   moveFolder = (folderId, direction) => {
-    this.setState((state) => ({ folders: folderTree.swapWithNeighbour(state.folders, folderId, direction, ifArticlesFolder) }));
+    this.setState((state) => ({ folders: folderTree.swapWithNeighbour(state.folders, folderId, direction, ifPinned) }));
     offlineApi.PdfApi.moveFolder(false, { folderId, direction }).catch(this.load);
   }
 
@@ -344,7 +339,7 @@ class Page_pdfs extends React.Component {
 
   // [claude comment] the books of a folder and then those of the folders nested in it, in the order of their tabs
   pdfsInTree = (folderId) =>
-    folderTree.treeOf(this.state.folders, folderId, ifArticlesFolder).flatMap(this.pdfsIn)
+    folderTree.treeOf(this.state.folders, folderId, ifPinned).flatMap(this.pdfsIn)
 
   // [claude comment] the books shown: of the open folder, or every book folder by folder ("All" last)
   visiblePdfs = () => {
@@ -410,7 +405,7 @@ class Page_pdfs extends React.Component {
     const dragged = this.state.draggedPdfId ? this.state.pdfs.find((p) => p.id === this.state.draggedPdfId) : null;
     return <FolderTabs
       folders={this.state.folders}
-      ifPinned={ifArticlesFolder}
+      ifPinned={ifPinned}
       selected={this.state.selectedFolder}
       onSelect={(selectedFolder) => this.setState({ selectedFolder })}
       countOf={(folderId) => this.pdfsInTree(folderId).length}
@@ -438,7 +433,7 @@ class Page_pdfs extends React.Component {
         this.state.menu.view === 'move' ?
           <>
             <button type="button" role="menuitem" className="back" onClick={() => this.setState({ menu: { pdfId: pdf.id, view: 'main' } })}>‹ Move to folder</button>
-            {folderTree.treeOf(this.state.folders, null, ifArticlesFolder).slice(1).map((folderId) => {
+            {folderTree.treeOf(this.state.folders, null, ifPinned).slice(1).map((folderId) => {
               const path = folderTree.pathOf(this.state.folders, folderId);
               return <button type="button" role="menuitemradio" key={folderId} aria-checked={pdf.folderId === folderId} className={pdf.folderId === folderId ? '-current' : ''} onClick={() => this.movePdf(pdf.id, folderId)}>
                 {path.map((f) => f.name).join(' / ')}

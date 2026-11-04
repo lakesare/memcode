@@ -8,7 +8,6 @@ import awsS3 from '#~/services/awsS3.js';
 import catchAsync from '#~/services/catchAsync.js';
 import authenticate from '#~/middlewares/authenticate.js';
 import mustOwnPdf from '#~/api/PdfApi/mustOwnPdf.js';
-import { articlesFolderIdOf } from '#~/api/PdfApi/index.js';
 import articleToEpub from '#~/services/articleToEpub.js';
 import bookCluesOf from '#~/services/bookClues.js';
 
@@ -46,7 +45,7 @@ router.post('/upload', authenticate, uploadPdfToAwsS3.single('file'), catchAsync
   }
 }));
 
-// [claude comment] the columns of the book made from a link - a web page becomes an epub in "Articles"; a link to a pdf or epub file is added like an uploaded book, not into "Articles"
+// [claude comment] the columns of the book made from a link - a web page becomes an epub; a link to a pdf or epub file is added like an uploaded book
 const bookOfLink = async (userId, href, html) => {
   const result = await articleToEpub(href, html);
   if (result.book) {
@@ -59,7 +58,7 @@ const bookOfLink = async (userId, href, html) => {
     const { epub, title, url, clues } = result;
     const s3Key = `pdfs/${userId}/${Date.now()}.epub`;
     await awsS3.send(new PutObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: s3Key, Body: epub, ContentType: 'application/epub+zip', ACL: 'private' }));
-    return { title: title.slice(0, 300), s3Key, sizeBytes: epub.length, sourceUrl: url, clues, namedFormat: null, folderId: await articlesFolderIdOf(userId) };
+    return { title: title.slice(0, 300), s3Key, sizeBytes: epub.length, sourceUrl: url, clues, namedFormat: null, folderId: null };
   }
 };
 
@@ -82,7 +81,7 @@ router.post('/from-link', authenticate, express.json(), catchAsync(async (reques
   if (request.body['ifRightAway'] === true) {
     const title = String(request.body['title'] || '').trim();
     const placeholder = (await knex('pdf')
-      .insert({ userId, title: (title ? title : href).slice(0, 300), sourceUrl: href, folderId: await articlesFolderIdOf(userId) })
+      .insert({ userId, title: (title ? title : href).slice(0, 300), sourceUrl: href })
       .returning('*')
     )[0];
     response.status(200).type('application/x-ndjson');

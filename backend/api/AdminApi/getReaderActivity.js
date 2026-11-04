@@ -38,7 +38,7 @@ const getReaderActivity = async (request, response) => {
     LIMIT 300
   `)).rows;
 
-  // [claude comment] every folder of everyone but user 1 - on the user page (courses) and on /books - with what's in it; "Books" and "Articles" are made by memcode itself (the first flashcard from a book, the first article)
+  // [claude comment] every folder of everyone but user 1 - on the user page (courses) and on /books - with what's in it; "Books" is made by memcode itself (with the first flashcard from a book)
   const folders = (await knex.raw(`
     SELECT 'courses' AS kind, f.id, f.user_id, f.name, f.parent_id, f.created_at,
       count(c.id)::int AS n_of_items,
