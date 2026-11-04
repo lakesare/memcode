@@ -61,7 +61,7 @@ registerRoute(
   new CacheFirst({ cacheName: 'reader-assets', plugins: [new CacheableResponsePlugin({ statuses: [200] })] })
 );
 
-// [claude comment] images saved by the offline download (<OfflineModal/>) come from its cache, all other images go to the network as before
+// [claude comment] images saved by the offline download (<OfflineSettings/> in the Settings modal) come from its cache, all other images go to the network as before
 registerRoute(
   ({ request }) => request.destination === 'image',
   async ({ request }) => {

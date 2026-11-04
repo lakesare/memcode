@@ -170,7 +170,6 @@ class CoursesDropdown extends React.Component {
         className: 'standard-tooltip -no-padding -bright my-courses-dropdown',
         interactive: true,
         placement: 'bottom-end',
-        // trigger: 'click',
         arrow: false,
         // plugins: [hideOnEsc],
         onShow: () => {
@@ -179,7 +178,7 @@ class CoursesDropdown extends React.Component {
         },
         // visible: this.state.isDropdownVisible,
         // onClickOutside: this.uiHideDropdown
-        trigger: 'mouseenter click'
+        trigger: 'click'
       }}
       width={window.innerWidth >= 500 ? 420 : 800}
     >

@@ -1,7 +1,5 @@
 import { Link } from 'react-router';
-import TogglerAndModal from '~/components/TogglerAndModal';
 import ProgressBar from '~/components/ProgressBar';
-import Icon from '~/components/Icon';
 import OfflineDuck from '~/ducks/OfflineDuck';
 import pluralize from '~/services/pluralize';
 
@@ -49,9 +47,9 @@ const queuedChangeNames = {
 };
 const otherChanges = ['other change', 'other changes'];
 
-class OfflineModal extends React.Component {
+class OfflineSettings extends React.Component {
   static propTypes = {
-    toggler:        PropTypes.element.isRequired,
+    closeModal:     PropTypes.func.isRequired,
     Offline:        PropTypes.object.isRequired,
     OfflineActions: PropTypes.object.isRequired,
     My:             PropTypes.object.isRequired
@@ -61,7 +59,7 @@ class OfflineModal extends React.Component {
     ifWithImages: false
   }
 
-  onOpen = () => {
+  componentDidMount = () => {
     this.props.OfflineActions.loadState();
   }
 
@@ -151,32 +149,32 @@ class OfflineModal extends React.Component {
     </div>;
   }
 
-  renderCourseLink = (courseId, closeModal) => {
+  renderCourseLink = (courseId) => {
     const courseDto = this.props.My.courses.find((dto) => dto.course.id === courseId);
     if (courseDto) {
-      return <Link to={`/courses/${courseId}`} onClick={closeModal}>{courseDto.course.title}</Link>;
+      return <Link to={`/courses/${courseId}`} onClick={this.props.closeModal}>{courseDto.course.title}</Link>;
     } else {
       return 'a course';
     }
   }
 
-  renderNotice = (notice, closeModal) => {
+  renderNotice = (notice) => {
     switch (notice.kind) {
       case 'overwrote':
-        return <>Your edit of a flashcard in {this.renderCourseLink(notice.courseId, closeModal)} replaced a newer version that was saved elsewhere.</>;
+        return <>Your edit of a flashcard in {this.renderCourseLink(notice.courseId)} replaced a newer version that was saved elsewhere.</>;
       case 'refused':
         // [claude comment] a change from the reader (/books) has no course
         return notice.courseId ?
-          <>Couldn't save {notice.what} in {this.renderCourseLink(notice.courseId, closeModal)}: {notice.error}</> :
+          <>Couldn't save {notice.what} in {this.renderCourseLink(notice.courseId)}: {notice.error}</> :
           <>Couldn't save {notice.what}: {notice.error}</>;
     }
   }
 
-  renderNotices = (closeModal) =>
+  renderNotices = () =>
     <div className="notices">
       {this.props.Offline.notices.map((notice) =>
         <div key={notice.noticeId} className="notice">
-          <div className="text">{this.renderNotice(notice, closeModal)}</div>
+          <div className="text">{this.renderNotice(notice)}</div>
           <button
             type="button"
             className="dismiss-button"
@@ -188,53 +186,47 @@ class OfflineModal extends React.Component {
     </div>
 
   render = () =>
-    <TogglerAndModal toggler={this.props.toggler} afterOpen={this.onOpen}>{(closeModal) =>
-      <section className={`standard-modal standard-modal--sm ${css.local}`}>
-        <div className="standard-modal__header">
-          <h2 className="standard-modal__title">Offline</h2>
-          <div className="standard-modal__description">
-            Review and edit the courses you're learning without internet.
-          </div>
-        </div>
+    <section className={`group ${css.local}`}>
+      <div className="settings">
+        <label className="setting">
+          <span className="name_and_hint">
+            <span className="name">Keep my courses offline</span>
+            <span className="hint">Review and edit the courses you're learning without internet</span>
+          </span>
+          <input type="checkbox" role="switch" checked={this.ifOn()} onChange={this.toggleOn}/>
+        </label>
+        <label className="setting">
+          <span className="name_and_hint">
+            <span className="name">Include images</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={this.ifWithImages()}
+            disabled={this.props.Offline.status === 'downloadingCourses'}
+            onChange={this.toggleImages}
+          />
+        </label>
+      </div>
 
-        <div className="standard-modal__main">
-          <div className="settings">
-            <label className="setting">
-              <span className="setting-name"><Icon name="download"/>Keep my courses offline</span>
-              <input type="checkbox" role="switch" checked={this.ifOn()} onChange={this.toggleOn}/>
-            </label>
-            <label className="setting">
-              <span className="setting-name"><Icon name="image"/>Include images</span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={this.ifWithImages()}
-                disabled={this.props.Offline.status === 'downloadingCourses'}
-                onChange={this.toggleImages}
-              />
-            </label>
-          </div>
+      {this.props.Offline.meta && this.props.Offline.status !== 'downloadingCourses' && this.renderStatus()}
 
-          {this.props.Offline.meta && this.props.Offline.status !== 'downloadingCourses' && this.renderStatus()}
+      {this.props.Offline.status === 'downloadingCourses' && this.renderCoursesProgress()}
+      {this.ifShowImagesProgress() && this.renderImagesProgress()}
+      {
+        (this.props.Offline.status === 'downloadingCourses' || this.props.Offline.status === 'downloadingImages') &&
+        <div className="background-hint">You can close this - it keeps downloading in the background.</div>
+      }
 
-          {this.props.Offline.status === 'downloadingCourses' && this.renderCoursesProgress()}
-          {this.ifShowImagesProgress() && this.renderImagesProgress()}
-          {
-            (this.props.Offline.status === 'downloadingCourses' || this.props.Offline.status === 'downloadingImages') &&
-            <div className="background-hint">You can close this - it keeps downloading in the background.</div>
-          }
+      {this.props.Offline.nOfQueuedChanges > 0 && this.renderQueuedChanges()}
 
-          {this.props.Offline.nOfQueuedChanges > 0 && this.renderQueuedChanges()}
+      {this.props.Offline.notices.length > 0 && this.renderNotices()}
 
-          {this.props.Offline.notices.length > 0 && this.renderNotices(closeModal)}
-
-          {
-            this.props.Offline.error &&
-            <div className="error">{this.props.Offline.error}</div>
-          }
-        </div>
-      </section>
-    }</TogglerAndModal>
+      {
+        this.props.Offline.error &&
+        <div className="error">{this.props.Offline.error}</div>
+      }
+    </section>
 }
 
 export default connect(
@@ -245,4 +237,4 @@ export default connect(
   (dispatch) => ({
     OfflineActions: dispatch(OfflineDuck.getActions)
   })
-)(OfflineModal);
+)(OfflineSettings);

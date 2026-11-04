@@ -1,7 +1,7 @@
 import capitalize from '~/services/capitalize';
 import getUserAvatar from '~/services/getUserAvatar';
 import MyModel from '~/models/MyModel';
-import ProfileSettings from './ProfileSettings';
+import ProfileLinks from './ProfileLinks';
 import clickShine from '~/services/clickShine';
 import { Link } from 'react-router';
 
@@ -59,7 +59,7 @@ class UserInfo extends React.Component {
         <Link className={`avatar ${this.state.ifAvatarShining ? '-shining' : ''}`} to={`/users/${user.id}`} onClick={() => { clickShine(this, 'ifAvatarShining'); if (this.props.onAvatarClick) this.props.onAvatarClick(); }}>
           <img src={getUserAvatar(user)} alt=""/>
         </Link>
-        {this.props.isCurrentUser && <ProfileSettings/>}
+        {this.props.isCurrentUser && <ProfileLinks/>}
       </div>
     </div>
 

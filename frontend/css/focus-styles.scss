@@ -33,14 +33,6 @@ button.volume-button, button.bg-image-button{
   border-radius: 3px;
 }
 
-.toggle-button.-left{
-  &.focus-visible, &:hover{
-    .toggle-button-label-left:after{
-      background: rgba(255, 255, 255, 0.09);
-    }
-  }
-}
-
 .button.-to-review, .button.-orange{
   &:hover, &:focus{
     background: rgb(250, 92, 18);
@@ -60,7 +52,6 @@ button.volume-button, button.bg-image-button{
 }
 
 ul.categories a.name,
-.notifications-toggler,
 .stop-learning-button,
 section.course-actions h1.title a{
   &:hover, &:focus, &[aria-expanded=true]{

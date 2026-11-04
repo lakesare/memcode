@@ -1,68 +1,7 @@
 :local(.local) {
-  .settings {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-
-    .setting {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 14px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 15px;
-      cursor: pointer;
-
-      .setting-name {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-
-        i {
-          font-size: 18px;
-          color: rgb(175, 180, 242);
-        }
-      }
-
-      input[role=switch] {
-        appearance: none;
-        flex-shrink: 0;
-        position: relative;
-        width: 36px;
-        height: 20px;
-        margin: 0;
-        border-radius: 10px;
-        background: rgba(255, 255, 255, 0.2);
-        cursor: pointer;
-
-        &::before {
-          content: '';
-          position: absolute;
-          top: 2px;
-          left: 2px;
-          width: 16px;
-          height: 16px;
-          border-radius: 50%;
-          background: white;
-        }
-
-        &:checked {
-          background: rgb(148, 156, 248);
-
-          &::before {
-            transform: translateX(16px);
-          }
-        }
-
-        &:disabled {
-          opacity: 0.5;
-          cursor: default;
-        }
-      }
-    }
-  }
-
   .status {
-    margin-top: 18px;
+    margin-top: 12px;
+    padding: 0 2px;
 
     .ready {
       display: flex;
@@ -89,12 +28,14 @@
 
   .background-hint {
     margin-top: 10px;
+    padding: 0 2px;
     font-size: 13px;
     color: rgba(175, 180, 242, 0.75);
   }
 
   .progress {
-    margin-top: 20px;
+    margin-top: 14px;
+    padding: 0 2px;
 
     .progress-label {
       display: flex;
@@ -116,21 +57,22 @@
   }
 
   .queued-changes {
-    margin-top: 20px;
+    margin-top: 14px;
+    padding: 0 2px;
     font-size: 13px;
     color: rgb(175, 180, 242);
   }
 
   .notices {
-    margin-top: 20px;
+    margin-top: 14px;
 
     .notice {
       display: flex;
       align-items: flex-start;
       gap: 10px;
       margin-bottom: 8px;
-      padding: 8px 10px;
-      border-radius: 3px;
+      padding: 10px 12px;
+      border-radius: 10px;
       background: rgba(255, 255, 255, 0.05);
       font-size: 13px;
 
@@ -157,8 +99,32 @@
   }
 
   .error {
-    margin-top: 20px;
+    margin-top: 14px;
+    padding: 0 2px;
     font-size: 13px;
     color: #ff6b6b;
+  }
+
+  body.-bright-theme & {
+    .status .counts, .background-hint, .queued-changes {
+      color: rgb(118, 100, 86);
+    }
+    .progress .progress-label {
+      .failed { color: rgb(118, 100, 86); }
+      .pause-button {
+        background: rgba(65, 52, 44, 0.08);
+        color: rgb(65, 52, 44);
+      }
+    }
+    .notices .notice {
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 0 1px rgba(65, 52, 44, 0.06);
+      .text a { color: rgb(65, 52, 44); }
+      .dismiss-button {
+        color: rgba(65, 52, 44, 0.5);
+        &:hover { color: rgb(26, 18, 13); }
+      }
+    }
+    .error { color: rgb(186, 58, 56); }
   }
 }

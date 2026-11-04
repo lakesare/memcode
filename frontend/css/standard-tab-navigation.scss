@@ -22,6 +22,13 @@ nav.standard-tab-navigation{
     &.-selected, &:hover{
       border-bottom: 1px solid variables.$purple;
     }
+    .notice-dot{
+      width: 6px;
+      height: 6px;
+      margin-left: 7px;
+      border-radius: 50%;
+      background: rgb(148, 156, 248);
+    }
   }
 
   @media(max-width: 500px){

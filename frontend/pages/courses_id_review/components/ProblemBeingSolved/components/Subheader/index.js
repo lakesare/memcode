@@ -2,7 +2,7 @@ import MyDuck from '~/ducks/MyDuck';
 import SettingsDuck from '~/ducks/SettingsDuck';
 import isPatreonUsername from '~/../services/isPatreonUsername';
 
-import ThemeToggleButton from '~/appComponents/ThemeToggleButton';
+import BackgroundUrlInput from '~/appComponents/BackgroundUrlInput';
 import StandardTooltip from '~/components/StandardTooltip';
 import Icon from '~/components/Icon';
 import css from './index.scss';
@@ -145,34 +145,6 @@ class Subheader extends React.Component {
   ifCanSetAnyBackground = () =>
     !!(this.props.currentUser && isPatreonUsername(this.props.currentUser.username))
 
-  uploadBackground = (file) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    this.setState({ ifUploadingBackground: true });
-    fetch('/api/files/upload', { method: 'POST', body: formData })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Upload failed'))))
-      .then(({ url }) => this.props.SettingsActions.updateSetting('backgroundImage', url))
-      .catch((error) => console.log(error))
-      .finally(() => this.setState({ ifUploadingBackground: false }));
-  }
-
-  // [claude comment] an image pasted (Cmd+V / Ctrl+V) or dropped into the url field is uploaded and becomes the background; pasted or dropped text is typed in as a url
-  onBackgroundPaste = (event) => {
-    const image = [...event.clipboardData.files].find((file) => file.type.startsWith('image/'));
-    if (image) {
-      event.preventDefault();
-      this.uploadBackground(image);
-    }
-  }
-
-  onBackgroundDrop = (event) => {
-    const image = [...event.dataTransfer.files].find((file) => file.type.startsWith('image/'));
-    if (image) {
-      event.preventDefault();
-      this.uploadBackground(image);
-    }
-  }
-
   renderBgImageButton = () =>
     <div>
       <StandardTooltip
@@ -182,18 +154,9 @@ class Subheader extends React.Component {
             {/* {this.renderElement('Halloween', 'https://www.simplebooth.com/blog/wp-content/uploads/2019/10/black-cat-halloween-photo-booth-backdrop.png')} */}
             {
               this.ifCanSetAnyBackground() &&
-              <input
-                type="text"
+              <BackgroundUrlInput
                 style={{ "width": 20, "paddingLeft": 3 }}
-                placeholder="url"
-                value={this.props.Settings.backgroundImage || ''}
-                onChange={(e) => {
-                  const url = e.target.value;
-                  this.props.SettingsActions.updateSetting('backgroundImage', url);
-                }}
-                onPaste={this.onBackgroundPaste}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={this.onBackgroundDrop}
+                onUploadingChange={(ifUploadingBackground) => this.setState({ ifUploadingBackground })}
               />
             }
             {this.renderElement('╳', false)}
@@ -222,8 +185,6 @@ class Subheader extends React.Component {
       {this.renderBgImageButton()}
 
       {this.renderVolumeButton()}
-
-      <ThemeToggleButton/>
 
       {
         false &&

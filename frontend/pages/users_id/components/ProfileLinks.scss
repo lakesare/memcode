@@ -1,11 +1,11 @@
-:local(.profileSettings){
+:local(.profileLinks){
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 2px 8px;
   font-size: 13px;
 
-  button{
+  > button{
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -18,10 +18,16 @@
     &:hover{ color: #fff; }
   }
   .separator{ color: rgba(255, 255, 255, 0.7); }
-  .notice-dot{
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+  .count{
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
     background: rgb(148, 156, 248);
+    color: rgb(23, 26, 51);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
   }
 }

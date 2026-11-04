@@ -1,8 +1,6 @@
 import StandardTooltip from '~/components/StandardTooltip';
 import Loading from '~/components/Loading';
 import disableOnSpeRequest from '~/services/disableOnSpeRequest';
-import clickShine from '~/services/clickShine';
-import Icon from '~/components/Icon';
 
 import NotificationsDuck from '~/ducks/NotificationsDuck';
 
@@ -10,26 +8,17 @@ import NotificationLi from './components/NotificationLi';
 
 import css from './index.scss';
 
-class NotificationsTogglerAndDropdown extends React.Component {
+// [claude comment] the notifications are fetched by the header (CurrentUser), which shows how many are new
+class NotificationsDropdown extends React.Component {
   static propTypes = {
+    toggler: PropTypes.element.isRequired,
     currentUser: PropTypes.object.isRequired,
     notifications: PropTypes.object.isRequired,
     NotificationsActions: PropTypes.object.isRequired
   }
 
   state = {
-    speLoadMoreNotifications: {},
-    ifShining: false
-  }
-
-  componentWillUnmount = () => {
-    clearTimeout(this.ifShiningTimeout);
-  }
-
-  componentDidMount() {
-    if (this.props.currentUser && this.props.currentUser.id) {
-      this.props.NotificationsActions.apiGetNotificationsAndStatsSilent(this.props.currentUser.id);
-    }
+    speLoadMoreNotifications: {}
   }
 
   apiLoadMoreNotifications = () => {
@@ -77,33 +66,6 @@ class NotificationsTogglerAndDropdown extends React.Component {
     const notifications = spe.payload.notifications;
     const totalNotifications = spe.payload.stats.amountOfAllNotifications;
     return totalNotifications > notifications.length;
-  }
-
-  renderToggler = () => {
-    const spe = this.props.notifications.speNotificationsAndStats;
-    const hasUnreadNotifications = spe.status === 'success' && spe.payload && spe.payload.stats.amountOfUnreadNotifications > 0;
-    const shouldAnimate = hasUnreadNotifications && !this.props.notifications.didSeeNotifications;
-    const shouldShowCount = hasUnreadNotifications && !this.props.notifications.didSeeNotifications;
-
-    return (
-      <button
-        type="button"
-        className={`
-          notifications-toggler
-          ${css.toggler}
-          ${shouldAnimate ? '-there-are-unread-notifications' : '-there-are-no-unread-notifications'}
-          ${this.state.ifShining ? '-shining' : ''}
-        `}
-        onClick={() => clickShine(this, 'ifShining')}
-        style={disableOnSpeRequest(spe, { opacity: 1 })}
-      >
-        <Icon name="notifications_none"/>
-        {
-          shouldShowCount &&
-          <div className="amount-of-unread-notifications">{spe.payload.stats.amountOfUnreadNotifications}</div>
-        }
-      </button>
-    );
   }
 
   renderDropdownHeader = () => {
@@ -157,14 +119,11 @@ class NotificationsTogglerAndDropdown extends React.Component {
       tooltipProps={{
         className: 'notifications-dropdown standard-tooltip -no-padding -dark',
         interactive: true,
-        placement: 'bottom-end',
-        trigger: 'mouseenter click',
+        placement: 'bottom-start',
+        trigger: 'click',
         arrow: false,
         onShow: () => {
-          // Mark notifications as seen when the dropdown opens
-          const spe = this.props.notifications.speNotificationsAndStats;
-          const hasUnreadNotifications = spe.status === 'success' && spe.payload && spe.payload.stats.amountOfUnreadNotifications > 0;
-          if (hasUnreadNotifications && !this.props.notifications.didSeeNotifications) {
+          if (NotificationsDuck.selectors.deriveAmountOfNewNotifications(this.props.notifications) > 0) {
             // Update Redux state immediately for instant UI feedback
             this.props.NotificationsActions.setDidSeeNotifications(true);
             // Then make API call
@@ -174,15 +133,16 @@ class NotificationsTogglerAndDropdown extends React.Component {
       }}
       width={400}
     >
-      {this.renderToggler()}
+      {this.props.toggler}
     </StandardTooltip>
 }
 
 export default connect(
   (state) => ({
+    currentUser: state.global.Authentication.currentUser,
     notifications: state.global.Notifications
   }),
   (dispatch) => ({
     NotificationsActions: dispatch(NotificationsDuck.getActions)
   })
-)(NotificationsTogglerAndDropdown);
+)(NotificationsDropdown);

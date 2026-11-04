@@ -2,6 +2,7 @@ import orFalse from '~/services/orFalse';
 import { NavLink } from 'react-router';
 import { SignInLinks } from './components/SignInLinks';
 import CurrentUser from './components/CurrentUser';
+import Tools from './components/Tools';
 import Logo from './components/Logo';
 import CoursesDropdown from './components/CoursesDropdown';
 import CreateCourseButton from '~/components/CreateCourseButton';
@@ -70,6 +71,7 @@ class Header extends React.Component {
 
         <div className={`nav-and-current-user ${!this.props.currentUser ? '-not-signed-in' : ''}`}>
           {this.renderNavigation()}
+          <Tools ifSignedIn={!!this.props.currentUser}/>
           {this.renderUser()}
         </div>
       </div>

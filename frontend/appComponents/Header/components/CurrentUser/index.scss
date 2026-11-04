@@ -4,8 +4,35 @@
   display: flex;
   align-items: center;
 
-  .avatar{
-    border-radius: 50%;
-    @include clickShine.click-shine(0.7);
+  .avatar-and-count{
+    position: relative;
+    .avatar{
+      border-radius: 50%;
+      @include clickShine.click-shine(0.7);
+    }
+    .amount-of-new-notifications{
+      position: absolute;
+      top: -4px;
+      right: -6px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: rgb(148, 156, 248);
+      color: rgb(23, 26, 51);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 16px;
+      text-align: center;
+      // [claude comment] a ring of the header's background, so the count stands apart from the avatar under it
+      box-shadow: 0 0 0 2px rgb(24, 26, 43);
+      pointer-events: none;
+    }
+  }
+
+  body.-bright-theme &{
+    .avatar-and-count .amount-of-new-notifications{
+      box-shadow: 0 0 0 2px rgb(242, 236, 234);
+    }
   }
 }

@@ -1,492 +1,135 @@
 import TogglerAndModal from '~/components/TogglerAndModal';
 import TabNavigation from '~/components/TabNavigation';
-import MyDuck from '~/ducks/MyDuck';
 import SettingsDuck from '~/ducks/SettingsDuck';
-import Select from '~/components/Select';
-import { TextInput, FileInput, Select as FormSelect } from '~/components/_standardForm';
-import Loading from '~/components/Loading';
-import AuthenticationDuck from '~/ducks/AuthenticationDuck';
-import api from '~/api';
-import uploadAvatar from '~/services/uploadAvatar';
-import getUserAvatar from '~/services/getUserAvatar';
+import isPatreonUsername from '~/../services/isPatreonUsername';
+import BackgroundUrlInput from '~/appComponents/BackgroundUrlInput';
+import OfflineSettings from './components/OfflineSettings';
 
 import css from './index.scss';
 
+const waterfallUrl = '/backgrounds/waterfall.mp4';
+
 class SettingsModal extends React.Component {
   static propTypes = {
-    toggler:               PropTypes.element.isRequired,
-    My:                    PropTypes.object.isRequired,
-    Settings:              PropTypes.object.isRequired,
-    MyActions:             PropTypes.object.isRequired,
-    SettingsActions:       PropTypes.object.isRequired,
-    currentUser:           PropTypes.object.isRequired,
-    AuthenticationActions: PropTypes.object.isRequired,
+    toggler:         PropTypes.element.isRequired,
+    Settings:        PropTypes.object.isRequired,
+    Offline:         PropTypes.object.isRequired,
+    currentUser:     PropTypes.object,
+    SettingsActions: PropTypes.object.isRequired,
   }
 
   state = {
-    selectedTab: 'UI',
-
-    settingsFormState: {
-      hideSocialButtons: false,
-      clozeDeletionMode: 'typing',
-      flashcardOrder:    true,
-      ifMonospace:       false,
-      editorTheme:       'followTheme',
-    },
-
-    profileFormState: {
-      username:                     '',
-      email:                        '',
-      avatar:                       null,
-      isSubscribedToMarketingEmails: 'true'
-    },
-    profileFormValidation: {},
-    speUpdateAccount:      {},
-    speUploadAvatar:       {},
-    speDeleteAccount:      {},
-    deletionCountdown:     null
+    selectedTab: 'General'
   }
 
-  componentWillUnmount = () => {
-    clearInterval(this.deletionTimer);
-  }
+  // [claude comment] straight to Offline while it has a notice - the dot on the header's settings button is for that notice
+  selectFirstTab = () =>
+    this.setState({ selectedTab: this.props.Offline.notices.length > 0 ? 'Offline' : 'General' })
 
-  componentDidMount = () => {
-    this.resetSettingsFormStateFromProps();
-    this.resetProfileFormStateFromProps();
-  }
+  renderNameAndHint = (name, hint) =>
+    <span className="name_and_hint">
+      <span className="name">{name}</span>
+      {hint && <span className="hint">{hint}</span>}
+    </span>
 
-  resetSettingsFormStateFromProps = () => {
-    this.setState({
-      settingsFormState: {
-        hideSocialButtons: this.props.Settings.hideSocialButtons,
-        clozeDeletionMode: this.props.Settings.clozeDeletionMode,
-        flashcardOrder:    this.props.Settings.flashcardOrder,
-        ifMonospace:       this.props.Settings.ifMonospace,
-        editorTheme:       this.props.Settings.editorTheme,
-      }
-    });
-  }
-
-  resetProfileFormStateFromProps = () => {
-    const { currentUser } = this.props;
-    this.setState({
-      profileFormState: {
-        username:                     currentUser.username || '',
-        email:                        currentUser.email || '',
-        avatar:                       null,
-        isSubscribedToMarketingEmails: String(currentUser.isSubscribedToMarketingEmails)
-      }
-    });
-  }
-
-  updateSettingsFormState = settingsFormState => this.setState({ settingsFormState })
-  updateProfileFormState  = profileFormState  => this.setState({ profileFormState })
-
-  profileInputProps = () => ({
-    formState:       this.state.profileFormState,
-    updateFormState: this.updateProfileFormState,
-    formValidation:  this.state.profileFormValidation
-  })
-
-  isSettingsDirty = () => {
-    const { settingsFormState } = this.state;
-    const { Settings } = this.props;
-    return (
-      settingsFormState.hideSocialButtons !== Settings.hideSocialButtons ||
-      settingsFormState.clozeDeletionMode !== Settings.clozeDeletionMode ||
-      settingsFormState.flashcardOrder    !== Settings.flashcardOrder    ||
-      settingsFormState.ifMonospace       !== Settings.ifMonospace       ||
-      settingsFormState.editorTheme       !== Settings.editorTheme
-    );
-  }
-
-  isProfileDirty = () => {
-    const { profileFormState } = this.state;
-    const { currentUser } = this.props;
-    return (
-      profileFormState.username !== (currentUser.username || '') ||
-      profileFormState.email    !== (currentUser.email    || '') ||
-      profileFormState.avatar   !== null                        ||
-      profileFormState.isSubscribedToMarketingEmails !== String(currentUser.isSubscribedToMarketingEmails)
-    );
-  }
-
-  handleSettingsSave = closeModal => {
-    const { settingsFormState } = this.state;
-    const { Settings } = this.props;
-    Object.keys(settingsFormState).forEach(key => {
-      if (settingsFormState[key] !== Settings[key]) {
-        this.props.SettingsActions.updateSetting(key, settingsFormState[key]);
-      }
-    });
-    closeModal();
-  }
-
-  handleSettingsCancel = closeModal => {
-    this.resetSettingsFormStateFromProps();
-    setTimeout(() => { closeModal(); }, 100);
-  }
-
-  validateProfileForm = () => {
-    const { profileFormState } = this.state;
-    const validation = {};
-    if (!profileFormState.username || profileFormState.username.trim().length < 2) {
-      validation.username = 'Username must be at least 2 characters long';
-    }
-    if (!profileFormState.email || !profileFormState.email.includes('@')) {
-      validation.email = 'Please provide a valid email address';
-    }
-    return Object.keys(validation).length === 0 ? true : validation;
-  }
-
-  handleProfileSave = async (event, closeModal) => {
-    event.preventDefault();
-    if (this.state.speUpdateAccount.status === 'request' || this.state.speUploadAvatar.status === 'request') return;
-
-    const profileFormValidation = this.validateProfileForm();
-    if (profileFormValidation !== true) {
-      this.setState({ profileFormValidation });
-      return;
-    }
-    this.setState({ profileFormValidation: {} });
-
-    const { profileFormState } = this.state;
-    let avatarUrl = null;
-
-    // [claude comment] a failed avatar upload still saves the rest of the profile, just without the new avatar
-    try {
-      if (profileFormState.avatar && profileFormState.avatar instanceof File) {
-        avatarUrl = await uploadAvatar(
-          speUploadAvatar => this.setState({ speUploadAvatar }),
-          profileFormState.avatar
-        );
-      }
-    } catch (error) {
-      console.error(error);
-    }
-
-    const updateData = {
-      username:                      profileFormState.username,
-      email:                         profileFormState.email,
-      isSubscribedToMarketingEmails: profileFormState.isSubscribedToMarketingEmails === 'true'
-    };
-    if (avatarUrl) { updateData.avatar_url = avatarUrl; }
-
-    api.post.UserApi.updateAccount(
-      speUpdateAccount => {
-        this.setState({ speUpdateAccount });
-        if (speUpdateAccount.status === 'success') {
-          if (speUpdateAccount.payload.token) {
-            localStorage.setItem('jwt', speUpdateAccount.payload.token);
-          }
-          this.props.AuthenticationActions.updateCurrentUser(speUpdateAccount.payload.user);
-          closeModal();
-        }
-      },
-      updateData
-    );
-  }
-
-  handleProfileCancel = closeModal => {
-    this.resetProfileFormStateFromProps();
-    this.setState({ speUpdateAccount: {}, speUploadAvatar: {}, profileFormValidation: {} });
-    setTimeout(() => { closeModal(); }, 100);
-  }
-
-  apiDeleteAccount = () => {
-    if (this.state.speDeleteAccount.status === 'request') return;
-    api.post.UserApi.deleteAccount(
-      speDeleteAccount => {
-        this.setState({ speDeleteAccount });
-        if (speDeleteAccount.status === 'success') { this.props.AuthenticationActions.signOut(); }
-      },
-      {}
-    );
-  }
-
-  startDeletionCountdown = () => {
-    this.setState({ deletionCountdown: 10 });
-    this.deletionTimer = setInterval(() => {
-      this.setState(prevState => {
-        if (prevState.deletionCountdown <= 1) {
-          clearInterval(this.deletionTimer);
-          this.apiDeleteAccount();
-          return { deletionCountdown: 0 };
-        }
-        return { deletionCountdown: prevState.deletionCountdown - 1 };
-      });
-    }, 1000);
-  }
-
-  cancelDeletion = () => {
-    clearInterval(this.deletionTimer);
-    this.setState({ deletionCountdown: null });
-  }
-
-  renderUITab = closeModal =>
-    <div className="ui-tab">
-      <section className="part-of-the-website">
-        <h2 className="title">Page: Review</h2>
-
-        <div className="settings">
-          <div className="setting">
-            <div className="comment">Links to Github and Patreon</div>
-            <Select
-              className="react-select -settings"
-              value={this.state.settingsFormState.hideSocialButtons}
-              updateValue={val => this.updateSettingsFormState({ ...this.state.settingsFormState, hideSocialButtons: val })}
-              options={[
-                { value: false, label: 'Show Social Buttons' },
-                { value: true,  label: 'Hide Social Buttons' },
-              ]}
-            />
-          </div>
-
-          <div className="setting">
-            <div className="comment">"Fill-In Answer" flashcards</div>
-            <Select
-              className="react-select -settings"
-              value={this.state.settingsFormState.clozeDeletionMode}
-              updateValue={val => this.updateSettingsFormState({ ...this.state.settingsFormState, clozeDeletionMode: val })}
-              options={[
-                { value: 'typing',   label: 'Require typing' },
-                { value: 'clicking', label: 'Just click' },
-              ]}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="part-of-the-website">
-        <h2 className="title">Page: Course Creation</h2>
-
-        <div className="settings">
-          <div className="setting">
-            <div className="comment">Order of flashcards</div>
-            <Select
-              className="react-select -settings"
-              value={this.state.settingsFormState.flashcardOrder}
-              updateValue={val => this.updateSettingsFormState({ ...this.state.settingsFormState, flashcardOrder: val })}
-              options={[
-                { value: true,  label: 'Oldest First' },
-                { value: false, label: 'Newest First' },
-              ]}
-            />
-          </div>
-
-          <div className="setting">
-            <div className="comment">Font for code blocks</div>
-            <Select
-              className="react-select -settings"
-              value={this.state.settingsFormState.ifMonospace}
-              updateValue={val => this.updateSettingsFormState({ ...this.state.settingsFormState, ifMonospace: val })}
-              options={[
-                { value: true,  label: 'Monospace' },
-                { value: false, label: 'Normal' },
-              ]}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="part-of-the-website">
-        <h2 className="title">Editor</h2>
-
-        <div className="settings">
-          <div className="setting">
-            <div className="comment">Flashcards in the dark theme</div>
-            <Select
-              className="react-select -settings"
-              value={this.state.settingsFormState.editorTheme}
-              updateValue={val => this.updateSettingsFormState({ ...this.state.settingsFormState, editorTheme: val })}
-              options={[
-                { value: 'followTheme', label: 'Dark' },
-                { value: 'bright',      label: 'Bright' },
-              ]}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="buttons">
-        <button
-          type="button"
-          className="button -white"
-          onClick={() => this.handleSettingsCancel(closeModal)}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          className={`button -purple ${this.isSettingsDirty() ? '' : '-disabled'}`}
-          disabled={!this.isSettingsDirty()}
-          onClick={() => this.handleSettingsSave(closeModal)}
-        >
-          Save
-        </button>
-      </section>
-    </div>
-
-  renderProfileTab = closeModal =>
-    <div className="standard-form -no-padding">
-      <div className="form-insides">
-        <form onSubmit={event => this.handleProfileSave(event, closeModal)}>
-          <TextInput
-            {...this.profileInputProps()}
-            label="Username"
-            name="username"
-            placeholder="Enter your username"
-          />
-
-          <TextInput
-            {...this.profileInputProps()}
-            label="Email"
-            name="email"
-            type="email"
-            placeholder="Enter your email"
-          />
-
-          <FormSelect
-            {...this.profileInputProps()}
-            label="Marketing Emails"
-            name="isSubscribedToMarketingEmails"
-            possibleValues={{
-              true:  'Subscribed - Receive updates about new features',
-              false: 'Unsubscribed - Do not send me marketing emails'
-            }}
-          />
-
-          <FileInput
-            {...this.profileInputProps()}
-            label="Avatar"
-            name="avatar"
-            accept="image/*"
-            currentFileUrl={getUserAvatar(this.props.currentUser)}
-            previewSize={80}
-          />
-
-          <Loading enabledStatuses={['failure']} spe={this.state.speUpdateAccount}/>
-          <Loading enabledStatuses={['failure']} spe={this.state.speUploadAvatar}/>
-
-          <section className="form-buttons">
-            <button
-              type="button"
-              className="button -white"
-              onClick={() => this.handleProfileCancel(closeModal)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={`button -purple ${this.isProfileDirty() ? '' : '-disabled'}`}
-              disabled={!this.isProfileDirty() || this.state.speUpdateAccount.status === 'request' || this.state.speUploadAvatar.status === 'request'}
-            >
-              {(this.state.speUpdateAccount.status === 'request' || this.state.speUploadAvatar.status === 'request') ? 'Saving...' : 'Save Changes'}
-            </button>
-          </section>
-        </form>
-      </div>
-    </div>
-
-  renderManageTab = () =>
-    <div className="manage-tab">
-      <h2 className="title">Sign out</h2>
-      <button
-        type="button"
-        className="button -white"
-        onClick={this.props.AuthenticationActions.signOut}
-      >
-        Sign Out
-      </button>
-
-      <h2 className="title delete-account-title">Delete your account</h2>
-      <p className="delete-account-description">
-        This permanently deletes your account and <b>everything tied to it</b> - the courses you created, all their flashcards, and your learning progress. This cannot be undone.
-      </p>
-
-      {this.state.deletionCountdown !== null ? (
-        <div className="delete-account-countdown">
-          <p>Deleting your account in <b>{this.state.deletionCountdown}</b>...</p>
-          <Loading enabledStatuses={['failure']} spe={this.state.speDeleteAccount}/>
+  renderSetting = ({ name, hint, settingKey, options }) =>
+    <div className="setting" key={settingKey}>
+      {this.renderNameAndHint(name, hint)}
+      <span className="choice" role="radiogroup" aria-label={name}>
+        {options.map(({ value, label }) =>
           <button
             type="button"
-            className="button -white"
-            onClick={this.cancelDeletion}
-          >
-            Cancel Deleting ({this.state.deletionCountdown})
-          </button>
-        </div>
-      ) : (
-        <TogglerAndModal
-          toggler={
-            <button type="button" className="button -red">
-              Delete account
-            </button>
-          }
-        >{closeConfirm =>
-          <section className="standard-modal" style={{ maxWidth: '470px' }}>
-            <div className="standard-modal__header">
-              <h2 className="standard-modal__title">Delete account?</h2>
-            </div>
-
-            <div className="standard-modal__main">
-              <div className="standard-modal__description">
-                Are you absolutely sure? This permanently deletes your account and everything tied to it. There is no way back.
-              </div>
-
-              <section className="buttons" style={{ display: 'flex', justifyContent: 'center', gap: '30px', marginTop: '35px' }}>
-                <button type="button" className="button -white" onClick={closeConfirm}>
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="button -red"
-                  onClick={() => { closeConfirm(); this.startDeletionCountdown(); }}
-                >
-                  Yes, delete my account
-                </button>
-              </section>
-            </div>
-          </section>
-        }</TogglerAndModal>
-      )}
+            role="radio"
+            key={label}
+            className={this.props.Settings[settingKey] === value ? '-active' : ''}
+            aria-checked={this.props.Settings[settingKey] === value}
+            onClick={() => this.props.SettingsActions.updateSetting(settingKey, value)}
+          >{label}</button>
+        )}
+      </span>
     </div>
 
-  renderSelectedTab = closeModal => ({
-    'UI':      () => this.renderUITab(closeModal),
-    'Profile': () => this.renderProfileTab(closeModal),
-    'Manage':  () => this.renderManageTab(),
-  })[this.state.selectedTab]()
+  // [claude comment] typing in a url of your own, or pasting or dropping an image, is for Patreon supporters - as in the background menu of the review page
+  renderOwnBackground = () =>
+    <label className="setting" key="ownBackground">
+      {this.renderNameAndHint('Your own background', 'Paste or drop an image, or type a link')}
+      <BackgroundUrlInput className="text-input" placeholder="https://..." presetUrls={[waterfallUrl]}/>
+    </label>
+
+  renderGroup = (title, rows) =>
+    <section className="group">
+      <h3 className="group-title">{title}</h3>
+      <div className="settings">{rows}</div>
+    </section>
 
   render = () =>
-    <TogglerAndModal toggler={this.props.toggler}>{closeModal => (
+    <TogglerAndModal toggler={this.props.toggler} afterOpen={this.selectFirstTab} ifPinnedToTop>{(closeModal) =>
       <section className={`standard-modal ${css.local}`}>
         <div className="standard-modal__header">
           <h2 className="standard-modal__title">Settings</h2>
           <TabNavigation
-            selectTab={selectedTab => this.setState({ selectedTab })}
+            selectTab={(selectedTab) => this.setState({ selectedTab })}
             selectedTab={this.state.selectedTab}
-            tabs={['UI', 'Profile', 'Manage']}
+            tabs={['General', 'Offline']}
+            tabsWithNotice={this.props.Offline.notices.length > 0 ? ['Offline'] : []}
           />
         </div>
 
         <div className="standard-modal__main">
-          {this.renderSelectedTab(closeModal)}
+          <div hidden={this.state.selectedTab !== 'General'}>
+            {this.renderGroup('Appearance', [
+              this.renderSetting({
+                name: 'Theme', settingKey: 'theme',
+                options: [{ value: 'bright', label: 'Bright' }, { value: 'dark', label: 'Dark' }]
+              }),
+              this.props.Settings.theme === 'dark' && this.renderSetting({
+                name: 'Flashcard theme', settingKey: 'editorTheme',
+                options: [{ value: 'bright', label: 'Bright' }, { value: 'followTheme', label: 'Dark' }]
+              }),
+              this.renderSetting({
+                name: 'Background', settingKey: 'backgroundImage',
+                options: [{ value: false, label: 'None' }, { value: waterfallUrl, label: 'Waterfall' }]
+              }),
+              this.props.currentUser && isPatreonUsername(this.props.currentUser.username) && this.renderOwnBackground()
+            ])}
+
+            {this.renderGroup('Review', [
+              this.renderSetting({
+                name: 'Fill-in answers', hint: 'Type the missing words, or click to see them', settingKey: 'clozeDeletionMode',
+                options: [{ value: 'typing', label: 'Type' }, { value: 'clicking', label: 'Click' }]
+              }),
+              this.renderSetting({
+                name: 'Github and Patreon links', hint: 'On the screen after a review', settingKey: 'hideSocialButtons',
+                options: [{ value: false, label: 'Show' }, { value: true, label: 'Hide' }]
+              })
+            ])}
+
+            {this.renderGroup('Flashcards', [
+              this.renderSetting({
+                name: 'Order on the course page', settingKey: 'flashcardOrder',
+                options: [{ value: true, label: 'Oldest first' }, { value: false, label: 'Newest first' }]
+              }),
+              this.renderSetting({
+                name: 'Font in code blocks', settingKey: 'ifMonospace',
+                options: [{ value: false, label: 'Normal' }, { value: true, label: 'Monospace' }]
+              })
+            ])}
+          </div>
+          <div hidden={this.state.selectedTab !== 'Offline'}>
+            <OfflineSettings closeModal={closeModal}/>
+          </div>
         </div>
       </section>
-    )}</TogglerAndModal>
+    }</TogglerAndModal>
 }
 
 export default connect(
   state => ({
-    currentUser: state.global.Authentication.currentUser || false,
-    My:          state.global.My,
-    Settings:    state.global.Settings
+    Settings:    state.global.Settings,
+    Offline:     state.global.Offline,
+    currentUser: state.global.Authentication.currentUser
   }),
   dispatch => ({
-    MyActions:             dispatch(MyDuck.getActions),
-    SettingsActions:       SettingsDuck.getActions(dispatch),
-    AuthenticationActions: AuthenticationDuck.getActions(dispatch)
+    SettingsActions: SettingsDuck.getActions(dispatch)
   })
 )(SettingsModal);

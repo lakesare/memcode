@@ -1,0 +1,56 @@
+@use '~/css/clickShine.scss';
+
+:local(.tools){
+  display: flex;
+  align-self: center;
+  padding: 2px;
+  margin: 0 14px 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  .tool{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: rgb(216, 221, 239);
+    cursor: pointer;
+    @include clickShine.click-shine;
+    &:hover, &:focus-visible{
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .notice-dot{
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgb(148, 156, 248);
+    }
+    svg{
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  // [claude comment] these pages are always dark, so the theme can't be switched there
+  main.-articles-page &{ display: none; }
+
+  body.-bright-theme &{
+    background: rgba(65, 52, 44, 0.05);
+    .tool{
+      color: rgb(65, 52, 44);
+      &:hover, &:focus-visible{ background: rgba(65, 52, 44, 0.1); }
+    }
+  }
+}

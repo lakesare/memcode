@@ -93,6 +93,7 @@
             font-size: 12px;
             font-weight: 500;
             cursor: default;
+            body.-bright-theme &{ border-radius: 10px; }
           }
           .more-button{
             margin-left: 5px;

@@ -1,113 +1,216 @@
+@use '~/css/variables.scss';
 
 :local(.local){
-  max-width: 500px;
+  max-width: 520px;
 
-  .standard-modal__main{
-    min-height: 500px;
+  .standard-modal__header{
+    padding: 24px 24px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
-
-  h2.title{
+  h2.standard-modal__title{
     margin-bottom: 10px;
   }
+  // [claude comment] the modal is one colour, so the selected tab is shown by its underline alone, without the tint of focus-styles.scss
+  .standard-tab-navigation > button{
+    margin-right: 28px;
+    padding: 10px 0;
+    &.-selected, &:focus{ background: none; }
+    &:focus-visible{ border-bottom-color: currentColor; }
+  }
+  .standard-modal__main{
+    padding: 22px 24px 28px;
+    background: transparent;
+  }
 
-  // UI tab
-  .ui-tab{
-    section.part-of-the-website:first-child{ margin-top: 0; }
-    section.part-of-the-website{
-      margin-top: 30px;
-
-      div.setting{
-        margin-bottom: 10px;
-        background: rgba(255, 255, 255, 0.04);
-        display: flex;
-        align-items: center;
-        border-radius: 3px;
-        .comment{
-          width: 100%;
-          padding-left: 10px;
-          overflow-wrap: anywhere;
-        }
-        .react-select{
-          margin-left: 20px;
-          min-width: 200px;
-        }
-      }
-    }
-
-    .buttons{
-      display: flex;
-      justify-content: space-between;
-      width: 300px;
-      margin: 0 auto;
-      margin-top: 30px;
+  .group{
+    margin-top: 22px;
+    &:first-child{ margin-top: 0; }
+    .group-title{
+      margin: 0 0 8px 2px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: rgb(175, 180, 242);
     }
   }
 
-  // Profile tab
-  .standard-form{
-    .form-line{
-      margin-bottom: 20px;
-    }
-    .file-input-container{
+  .settings{
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    .setting{
       display: flex;
       align-items: center;
-      gap: 15px;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 54px;
+      padding: 10px 12px 10px 16px;
+      & + .setting{ border-top: 1px solid rgba(255, 255, 255, 0.06); }
+      &:is(label){ cursor: pointer; }
 
-      .file-preview{ flex-shrink: 0; }
-
-      .file-input-wrapper{
-        flex: 1;
+      .name_and_hint{
         display: flex;
-        align-items: center;
-        gap: 10px;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        .name{
+          font-size: 14px;
+          color: rgba(255, 255, 255, 0.92);
+        }
+        .hint{
+          font-size: 12px;
+          color: rgba(175, 180, 242, 0.85);
+        }
+      }
 
-        .file-drop-area{
-          flex: 1;
-          min-height: 80px;
+      .choice{
+        flex-shrink: 0;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.22);
+        button{
+          height: 28px;
+          padding: 0 12px;
+          border: none;
+          border-radius: 6px;
+          background: transparent;
+          color: rgba(255, 255, 255, 0.6);
+          font: inherit;
+          font-size: 13px;
+          white-space: nowrap;
+          cursor: pointer;
+          &:hover{ color: #fff; }
+          &:focus-visible{ box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); }
+          &.-active{
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+          }
+        }
+      }
+
+      .text-input{
+        flex-shrink: 0;
+        width: 210px;
+        height: 34px;
+        padding: 0 10px;
+        border: none;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.22);
+        color: #fff;
+        font: inherit;
+        font-size: 13px;
+        &::placeholder{ color: rgba(255, 255, 255, 0.4); }
+        &:focus{ box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
+      }
+
+      input[role=switch]{
+        appearance: none;
+        flex-shrink: 0;
+        position: relative;
+        width: 36px;
+        height: 20px;
+        margin: 0 4px 0 0;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        transition: background 0.15s;
+        &::before{
+          content: '';
+          position: absolute;
+          top: 2px;
+          left: 2px;
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          background: white;
+          transition: transform 0.15s;
+        }
+        &:checked{
+          background: rgb(148, 156, 248);
+          &::before{ transform: translateX(16px); }
+        }
+        &:focus-visible{ box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45); }
+        &:disabled{
+          opacity: 0.5;
+          cursor: default;
         }
       }
     }
+  }
 
-    .form-buttons{
-      display: flex;
-      justify-content: space-between;
-      width: 300px;
-      margin: 0 auto;
-      margin-top: 30px;
+  @media(max-width: 500px){
+    .standard-modal__header{ padding: 20px 16px 0; }
+    .standard-modal__main{ padding: 20px 16px 24px; }
+    .settings .setting:has(.choice, .text-input){
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      .text-input{ width: 100%; }
     }
   }
 
-  // Manage tab
-  .manage-tab{
-    h2.title{ margin-top: 30px; }
-    h2.title:first-child{ margin-top: 0; }
-
-    .delete-account-title{ color: rgb(252, 126, 126); }
-    .delete-account-description{
-      color: rgba(255, 255, 255, 0.7);
-      font-size: 14px;
-      line-height: 20px;
+  body.-bright-theme &{
+    &, h2, h3, button{ font-family: 'Open Sans'; }
+    background: rgb(242, 236, 233);
+    color: rgb(65, 52, 44);
+    .standard-modal__header{
+      background: transparent;
+      border-bottom-color: rgba(65, 52, 44, 0.1);
     }
-    .delete-account-countdown{
-      > p{ margin-top: 25px; font-weight: 600; }
-      > button{ margin-top: 15px; }
+    h2.standard-modal__title{ font-weight: 600; }
+    .standard-tab-navigation > button{
+      font-weight: 600;
+      color: rgb(118, 100, 86);
+      &:hover{ color: rgb(26, 18, 13); }
+      &.-selected, &:hover{ border-bottom-color: rgb(65, 52, 44); }
+      &.-selected{ color: rgb(65, 52, 44); }
     }
-    > button{ margin-top: 20px; }
-  }
-
-  @media (max-width: 400px){
-    .ui-tab{
+    .group .group-title{
+      font-weight: 700;
+      color: rgb(118, 100, 86);
+    }
+    .settings{
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 0 1px rgba(65, 52, 44, 0.06);
       .setting{
-        flex-wrap: wrap;
-        padding: 10px 20px;
+        & + .setting{ border-top-color: rgba(65, 52, 44, 0.08); }
+        .name_and_hint{
+          .name{
+            font-weight: 600;
+            color: rgb(65, 52, 44);
+          }
+          .hint{ color: rgb(118, 100, 86); }
+        }
+        .text-input{
+          background: rgba(65, 52, 44, 0.07);
+          color: rgb(65, 52, 44);
+          &::placeholder{ color: rgba(65, 52, 44, 0.45); }
+          &:focus{ box-shadow: inset 0 0 0 1px rgba(65, 52, 44, 0.3); }
+        }
+        .choice{
+          background: rgba(65, 52, 44, 0.07);
+          button{
+            font-weight: 600;
+            color: rgb(118, 100, 86);
+            &:hover{ color: rgb(26, 18, 13); }
+            &:focus-visible{ box-shadow: inset 0 0 0 1px rgba(65, 52, 44, 0.4); }
+            &.-active{
+              background: white;
+              color: rgb(65, 52, 44);
+              box-shadow: 0 1px 2px rgba(65, 52, 44, 0.15);
+            }
+          }
+        }
+        input[role=switch]{
+          background: rgba(65, 52, 44, 0.2);
+          &:checked{ background: variables.$learn-button-color; }
+          &:focus-visible{ box-shadow: 0 0 0 2px rgba(65, 52, 44, 0.4); }
+        }
       }
-      .react-select{
-        width: 100%;
-        margin-left: 0 !important;
-        margin-top: 10px !important;
-      }
-      .comment{ padding-left: 0 !important; }
     }
   }
-
 }

@@ -53,12 +53,12 @@ body.-bright-theme .-articles-page{
       height: 31px;
       background: rgb(234, 225, 220);
     }
-    a:hover, button:hover, a:focus, button:focus{
-      opacity: 1;
-      background: rgb(234, 225, 220) !important;
-    }
-    a, button{
+    > nav a, > nav button, .sign-in{
       font-weight: 600 !important;
+      &:hover, &:focus{
+        opacity: 1;
+        background: rgb(234, 225, 220) !important;
+      }
     }
   }
 
@@ -151,51 +151,39 @@ body.-bright-theme .-articles-page{
         &.-off .focus-dot::before{ background: rgba(65, 52, 44, 0.2); }
       }
     }
+  }
 
-    .current-user .tippy-box{
-      background-color: rgb(234, 225, 220) !important;
-      border-radius: 10px !important;
-      color: rgb(65, 52, 44);
-    }
-    .notifications-dropdown{
-      .header{
-        border-bottom: 1px solid rgba(216, 179, 153, 0.15) !important;
-        div.title, .read-all-button{
-          font-weight: 700;
-          color: rgb(65, 52, 44);
-        }
-      }
-      .-already-read .circle{
-        background: rgba(157, 101, 101, 0.209);
-      }
-      li.-not-yet-read{
-        background: rgba(214, 186, 175, 0.5) !important;
-      }
-      li div.title span{
-        filter: brightness(0.45);
-      }
-      li i.fa{
-        filter: brightness(0.52);
-      }
-      li div.title{
+  .notifications-dropdown{
+    border-radius: 10px !important;
+    .header{
+      border-bottom: 1px solid rgba(216, 179, 153, 0.15) !important;
+      div.title, .read-all-button{
+        font-weight: 700;
         color: rgb(65, 52, 44);
       }
-      li a{
-        color: rgb(65, 52, 44) !important;
-        font-weight: 600;
-      }
-      div.created-at{
-        color: #684f4fa1;
-      }
     }
-    .notifications-toggler[aria-expanded="true"]{
-      background: rgb(234, 225, 220) !important;
+    .-already-read .circle{
+      background: rgba(157, 101, 101, 0.209);
     }
-    // 10px to match CREATE / COURSES, which get it from .button.
-    .notifications-toggler{
-      border-radius: 10px;
+    li.-not-yet-read{
+      background: rgba(214, 186, 175, 0.5) !important;
     }
-
+    li div.title span{
+      filter: brightness(0.45);
+    }
+    li i.fa{
+      filter: brightness(0.52);
+    }
+    li div.title{
+      color: rgb(65, 52, 44);
+    }
+    li a{
+      color: rgb(65, 52, 44) !important;
+      font-weight: 600;
+    }
+    div.created-at{
+      color: #684f4fa1;
+    }
   }
 
 
@@ -259,7 +247,6 @@ body.-bright-theme .-articles-page{
   }
 
   .button.link:hover,
-  .notifications-toggler:hover,
   .more-button:hover,
   .course-categories-nav li a.name:hover,
   ul.categories > li a.cross:hover{
@@ -301,8 +288,7 @@ body.-bright-theme .-articles-page{
     opacity: 1;
   }
 
-  .button.link,
-  .notifications-toggler{
+  .button.link{
     height: 31px;
     align-self: center;
   }
@@ -328,7 +314,7 @@ body.-bright-theme .-articles-page{
     font-weight: 700;
   }
 
-  .notifications-toggler i, .next-review-time, section.whats-next > h2{
+  .next-review-time, section.whats-next > h2{
     color: rgb(65, 52, 44) !important;
   }
 
@@ -478,14 +464,6 @@ body.-bright-theme .-articles-page{
   .randomize-button:hover{
     border: 1px solid rgba(65, 52, 44, 0.5);
   }
-  .toggle-button:hover .toggle-button-label-left{
-    &:after{
-      transition: background 60ms ease-in-out;
-      background: rgba(65, 52, 44, 0.1);
-      border-color: rgba(65, 52, 44, 0.5);
-    }
-    &:before{ background: rgba(65, 52, 44, 0.5); }
-  }
   .bg-button-dropdown{
     color: rgb(65, 52, 44);
     button{
@@ -504,11 +482,6 @@ body.-bright-theme .-articles-page{
       opacity: 1;
     }
   }
-  .toggle-button-label-left{
-    &:after{ border-color: rgba(124, 106, 92, 0.6); }
-    &:before{ background: rgba(124, 106, 92, 0.6); }
-  }
-
   section.amount-footer{
     &.-review, &.-learn{ color: white !important; }
     // [claude comment] the purple of the "n flashcards" footer of the other course cards (CourseCardSimple)
@@ -810,9 +783,9 @@ body.-bright-theme{
 
   .page-layout > .aside{
     .books-hint p{ color: rgb(118, 100, 86); }
-    // [claude comment] "Settings · Offline · Theme" under the avatar (ProfileSettings)
+    // [claude comment] "Edit · Notifications" under the avatar (ProfileLinks)
     .user .user-details nav{
-      button{
+      > button{
         color: rgb(118, 100, 86);
         &:hover{ color: rgb(26, 18, 13); }
       }

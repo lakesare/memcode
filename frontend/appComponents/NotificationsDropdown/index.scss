@@ -1,0 +1,55 @@
+:local(.dropdown){
+  .extendable-class-read-all_and_see-more{
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 9px;
+    cursor: pointer;
+  }
+
+  > div.header{
+    display: flex;
+    justify-content: space-between;
+    height: 30px;
+    border-bottom: 1px solid rgb(39, 43, 86);
+    > div.title{
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 9px;
+      display: flex;
+      height: 100%;
+      padding: 0 15px;
+      align-items: center;
+      cursor: default;
+    }
+    > button.read-all-button{
+      height: 100%;
+      padding: 0 15px;
+      color: rgb(240, 122, 62);
+      font-weight: 400;
+      &:hover{
+        opacity: 0.8;
+      }
+      @extend .extendable-class-read-all_and_see-more;
+    }
+  }
+  > div.footer{
+    padding: 10px 0;
+    text-align: center;
+    border-radius: 0 0 4px 4px;
+    border-top: 1px solid rgba(135, 128, 190, 0.15);
+
+    &:hover{
+      background: rgb(48, 49, 90);
+    }
+
+    @extend .extendable-class-read-all_and_see-more;
+  }
+  > ul.notifications{
+    max-height: 400px;
+    overflow-y: scroll;
+    &.-no-footer{
+      border-bottom-left-radius: 5px;
+      border-bottom-right-radius: 5px;
+    }
+  }
+}
