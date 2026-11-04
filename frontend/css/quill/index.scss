@@ -32,20 +32,15 @@
     word-break: break-word;
 
     font-family: 'Open Sans';
+    color: rgb(238, 236, 246);
 
-    // color: rgb(206, 199, 245);
     // We need !important-s because we have to override styles copypasted by users
-    code, span, em, strong, b, a, sup, sub, blockquote, mark, p, ul, ol{
-      color: rgb(238, 236, 246) !important;
-      background: rgba(0, 0, 0, 0) !important;
-    }
-    u{
+    code, span, em, strong, b, a, sup, sub, blockquote, mark, p, ul, ol, u{
       color: inherit !important;
       background: rgba(0, 0, 0, 0) !important;
     }
 
     strong{
-      font-family: inherit;
       font-weight: inherit;
       color: variables.$green !important;
     }
@@ -60,8 +55,6 @@
     pre.ql-syntax, .ql-code-block-container, code{
       background: rgba(183, 225, 246, 0.06) !important;
       color: rgb(167, 209, 219) !important;
-    }
-    pre.ql-syntax, .ql-code-block-container, code{
       font-size: 0.95em;
       white-space: pre-wrap;
       border-radius: 3px;
@@ -86,7 +79,6 @@
     blockquote{
       font-size: 14px;
       border-left: 1px solid rgba(206, 199, 245, 0.62);
-      color: rgb(238, 236, 246) !important;
       background: rgba(21, 23, 45, 0.38) !important;
       padding: 4px 16px;
 

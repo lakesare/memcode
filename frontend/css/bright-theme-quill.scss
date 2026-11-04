@@ -30,9 +30,6 @@ body.-bright-editor-theme{
     }
   }
 
-  section.problem .ql-editor{
-    border-radius: 10px !important;
-  }
   .see-answer-button{
     border-radius: 10px !important;
   }
@@ -53,33 +50,24 @@ body.-bright-editor-theme{
   section.problem.-withSeparateAnswer .second-column .ql-editor{
     border: 2px solid rgba(37, 176, 139, 0.56);
   }
-  section.problem .quill > .ql-container > .ql-editor{
-    background: #ffffff !important;
-  }
 
   // [claude comment] .course-description-and-stats is deliberately excluded here - it never gets a bright background, so this text color would go unreadable against the still-dark page
   section.problem{
     .quill > .ql-container > .ql-editor{
+      border-radius: 10px !important;
+      background: #ffffff !important;
       box-shadow: none !important;
+      border-width: 3px !important;
       font-size: 16.5px;
+      color: rgb(58, 47, 39);
       mark.answer{
         border-width: 3px;
       }
-      border-width: 3px !important;
-      color: rgb(58, 47, 39);
-      // We need !important-s because we have to override styles copypasted by users
-      span, em, strong, b, a, sup, sub, mark, p, ul, ol{
-        color: rgb(58, 47, 39) !important;
-        background: transparent !important;
-      }
       strong{
         font-weight: 600 !important;
+        color: inherit !important;
       }
-      em{
-        color: rgb(133, 115, 100) !important;
-        font-weight: inherit;
-      }
-      a{
+      em, a{
         color: rgb(133, 115, 100) !important;
       }
 
@@ -89,7 +77,6 @@ body.-bright-editor-theme{
       }
 
       blockquote{
-        color: rgb(58, 47, 39) !important;
         background: rgba(120, 96, 66, 0.05) !important;
         border-left: 3px solid rgba(120, 96, 66, 0.2);
       }
