@@ -35,8 +35,12 @@
 
     // color: rgb(206, 199, 245);
     // We need !important-s because we have to override styles copypasted by users
-    code, span, em, strong, b, a, sup, sub, blockquote, mark, p, ul, ol, u{
+    code, span, em, strong, b, a, sup, sub, blockquote, mark, p, ul, ol{
       color: rgb(238, 236, 246) !important;
+      background: rgba(0, 0, 0, 0) !important;
+    }
+    u{
+      color: inherit !important;
       background: rgba(0, 0, 0, 0) !important;
     }
 

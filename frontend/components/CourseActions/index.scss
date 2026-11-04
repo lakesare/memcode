@@ -280,12 +280,12 @@
             cursor: default;
             // [claude comment] matches the muted "students"/"flashcards" stats color instead of the global editor's bright near-white; strong/em/code keep their own branded colors
             body:not(.-bright-theme) &{
-              span, b, a, sup, sub, mark, p, ul, ol, u, blockquote{
+              span, b, a, sup, sub, mark, p, ul, ol, blockquote{
                 color: rgb(172, 181, 218) !important;
               }
             }
             body.-bright-theme &{
-              span, strong, em, b, a, sup, sub, mark, p, ul, ol, u, blockquote{
+              span, strong, em, b, a, sup, sub, mark, p, ul, ol, blockquote{
                 color: rgb(118, 100, 86) !important;
               }
               strong, b{
