@@ -14,7 +14,7 @@ class Page_privacy extends React.Component {
     </section>
 
   render = () =>
-    <Main className={`${css.main} -articles-page`}>
+    <Main className={css.main}>
       <article className="standard-article-formatting">
         <div className="container">
           <section className="article-headings">

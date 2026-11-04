@@ -37,7 +37,7 @@ class Page_articles_welcome extends React.Component {
     </div>
 
   render = () =>
-    <Main className={`${css.main} -articles-page`}>
+    <Main className={css.main}>
       <a className="github-ribbon" target="_blank" rel="noopener noreferrer" href="https://github.com/lakesare/memcode">★ Star on GitHub</a>
       <article className="standard-article-formatting">
         <div className="container">
@@ -49,9 +49,9 @@ class Page_articles_welcome extends React.Component {
             <h2 className="more">
               Lightweight <mark>spaced repetition</mark>-based learning site.<br/>
               {/* Thought-through to the detail.<br/> */}
-              <span style={{ color: 'rgba(39, 209, 158, 0.84)' }}>With formatting. </span>
-              <span style={{ color: 'rgb(244, 126, 177)' }}>With images. </span>
-              <span style={{ color: 'rgb(255, 255, 137)' }}>With sound.</span>
+              <span className="with-formatting">With formatting. </span>
+              <span className="with-images">With images. </span>
+              <span className="with-sound">With sound.</span>
             </h2>
 
             <CreateCourseButton>

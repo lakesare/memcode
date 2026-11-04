@@ -19,11 +19,6 @@ body.-bright-theme{
   background: rgb(242, 236, 233);
 }
 
-// Exclude articles pages from bright theme
-body.-bright-theme .-articles-page{
-  background: rgb(15, 17, 34) !important;
-}
-
 // Modal styles for bright theme
 .-bright-theme .sign-in-modal .standard-modal{
   background: rgb(222, 204, 197);
@@ -38,8 +33,7 @@ body.-bright-theme .-articles-page{
 }
 
 // Not using the body tag for the /courses/1490/review/print page (we have to manually assign .-bright-theme, and assigning it to the body is not that easy from inside the page)
-// Exclude articles pages from bright theme styles
-.-bright-theme :is(.-with-bg, .-without-bg):not(.-articles-page){
+.-bright-theme :is(.-with-bg, .-without-bg){
 
   .standard-navigation_and_courses .search-bar{
     background-color: rgb(234, 225, 220);
@@ -568,7 +562,7 @@ body.-bright-theme .-articles-page{
   }
 }
 
-.-bright-theme :is(.-with-bg, .-without-bg):not(.-articles-page){
+.-bright-theme :is(.-with-bg, .-without-bg){
   // _________BORDER RADIUS_________
   .button{
     border-radius: 10px !important;

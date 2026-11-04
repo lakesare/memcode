@@ -43,9 +43,6 @@
     }
   }
 
-  // [claude comment] these pages are always dark, so the theme can't be switched there
-  main.-articles-page &{ display: none; }
-
   body.-bright-theme &{
     background: rgba(65, 52, 44, 0.05);
     .tool{
