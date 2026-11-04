@@ -29,10 +29,4 @@
       pointer-events: none;
     }
   }
-
-  body.-bright-theme &{
-    .avatar-and-count .amount-of-new-notifications{
-      box-shadow: 0 0 0 2px rgb(242, 236, 234);
-    }
-  }
 }

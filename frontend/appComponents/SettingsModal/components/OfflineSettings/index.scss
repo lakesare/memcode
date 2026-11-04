@@ -104,27 +104,4 @@
     font-size: 13px;
     color: #ff6b6b;
   }
-
-  body.-bright-theme & {
-    .status .counts, .background-hint, .queued-changes {
-      color: rgb(118, 100, 86);
-    }
-    .progress .progress-label {
-      .failed { color: rgb(118, 100, 86); }
-      .pause-button {
-        background: rgba(65, 52, 44, 0.08);
-        color: rgb(65, 52, 44);
-      }
-    }
-    .notices .notice {
-      background: rgba(255, 255, 255, 0.6);
-      box-shadow: 0 0 0 1px rgba(65, 52, 44, 0.06);
-      .text a { color: rgb(65, 52, 44); }
-      .dismiss-button {
-        color: rgba(65, 52, 44, 0.5);
-        &:hover { color: rgb(26, 18, 13); }
-      }
-    }
-    .error { color: rgb(186, 58, 56); }
-  }
 }

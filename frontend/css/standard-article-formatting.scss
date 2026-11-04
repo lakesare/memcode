@@ -8,16 +8,12 @@
 
   font-family: 'Open Sans';
   color: rgb(219, 222, 249);
-  body.-bright-theme &{ color: rgb(65, 52, 44); }
 
   // standard elements
   a{
     text-decoration: underline;
   }
-  mark{
-    color: variables.$purple;
-    body.-bright-theme &{ color: rgb(98, 84, 196); }
-  }
+  mark{ color: variables.$purple; }
   ol.standard-list, ul.standard-list{
     list-style-type: initial;
     margin-left: 20px;

@@ -476,7 +476,7 @@ body.-bright-theme{
       opacity: 1;
     }
   }
-  section.amount-footer{
+  .standard-course-card > div.main > div.learn-and-review-buttons > section.amount-footer{
     &.-review, &.-learn{ color: white !important; }
     // [claude comment] the purple of the "n flashcards" footer of the other course cards (CourseCardSimple)
     &.-next-due{
@@ -565,6 +565,9 @@ body.-bright-theme{
 .-bright-theme :is(.-with-bg, .-without-bg){
   // _________BORDER RADIUS_________
   .button{
+    border-radius: 10px !important;
+  }
+  .course-actions .learn-and-review-buttons .repetitions-due{
     border-radius: 10px !important;
   }
   .standard-course-card{
@@ -770,6 +773,7 @@ body.-bright-theme{
 
   // [claude comment] the headings of the folders nested in the open one (users_id Courses, and /books - where "main .container.pdfs-page" outweighs the page's own main.main styles)
   .nested-folder h2 button, main .container.pdfs-page .nested-folder h2 button{
+    font-weight: 600;
     color: rgb(118, 100, 86);
     &:hover{ color: rgb(26, 18, 13); }
     .count{ color: rgba(65, 52, 44, 0.45); }
@@ -900,5 +904,170 @@ body.-bright-theme main .page-layout{
     background: rgb(234, 225, 220);
     color: rgb(65, 52, 44);
     &:hover{ background: rgba(214, 186, 175, 0.85); }
+  }
+}
+
+body.-bright-theme{
+  .header-tools{
+    background: rgba(65, 52, 44, 0.05);
+    .tool{
+      color: rgb(65, 52, 44);
+      &:hover, &:focus-visible{ background: rgba(65, 52, 44, 0.1); }
+    }
+  }
+
+  .current-user{
+    .avatar-and-count .amount-of-new-notifications{
+      box-shadow: 0 0 0 2px rgb(242, 236, 234);
+    }
+  }
+
+  .settings-modal{
+    &, h2, h3, button{ font-family: 'Open Sans'; }
+    background: rgb(242, 236, 233);
+    color: rgb(65, 52, 44);
+    .standard-modal__header{
+      background: transparent;
+      border-bottom-color: rgba(65, 52, 44, 0.1);
+    }
+    h2.standard-modal__title{ font-weight: 600; }
+    .standard-tab-navigation > button{
+      font-weight: 600;
+      color: rgb(118, 100, 86);
+      &:hover{ color: rgb(26, 18, 13); }
+      &.-selected, &:hover{ border-bottom-color: rgb(65, 52, 44); }
+      &.-selected{ color: rgb(65, 52, 44); }
+    }
+    .group .group-title{
+      font-weight: 700;
+      color: rgb(118, 100, 86);
+    }
+    .settings{
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 0 1px rgba(65, 52, 44, 0.06);
+      .setting{
+        & + .setting{ border-top-color: rgba(65, 52, 44, 0.08); }
+        .name_and_hint{
+          .name{
+            font-weight: 600;
+            color: rgb(65, 52, 44);
+          }
+          .hint{ color: rgb(118, 100, 86); }
+        }
+        .text-input{
+          background: rgba(65, 52, 44, 0.07);
+          color: rgb(65, 52, 44);
+          &::placeholder{ color: rgba(65, 52, 44, 0.45); }
+          &:focus{ box-shadow: inset 0 0 0 1px rgba(65, 52, 44, 0.3); }
+        }
+        .choice{
+          background: rgba(65, 52, 44, 0.07);
+          button{
+            font-weight: 600;
+            color: rgb(118, 100, 86);
+            &:hover{ color: rgb(26, 18, 13); }
+            &:focus-visible{ box-shadow: inset 0 0 0 1px rgba(65, 52, 44, 0.4); }
+            &.-active{
+              background: white;
+              color: rgb(65, 52, 44);
+              box-shadow: 0 1px 2px rgba(65, 52, 44, 0.15);
+            }
+          }
+        }
+        input[role=switch]{
+          background: rgba(65, 52, 44, 0.2);
+          &:checked{ background: variables.$learn-button-color; }
+          &:focus-visible{ box-shadow: 0 0 0 2px rgba(65, 52, 44, 0.4); }
+        }
+      }
+    }
+  }
+
+  .offline-settings{
+    .status .counts, .background-hint, .queued-changes {
+      color: rgb(118, 100, 86);
+    }
+    .progress .progress-label {
+      .failed { color: rgb(118, 100, 86); }
+      .pause-button {
+        background: rgba(65, 52, 44, 0.08);
+        color: rgb(65, 52, 44);
+      }
+    }
+    .notices .notice {
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 0 1px rgba(65, 52, 44, 0.06);
+      .text a { color: rgb(65, 52, 44); }
+      .dismiss-button {
+        color: rgba(65, 52, 44, 0.5);
+        &:hover { color: rgb(26, 18, 13); }
+      }
+    }
+    .error { color: rgb(186, 58, 56); }
+  }
+
+  .welcome-page{
+    // [claude comment] the colour the header has on the other pages, but solid, so the GitHub ribbon doesn't show through it
+    header{ background: rgb(242, 236, 234) !important; }
+
+    .-glow{
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.9), 0 0 50px rgba(212, 85, 18, 0.22);
+    }
+    section.article-headings h2.more{
+      .with-formatting{ color: rgb(20, 140, 105); }
+      .with-images{ color: rgb(206, 64, 128); }
+      .with-sound{ color: rgb(196, 132, 0); }
+    }
+
+    .feature-list .feature-box{
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 0 1px rgba(65, 52, 44, 0.06);
+      .image{
+        i{
+          color: rgb(65, 52, 44);
+          text-shadow: none !important;
+        }
+        svg{ filter: none; }
+      }
+      &.formulas{ i, h5{ color: rgb(13, 148, 136); } }
+      &.sound{ i, h5{ color: rgb(52, 92, 220); } }
+      &.gifs{ i, h5{ color: rgb(196, 72, 96); } }
+      &.creations, &.offline{ i, h5{ color: rgb(46, 150, 72); } }
+      &.comfortable{ i, h5{ color: rgb(26, 128, 190); } }
+      &.open-source{
+        i, h5{ color: rgb(146, 82, 214); }
+        a{ color: rgb(170, 60, 190); }
+      }
+      &.algorithm{ i, h5{ color: rgb(206, 50, 160); } }
+    }
+
+    section.two-types-of-flashcards ol li{
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 0 1px rgba(65, 52, 44, 0.06);
+      div.instruction.-top{
+        background: rgb(212, 85, 18);
+        color: white;
+      }
+      div.instruction.-bottom{
+        background: none;
+        border-top: 1px solid rgba(65, 52, 44, 0.08);
+        color: rgb(90, 74, 62);
+      }
+    }
+
+    section.creation{
+      section.problem .ql-editor:focus{ background: white; }
+      .new-problem > section.choose-type > label{ color: rgb(118, 100, 86); }
+    }
+
+    section.courses{
+      .more-courses-link a{ color: rgb(20, 140, 105); }
+      .list-of-courses .standard-course-card:hover{ background: white; }
+    }
+  }
+
+  .standard-article-formatting{
+    color: rgb(65, 52, 44);
+    mark{ color: rgb(98, 84, 196); }
   }
 }

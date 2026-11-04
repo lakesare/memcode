@@ -64,7 +64,7 @@ class SettingsModal extends React.Component {
 
   render = () =>
     <TogglerAndModal toggler={this.props.toggler} afterOpen={this.selectFirstTab} ifPinnedToTop>{(closeModal) =>
-      <section className={`standard-modal ${css.local}`}>
+      <section className={`standard-modal settings-modal ${css.local}`}>
         <div className="standard-modal__header">
           <h2 className="standard-modal__title">Settings</h2>
           <TabNavigation

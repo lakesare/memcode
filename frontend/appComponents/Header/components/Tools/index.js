@@ -38,7 +38,7 @@ class Tools extends React.Component {
     <svg viewBox="0 0 24 24" aria-hidden="true">{icons[name]}</svg>
 
   render = () =>
-    <div className={css.tools}>
+    <div className={`header-tools ${css.tools}`}>
       <button
         type="button"
         className={`tool ${this.state.ifThemeShining ? '-shining' : ''}`}

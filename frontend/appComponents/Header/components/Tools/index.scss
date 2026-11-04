@@ -42,12 +42,4 @@
       stroke-linejoin: round;
     }
   }
-
-  body.-bright-theme &{
-    background: rgba(65, 52, 44, 0.05);
-    .tool{
-      color: rgb(65, 52, 44);
-      &:hover, &:focus-visible{ background: rgba(65, 52, 44, 0.1); }
-    }
-  }
 }

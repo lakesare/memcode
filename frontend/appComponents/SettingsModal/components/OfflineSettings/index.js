@@ -186,7 +186,7 @@ class OfflineSettings extends React.Component {
     </div>
 
   render = () =>
-    <section className={`group ${css.local}`}>
+    <section className={`group offline-settings ${css.local}`}>
       <div className="settings">
         <label className="setting">
           <span className="name_and_hint">
