@@ -82,7 +82,7 @@
       background: rgba(21, 23, 45, 0.38) !important;
       padding: 4px 16px;
 
-      // [claude comment] quill makes every quote line its own <blockquote>, so vertical padding is dropped between consecutive quote lines - otherwise pressing enter adds 8px of gap and splits the background into separate boxes
+      // [claude comment] quill makes every quote line its own <blockquote>, so consecutive ones drop the padding between them to form one box
       & + blockquote{
         padding-top: 0;
       }

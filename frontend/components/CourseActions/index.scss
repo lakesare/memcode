@@ -113,7 +113,7 @@
         font-size: 11px;
         > h1.title{
           overflow-wrap: anywhere;
-          // [claude comment] the hover background's 5px padding (focus-styles.scss) on every line of a wrapped title, not just the first - and the text lined up with the row below
+          // [claude comment] -5px offsets the hover padding from focus-styles.scss, clone repeats that padding on every line of a wrapped title
           > a{
             margin-left: -5px;
             -webkit-box-decoration-break: clone;
@@ -161,7 +161,6 @@
           color: rgb(172, 181, 218);
         }
         a{ color: inherit; }
-        // [claude comment] the same row height as the lines on the left, so the two sides line up
         > li{
           height: 25px;
           width: 100%;
@@ -215,7 +214,6 @@
           }
         }
       }
-      // [claude comment] the meta rows and the description in the same letters - only the meta rows are in capitals
       > .meta-and-description{
         flex-grow: 1;
         flex-shrink: 1;
@@ -278,7 +276,6 @@
             height: auto;
             overflow-y: hidden;
             cursor: default;
-            // [claude comment] inherits the muted "students"/"flashcards" stats color instead of the global editor's bright near-white; strong/em/code keep their own branded colors
             color: inherit;
             body.-bright-theme &{
               strong, em{
@@ -305,7 +302,6 @@
 
 
 :local(section.actions){
-  // [claude comment] the course page's stats right under the title, /review keeps the room below it
   &:has(> section.course-description-and-stats) > section.title-and-buttons{ padding-bottom: 0; }
 
   @media(max-width: 900px){
