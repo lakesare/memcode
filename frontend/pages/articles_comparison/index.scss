@@ -11,17 +11,6 @@
   --rating:       rgb(169, 159, 246);
   --tile-bg:      rgba(15, 17, 34, 0.55);
 }
-body.-bright-theme :local(main.main){
-  --text:         rgb(65, 52, 44);
-  --text-strong:  rgb(38, 29, 24);
-  --muted:        rgb(118, 100, 86);
-  --accent:       rgb(178, 74, 22);
-  --border:       rgba(118, 100, 86, 0.18);
-  --card-bg:      rgb(250, 247, 245);
-  --card-border:  rgba(118, 100, 86, 0.18);
-  --rating:       rgb(178, 74, 22);
-  --tile-bg:      rgb(242, 236, 233);
-}
 
 :local(main.main){
   article{

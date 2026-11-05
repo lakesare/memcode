@@ -25,21 +25,3 @@
     }
   }
 }
-
-body.-bright-theme{
-  .tippy-box.standard-menu-tooltip{
-    @include menu.bright-menu-box;
-  }
-  .standard-menu li > button, .standard-menu li > a{
-    @include menu.bright-menu-item;
-    // [claude comment] outweighs the options' inline colors
-    color: rgb(65, 52, 44) !important;
-    .text{
-      font-weight: 600;
-    }
-    .comment{
-      color: rgb(118, 100, 86);
-      font-weight: 400;
-    }
-  }
-}

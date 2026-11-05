@@ -1070,4 +1070,85 @@ body.-bright-theme{
     color: rgb(65, 52, 44);
     mark{ color: rgb(98, 84, 196); }
   }
+
+  .tippy-box.standard-menu-tooltip{
+    @include menu.bright-menu-box;
+  }
+  .standard-menu li > button, .standard-menu li > a{
+    @include menu.bright-menu-item;
+    // [claude comment] outweighs the options' inline colors
+    color: rgb(65, 52, 44) !important;
+    .text{
+      font-weight: 600;
+    }
+    .comment{
+      color: rgb(118, 100, 86);
+      font-weight: 400;
+    }
+  }
+
+  main.comparison-page{
+    --text:         rgb(65, 52, 44);
+    --text-strong:  rgb(38, 29, 24);
+    --muted:        rgb(118, 100, 86);
+    --accent:       rgb(178, 74, 22);
+    --border:       rgba(118, 100, 86, 0.18);
+    --card-bg:      rgb(250, 247, 245);
+    --card-border:  rgba(118, 100, 86, 0.18);
+    --rating:       rgb(178, 74, 22);
+    --tile-bg:      rgb(242, 236, 233);
+  }
+
+  section.course-actions > section.title-and-buttons > .container > .buttons > .learn-and-review-buttons{
+    .save-progress-button{ color: rgb(22, 128, 99); }
+    .start-over-button{
+      color: rgb(118, 100, 86);
+      &:hover{ color: rgb(26, 18, 13); }
+    }
+  }
+
+  section.course-actions > section.course-description-and-stats > .container > .meta-and-description > .course-description .ql-snow.ql-container > .ql-editor{
+    strong, em{
+      color: inherit !important;
+    }
+    strong, b{
+      font-weight: 700;
+    }
+    pre.ql-syntax, .ql-code-block-container, code, code *{
+      background: rgb(244, 239, 231) !important;
+      color: rgb(90, 74, 62) !important;
+    }
+    blockquote{
+      background: rgba(120, 96, 66, 0.05) !important;
+      border-left-color: rgba(120, 96, 66, 0.2);
+    }
+  }
+}
+
+body.-bright-theme [data-tippy-root] > .tippy-box[data-theme~='formula-editor']{
+  background: white;
+  color: rgb(58, 47, 39);
+  border-color: rgb(225, 215, 205);
+  box-shadow: 0 12px 32px rgba(65, 52, 44, 0.18);
+
+  .formula-editor{
+    textarea.latex{
+      background: rgb(247, 243, 238);
+      color: rgb(58, 47, 39);
+      &::placeholder{ color: rgba(118, 100, 86, 0.5); }
+    }
+    .preview .placeholder{ color: rgba(118, 100, 86, 0.5); }
+    .error{ color: rgb(190, 45, 45); }
+    footer{
+      border-top-color: rgba(65, 52, 44, 0.08);
+      .hint{
+        color: rgb(150, 132, 118);
+        kbd{
+          background: rgba(65, 52, 44, 0.07);
+          color: rgb(118, 100, 86);
+        }
+      }
+      button.delete{ color: rgb(150, 132, 118); }
+    }
+  }
 }

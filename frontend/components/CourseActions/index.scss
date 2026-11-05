@@ -61,7 +61,6 @@
             cursor: pointer;
             text-underline-offset: 3px;
             &:hover{ text-decoration: underline; }
-            body.-bright-theme &{ color: rgb(22, 128, 99); }
           }
           .start-over-button{
             align-self: center;
@@ -76,10 +75,6 @@
             font-size: 12px;
             cursor: pointer;
             &:hover{ color: #fff; text-decoration: underline; }
-            body.-bright-theme &{
-              color: rgb(118, 100, 86);
-              &:hover{ color: rgb(26, 18, 13); }
-            }
           }
           .repetitions-due{
             display: flex;
@@ -157,9 +152,7 @@
         flex-shrink: 1;
 
         cursor: default;
-        body:not(.-bright-theme) &{
-          color: rgb(172, 181, 218);
-        }
+        color: rgb(172, 181, 218);
         a{ color: inherit; }
         > li{
           height: 25px;
@@ -277,22 +270,6 @@
             overflow-y: hidden;
             cursor: default;
             color: inherit;
-            body.-bright-theme &{
-              strong, em{
-                color: inherit !important;
-              }
-              strong, b{
-                font-weight: 700;
-              }
-              pre.ql-syntax, .ql-code-block-container, code, code *{
-                background: rgb(244, 239, 231) !important;
-                color: rgb(90, 74, 62) !important;
-              }
-              blockquote{
-                background: rgba(120, 96, 66, 0.05) !important;
-                border-left-color: rgba(120, 96, 66, 0.2);
-              }
-            }
           }
         }
       }

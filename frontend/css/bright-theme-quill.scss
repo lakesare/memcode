@@ -1,4 +1,7 @@
 body.-bright-editor-theme{
+  .quill > .ql-container > .ql-editor .ql-formula .katex-error{
+    color: rgb(205, 45, 45) !important;
+  }
   .placeholder-for-loading-image{
     --ants-color: rgb(108, 92, 231);
   }
