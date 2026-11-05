@@ -35,7 +35,8 @@ registerRoute(new NavigationRoute(
   {
     denylist: [
       // aaaaaa for fucking OAuth, don't remove bitch
-      new RegExp('/api/.*')
+      new RegExp('/api/.*'),
+      new RegExp('^/tower(/|$)')
     ]
   }
 ));
