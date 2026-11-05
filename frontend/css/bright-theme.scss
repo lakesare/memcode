@@ -789,6 +789,10 @@ body.-bright-theme{
       }
       .separator{ color: rgba(65, 52, 44, 0.35); }
     }
+    .user .user-details .tower-link{
+      color: rgb(118, 100, 86);
+      &:hover{ color: rgb(26, 18, 13); }
+    }
     .books{
       .book-stats{ color: rgb(118, 100, 86); .separator{ color: rgba(65, 52, 44, 0.35); } }
       .open-books{ color: rgb(65, 52, 44); &:hover{ color: rgb(26, 18, 13); } }

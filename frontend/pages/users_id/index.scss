@@ -90,6 +90,11 @@
           border-radius: 10px;
         }
       }
+      .tower-link{
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.7);
+        &:hover{ color: #fff; }
+      }
     }
 
     .skills{
@@ -250,6 +255,10 @@
       }
       nav{
         grid-area: settings;
+        align-self: start;
+      }
+      .tower-link{
+        grid-column: 2;
         align-self: start;
       }
     }
