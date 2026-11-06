@@ -402,11 +402,11 @@ function pathOk(mc, lr) {
 }
 const REASONS = {
   gold: 'Not enough gold.', occupied: 'Something is already there.', creep: 'An enemy is in the way.',
-  edge: 'You can’t build on the border or a gate.', block: 'That would close the last route.', paused: 'Resume the game to build.', over: 'The game is over.'
+  edge: 'You can’t build on the border or a gate.', block: 'That would close the last route.', over: 'The game is over.'
 };
 
 function tryPlace(type, r, c, commit) {
-  if (S.state >= 2) return { r, c, ok: false, reason: S.state === 2 ? 'paused' : 'over' };
+  if (S.state === 3) return { r, c, ok: false, reason: 'over' };
   const def = TT[type].levels[1];
   const hit = hitTest(r, c, def.cost);
   if (hit) return { r, c, ok: false, reason: hit };
@@ -421,7 +421,7 @@ function tryPlace(type, r, c, commit) {
   const t = {
     id: S.nextId++, type, level: 1, name: def.name, cost: def.cost, hitRate: def.hitRate, range: def.range, damage: def.damage,
     splash: def.splash, slow: def.slow, bash: def.bash, r, c, x: c * G + G, y: r * G + G, cells,
-    shotTick: 0, target: null, targets: [], tIdx: -1, override: false,
+    shotTick: 0, target: null, targets: [], tIdx: -1, override: false, kills: 0,
     angle: TT[type].rotating ? Math.random() * Math.PI * 2 : 0, upTicks: 0, upTotal: 0, upObj: null, flash: 0, removed: false
   };
   for (const i of cells) S.towerAt[i] = t;
@@ -445,9 +445,13 @@ function rangeBox(t, add) {
   }
 }
 
+function sellValue(t) {
+  const paid = t.upObj ? t.upObj.cost : t.cost;
+  return t.kills > 0 ? Math.trunc(paid * 0.75) : paid;
+}
 function sellTower(t) {
-  if (S.state >= 2) return;
-  S.gold += Math.trunc(t.cost * 0.75);
+  if (S.state === 3) return;
+  S.gold += sellValue(t);
   for (const i of t.cells) { S.cost[i] = 1; S.towerAt[i] = null; }
   rangeBox(t, false);
   t.removed = true;
@@ -460,11 +464,11 @@ function sellTower(t) {
 
 function upgradeTower(t) {
   const nx = TT[t.type].levels[t.level + 1];
-  if (!nx || t.upTicks > 0 || S.state >= 2) return;
+  if (!nx || t.upTicks > 0 || S.state === 3) return;
   const price = nx.cost - t.cost;
   if (S.gold < price) return;
   S.gold -= price;
-  if (S.state === 1) { t.upObj = nx; t.upTotal = t.upTicks = (2 + (t.level - 1) * 4) * 24; }
+  if (S.state >= 1) { t.upObj = nx; t.upTotal = t.upTicks = (2 + (t.level - 1) * 4) * 24; }
   else applyUpgrade(t, nx);
 }
 function applyUpgrade(t, nx) {
@@ -554,6 +558,7 @@ function creepTick(cr) {
 }
 function killCreep(cr) {
   S.gold += cr.bounty; S.score += cr.bounty; S.kills++;
+  if (cr.lastHit) cr.lastHit.kills++;
   if (cr.bounty > 0) S.fx.push({ kind: 'text', x: cr.x, y: cr.y - 8, text: '+' + cr.bounty, life: 0, max: 30 });
   S.fx.push({ kind: 'ring', x: cr.x, y: cr.y, r0: 2, r1: 9 * cr.size / 100, life: 0, max: 10, color: KINDS[cr.kind].color, lw: 1.2 });
   if (cr.spawnLevel < cr.spawnMax) spawnChildren(cr);
@@ -647,9 +652,9 @@ function towerTick(t) {
 }
 function fire(t, cr, x, y) {
   t.flash = 4;
-  if (t.type === 6) { S.shots.push({ type: 6, x: t.x, y: t.y, damage: t.damage, splash: t.splash, bash: t.bash, life: 0, bashed: false }); return; }
+  if (t.type === 6) { S.shots.push({ type: 6, tower: t, x: t.x, y: t.y, damage: t.damage, splash: t.splash, bash: t.bash, life: 0, bashed: false }); return; }
   S.shots.push({
-    type: t.type, x, y, target: cr, lastX: cr.x, lastY: cr.y, damage: t.damage, splash: t.splash, slow: t.slow,
+    type: t.type, tower: t, x, y, target: cr, lastX: cr.x, lastY: cr.y, damage: t.damage, splash: t.splash, slow: t.slow,
     hitAir: t.type !== 2, hitGround: t.type !== 4, speed: SHOT_SPEED[t.type], accel: SHOT_ACCEL[t.type], trail: []
   });
   cr.shotHealth -= t.damage;
@@ -660,7 +665,7 @@ function shotTick(s) {
       for (const cr of S.creeps) {
         if (cr.removed || cr.waiting || cr.flying) continue;
         if (Math.hypot(s.x - cr.x, s.y - cr.y) <= s.splash) {
-          cr.shotHealth -= s.damage; cr.health -= s.damage;
+          cr.shotHealth -= s.damage; cr.health -= s.damage; cr.lastHit = s.tower;
           if (s.bash > 0 && s.bash > Math.random() * 100) cr.bashTicks = 64;
         }
       }
@@ -683,7 +688,7 @@ function impact(s) {
   S.fx.push({ kind: 'ring', x: s.x, y: s.y, r0: 1, r1: s.splash ? Math.max(b[1], s.splash) : b[1], life: 0, max: b[2], color: b[0], lw: s.splash ? 1 : 0.8 });
   if (s.splash === 0) {
     if (s.target) {
-      s.target.health -= s.damage;
+      s.target.health -= s.damage; s.target.lastHit = s.tower;
       if (s.slow > 0 && !s.target.immune) { s.target.slowRatio = (100 - s.slow) / 100; s.target.slowTicks = 100; }
     }
   } else {
@@ -693,7 +698,7 @@ function impact(s) {
       if (ok && cr.immune) ok = !s.slow;
       if (!ok || Math.hypot(s.x - cr.x, s.y - cr.y) > s.splash) continue;
       if (cr !== s.target) cr.shotHealth -= s.damage;
-      cr.health -= s.damage;
+      cr.health -= s.damage; cr.lastHit = s.tower;
       if (s.slow > 0) { cr.slowRatio = (100 - s.slow) / 100; cr.slowTicks = 100; }
     }
   }
@@ -946,13 +951,6 @@ function render() {
   g.drawImage(bg, 0, 0);
   g.setTransform(K, 0, 0, K, K * MG, K * MG);
 
-  if (UI.build) {
-    g.strokeStyle = 'rgba(241,234,216,.045)'; g.lineWidth = 0.6; g.beginPath();
-    for (let c = 1; c < COLS; c++) { g.moveTo(c * G, G); g.lineTo(c * G, BH - G); }
-    for (let r = 1; r < ROWS; r++) { g.moveTo(G, r * G); g.lineTo(BW - G, r * G); }
-    g.stroke();
-  }
-
   for (const t of S.towers) {
     if (t.type === 7) continue;
     g.globalAlpha = t.upTicks > 0 ? 0.35 : 1;
@@ -1120,7 +1118,7 @@ function buildView(key) {
     const maxLv = def.levels.length - 1;
     detailEl.innerHTML = `
       <div class="head"><canvas></canvas><div><h3>${t.name}</h3><p class="sub">${t.type === 7 ? 'Wall' : 'Level ' + t.level + ' of ' + maxLv}</p></div></div>
-      ${kvHTML(statRows(t.type, t, t.upObj || nx))}
+      ${kvHTML(t.type === 7 ? statRows(7) : statRows(t.type, t, t.upObj || nx).concat([['Kills', '<span data-r="kills"></span>']]))}
       ${nx ? `<p class="status" data-r="status"></p><div class="bar" data-r="barwrap" hidden><i data-r="bar"></i></div>` : (t.type === 7 ? '' : '<p class="status good">Fully upgraded.</p>')}
       <div class="row">${nx ? `<button class="primary" type="button" data-act="upgrade" data-r="upgrade">Upgrade</button>` : '<span></span>'}<button type="button" data-act="sell" data-r="sell">Sell</button></div>`;
     drawIcon(detailEl.querySelector('.head canvas'), t.type);
@@ -1146,7 +1144,7 @@ function updateView() {
   if (UI.build) {
     const gh = UI.ghost, lv = TT[UI.build].levels[1];
     let msg, cls = '';
-    if (S.state >= 2) { msg = REASONS[S.state === 2 ? 'paused' : 'over']; cls = 'bad'; }
+    if (S.state === 3) { msg = REASONS.over; cls = 'bad'; }
     else if (!gh) { msg = S.gold < lv.cost ? REASONS.gold : (UI.hover ? 'Point at the board to preview.' : (UI.oneTap ? 'Tap the board to build.' : 'Tap the board to preview.')); cls = S.gold < lv.cost ? 'bad' : ''; }
     else if (gh.ok) { msg = UI.hover ? 'Click to build.' : 'Tap the preview again, or press Build.'; cls = 'good'; }
     else { msg = REASONS[gh.reason]; cls = 'bad'; }
@@ -1154,7 +1152,7 @@ function updateView() {
     setDis(R.confirm, !(gh && gh.ok));
   } else if (UI.sel && UI.sel.t) {
     const t = UI.sel.t, nx = TT[t.type].levels[t.level + 1];
-    const busy = S.state >= 2;
+    const busy = S.state === 3;
     if (nx && R.upgrade) {
       const price = nx.cost - t.cost;
       if (t.upTicks > 0) {
@@ -1164,12 +1162,13 @@ function updateView() {
       } else {
         R.barwrap.hidden = true;
         const cantPay = S.gold < price;
-        setT(R.status, busy ? 'Resume the game to upgrade.' : (cantPay ? `Needs ${price - S.gold} more gold.` : `Next: ${nx.name}${S.state === 1 ? ' · takes ' + ((2 + (t.level - 1) * 4) * 24 / FPS).toFixed(1) + ' s' : ' · instant before the start'}`));
+        setT(R.status, busy ? REASONS.over : (cantPay ? `Needs ${price - S.gold} more gold.` : `Next: ${nx.name}${S.state >= 1 ? ' · takes ' + ((2 + (t.level - 1) * 4) * 24 / FPS).toFixed(1) + ' s' : ' · instant before the start'}`));
         R.status.className = 'status' + (busy || cantPay ? ' bad' : '');
         setT(R.upgrade, `Upgrade · ${price}`); setDis(R.upgrade, busy || cantPay);
       }
     }
-    setT(R.sell, `Sell · +${Math.trunc(t.cost * 0.75)}`); setDis(R.sell, busy);
+    setT(R.kills, t.kills);
+    setT(R.sell, `Sell · +${sellValue(t)}`); setDis(R.sell, busy);
   } else if (UI.sel && UI.sel.cr) {
     const cr = UI.sel.cr;
     setT(R.hp, `${Math.max(0, Math.ceil(cr.health))} / ${cr.startHealth}`);
@@ -1278,7 +1277,7 @@ function updateHUD() {
     const type = +b.dataset.type;
     b.classList.toggle('on', UI.build === type);
     b.setAttribute('aria-pressed', UI.build === type ? 'true' : 'false');
-    const dis = S.gold < TT[type].levels[1].cost || S.state >= 2;
+    const dis = S.gold < TT[type].levels[1].cost || S.state === 3;
     b.style.opacity = dis ? '.45' : '';
   }
   if (wavesDirty) renderWaves();
@@ -1350,21 +1349,21 @@ canvas.addEventListener('pointerdown', e => {
   UI.hover = e.pointerType !== 'touch';
   const p = toBoard(e);
   down = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, startOnGhost: onGhost(p) };
-  if (UI.build && S.state < 2 && !down.startOnGhost) setGhost(p);
+  if (UI.build && S.state !== 3 && !down.startOnGhost) setGhost(p);
 });
 canvas.addEventListener('pointermove', e => {
   UI.hover = e.pointerType !== 'touch';
-  if (!down) { if (UI.hover && UI.build && S.state < 2) setGhost(toBoard(e)); return; }
+  if (!down) { if (UI.hover && UI.build && S.state !== 3) setGhost(toBoard(e)); return; }
   if (down.id !== e.pointerId) return;
   if (Math.hypot(e.clientX - down.sx, e.clientY - down.sy) > 8) down.moved = true;
-  if (UI.build && S.state < 2 && down.moved) setGhost(toBoard(e));
+  if (UI.build && S.state !== 3 && down.moved) setGhost(toBoard(e));
 });
 canvas.addEventListener('pointerup', e => {
   if (!down || down.id !== e.pointerId) return;
   const d = down; down = null;
   const p = toBoard(e);
   if (UI.build) {
-    if (S.state >= 2) return;
+    if (S.state === 3) return;
     if (UI.oneTap) { setGhost(p); confirmGhost(); }
     else if (d.startOnGhost && !d.moved) confirmGhost();
     else setGhost(p);
