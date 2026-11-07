@@ -29,6 +29,12 @@ const LONG_PRESS_MS = 350;
 const LONG_PRESS_SLOP = 10;
 const zoneLeftOf = (visibleRight) => `calc(${visibleRight * 100}% - ${STRIP_WIDTH}px)`;
 
+const shownNeighbourOf = (page, step, nOfPages, hiddenPages) => {
+  let next = page + step;
+  while (hiddenPages && hiddenPages.has(next)) next += step;
+  return next >= 1 && next <= nOfPages ? next : null;
+};
+
 class PdfPage extends React.PureComponent {
   static propTypes = {
     pageNumber: PropTypes.number.isRequired,
@@ -200,6 +206,7 @@ class PdfViewer extends React.Component {
     // [claude comment] (true) when a mark started by holding a finger still begins, (false) the moment that finger lifts - the toolbar's marker button is lit meanwhile
     onLongPressDrawing: PropTypes.func,
     ifReadBarsShown: PropTypes.bool.isRequired,
+    hiddenPages: PropTypes.object,
     onBookmarkClick: PropTypes.func.isRequired,
     selectedBookmark: PropTypes.object,
     onBookmarkMenuClick: PropTypes.func.isRequired,
@@ -262,6 +269,7 @@ class PdfViewer extends React.Component {
   componentWillUnmount = () => {
     this.unmounted = true;
     this.cancelLongPress();
+    if (this.stroke) clearTimeout(this.stroke.wholePageTimer);
     clearInterval(this.watchdog);
     clearTimeout(this.swipeTimeout);
     document.removeEventListener('keydown', this.onKeyDown);
@@ -286,8 +294,12 @@ class PdfViewer extends React.Component {
     }
   }
 
-  previousPage = () => this.goToPage(this.targetPage - 1)
-  nextPage     = () => this.goToPage(this.targetPage + 1)
+  neighbourOf = (page, step) => shownNeighbourOf(page, step, this.props.pageSizes.length, this.props.hiddenPages)
+
+  wantedPages = () => [this.state.page, this.neighbourOf(this.state.page, 1), this.neighbourOf(this.state.page, -1)].filter(Boolean)
+
+  previousPage = () => this.goToPage(this.neighbourOf(this.targetPage, -1) || this.targetPage)
+  nextPage     = () => this.goToPage(this.neighbourOf(this.targetPage, 1) || this.targetPage)
 
   onKeyDown = (event) => {
     if (event.target.closest && event.target.closest('input, textarea, [contenteditable="true"]')) return;
@@ -310,7 +322,7 @@ class PdfViewer extends React.Component {
     if (this.props.trimMode === 'off') return [0, 1];
     if (this.props.trimMode === 'manual') return this.props.manualTrim || [0, 1];
     if (!this.state.autoTrim || !this.props.ifReadBarsShown) return this.state.autoTrim;
-    // [claude comment] with reading bars on, the automatic trim leaves room for the strip right of the text: extra solves extra * sheetWidth = STRIP_WIDTH
+    // [claude comment] with progress bars on, the automatic trim leaves room for the strip right of the text: extra solves extra * sheetWidth = STRIP_WIDTH
     const [left, right] = this.state.autoTrim;
     const extra = STRIP_WIDTH * (right - left) / Math.max(1, this.pageWidth() - STRIP_WIDTH);
     return [left, Math.min(1, right + extra)];
@@ -446,7 +458,7 @@ class PdfViewer extends React.Component {
   showAndSchedule = () => {
     if (this.state.containerWidth === 0 || this.unmounted) return;
     const page = this.state.page;
-    const wanted = [page, page + 1, page - 1].filter((n) => n >= 1 && n <= this.props.pageSizes.length);
+    const wanted = this.wantedPages();
     if (this.props.trimMode === 'auto') this.requestAutoTrim();
     // [claude comment] bookmarked pages are drawn ahead of time and kept (as small images), so jumping to a bookmark is instant
     const kept = new Set(this.props.bookmarks.map((b) => b.page));
@@ -520,7 +532,7 @@ class PdfViewer extends React.Component {
       this.pages[pageNumber] = { img, url, key };
       delete this.renderAttempts[pageNumber];
       // [claude comment] a page drawn ahead of time gives back its decoded scan right away - toBlob above already read the finished drawing
-      if (Math.abs(pageNumber - this.state.page) > 1) page.cleanup();
+      if (!this.wantedPages().includes(pageNumber)) page.cleanup();
     } catch (error) {
       if (!job.cancelled && !(error && error.name === 'RenderingCancelledException')) {
         console.error(`Page ${pageNumber}:`, error);
@@ -553,7 +565,7 @@ class PdfViewer extends React.Component {
   // [claude comment] a decoded 600dpi scan is ~80MB, so a page that's no longer current or a neighbour gives it back - never right after drawing, the browser may still be painting from it
   releasePage = (pageNumber) => {
     this.props.pdfDocument.getPage(pageNumber).then((page) => {
-      const ifNeeded = Math.abs(pageNumber - this.state.page) <= 1 || (this.rendering && this.rendering.pageNumber === pageNumber);
+      const ifNeeded = this.wantedPages().includes(pageNumber) || (this.rendering && this.rendering.pageNumber === pageNumber);
       if (!this.unmounted && !ifNeeded) page.cleanup();
     }).catch(() => {});
   }
@@ -634,7 +646,7 @@ class PdfViewer extends React.Component {
       return;
     }
     event.preventDefault();
-    const ifNoNeighbour = (dx < 0 && this.state.page >= this.props.pageSizes.length) || (dx > 0 && this.state.page <= 1);
+    const ifNoNeighbour = !this.neighbourOf(this.state.page, dx < 0 ? 1 : -1);
     swipe.dx = ifNoNeighbour ? dx * 0.25 : dx;
     swipe.samples = [...swipe.samples.slice(-4), [Date.now(), x]];
     this.pagesEl.style.transition = 'none';
@@ -650,9 +662,9 @@ class PdfViewer extends React.Component {
     const [t1, x1] = swipe.samples[swipe.samples.length - 1];
     const velocity = (x1 - x0) / Math.max(1, t1 - t0);
     const direction = swipe.dx < 0 ? 1 : -1;
-    const target = this.state.page + direction;
+    const target = this.neighbourOf(this.state.page, direction);
     const ifFarEnough = Math.abs(swipe.dx) > this.pageWidth() * 0.25 || (Math.abs(swipe.dx) > 30 && Math.abs(velocity) > 0.4 && Math.sign(velocity) === -direction);
-    if (ifFarEnough && target >= 1 && target <= this.props.pageSizes.length) {
+    if (ifFarEnough && target) {
       this.pagesEl.style.transition = `transform ${SWIPE_TURN_MS}ms ease-out`;
       this.pagesEl.style.transform = `translateX(${-direction * (this.pageWidth() + PEEK_GAP)}px)`;
       clearTimeout(this.swipeTimeout);
@@ -684,8 +696,8 @@ class PdfViewer extends React.Component {
     if (!this.pageEl) return;
     this.pagesEl.querySelectorAll('.page-peek').forEach((el) => el.remove());
     const top = Math.max(this.pageEl.offsetTop, this.scrollerEl.scrollTop + PAGE_PADDING_TOP);
-    [this.state.page - 1, this.state.page + 1].forEach((n) => {
-      if (n < 1 || n > this.props.pageSizes.length) return;
+    [this.neighbourOf(this.state.page, -1), this.neighbourOf(this.state.page, 1)].forEach((n) => {
+      if (!n) return;
       const layout = this.layoutOf(n);
       const peek = document.createElement('div');
       peek.className = 'page-peek';
@@ -800,7 +812,9 @@ class PdfViewer extends React.Component {
       barEl.style.top = `${y}px`;
       barEl.style.height = '0px';
       pageEl.querySelector('.sheet').appendChild(barEl);
-      this.stroke = { pointerId: event.pointerId, pageNumber, rect, points: [[x, y]], barEl, startClient: [event.clientX, event.clientY] };
+      const stroke = { pointerId: event.pointerId, pageNumber, rect, points: [[x, y]], barEl, startClient: [event.clientX, event.clientY] };
+      stroke.wholePageTimer = setTimeout(() => this.fillPage(stroke), LONG_PRESS_MS);
+      this.stroke = stroke;
       return;
     }
     const liveLayer = pageEl.querySelector('.live-layer');
@@ -809,6 +823,14 @@ class PdfViewer extends React.Component {
     pathEl.setAttribute('stroke-width', String(DEFAULT_MARKER_WIDTH * rect.height));
     liveLayer.appendChild(pathEl);
     this.stroke = { pointerId: event.pointerId, pageNumber, rect, points: [[x, y]], pathEl, startClient: [event.clientX, event.clientY] };
+  }
+
+  fillPage = (stroke) => {
+    if (this.stroke !== stroke || this.unmounted) return;
+    stroke.ifWholePage = true;
+    stroke.barEl.style.top = '0px';
+    stroke.barEl.style.height = `${stroke.rect.height}px`;
+    if (navigator.vibrate) navigator.vibrate(12);
   }
 
   onPointerMove = (event) => {
@@ -838,6 +860,8 @@ class PdfViewer extends React.Component {
       }
       (events.length ? events : [event]).forEach((e) => this.stroke.points.push([e.clientX - rect.left, e.clientY - rect.top]));
       if (this.stroke.barEl) {
+        if (this.stroke.ifWholePage) return;
+        if (Math.hypot(event.clientX - this.stroke.startClient[0], event.clientY - this.stroke.startClient[1]) > LONG_PRESS_SLOP) clearTimeout(this.stroke.wholePageTimer);
         const ys = this.stroke.points.map((p) => p[1]);
         this.stroke.barEl.style.top = `${Math.min(...ys)}px`;
         this.stroke.barEl.style.height = `${Math.max(...ys) - Math.min(...ys)}px`;
@@ -865,6 +889,7 @@ class PdfViewer extends React.Component {
   finishStroke = async (ifCancelled) => {
     const stroke = this.stroke;
     this.stroke = null;
+    clearTimeout(stroke.wholePageTimer);
     if (stroke.ifLongPress && this.props.onLongPressDrawing) this.props.onLongPressDrawing(false);
     if (stroke.erasedIds) return;
     const liveEl = stroke.barEl ? stroke.barEl : stroke.pathEl;
@@ -884,7 +909,7 @@ class PdfViewer extends React.Component {
     }
     // [claude comment] a tap (no real movement) with the marker removes the highlight under it, there's no separate eraser
     const [x0, y0] = stroke.points[0];
-    const ifTap = stroke.points.every(([x, y]) => Math.hypot(x - x0, y - y0) < 6);
+    const ifTap = !stroke.ifWholePage && stroke.points.every(([x, y]) => Math.hypot(x - x0, y - y0) < 6);
     if (ifTap) {
       liveEl.remove();
       this.tapAt(...stroke.startClient);
@@ -892,7 +917,7 @@ class PdfViewer extends React.Component {
     }
     const textLines = await this.textLinesOf(stroke.pageNumber);
     if (stroke.barEl) {
-      const ys = stroke.points.map((p) => p[1] / stroke.rect.height);
+      const ys = stroke.ifWholePage ? [0, 1] : stroke.points.map((p) => p[1] / stroke.rect.height);
       const metrics = this.pageMetricsOf(stroke.pageNumber);
       const readMarks = this.props.highlights.filter((h) => h.page === stroke.pageNumber && h.color === READ_MARK_COLOR);
       const mark = toReadMark(Math.min(...ys), Math.max(...ys), textLines, metrics ? metrics.spacing : 0.022, readMarks);
@@ -1069,4 +1094,5 @@ const freeCanvas = (canvas) => {
   canvas.height = 0;
 };
 
+export { shownNeighbourOf };
 export default PdfViewer;

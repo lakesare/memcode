@@ -11,7 +11,7 @@ import {
 } from '~/services/epub/epubMarks';
 import { READ_MARK_COLOR, ERASER_COLOR } from '~/services/pdf/geometry';
 import { textLinesOf } from '~/services/pdf/textLinesOf';
-import PdfViewer from '~/components/PdfViewer';
+import PdfViewer, { shownNeighbourOf } from '~/components/PdfViewer';
 import PdfSearch from '~/components/PdfSearch';
 import PdfFlashcards from '~/components/PdfFlashcards';
 import PdfFlashcardList from '~/components/PdfFlashcards/PdfFlashcardList';
@@ -98,6 +98,8 @@ class PdfReader extends React.Component {
     ifMoreMenuOpen: false,
     moveFolders: null,
     ifReadBarsShown: readSetting('ifReadBarsShown', true),
+    hiddenPages: null,
+    fullyReadPages: new Set(),
     ifFingerDrawing: readSetting('ifFingerDrawing', false),
     theme: READER_THEMES[readSetting('theme', 'paper')] ? readSetting('theme', 'paper') : 'paper',
     ifTrimOptionsOpen: false,
@@ -126,7 +128,8 @@ class PdfReader extends React.Component {
     if (this.props.focus && (!prevProps.focus || prevProps.focus.key !== this.props.focus.key)) {
       this.setState({ focus: this.props.focus, bookmarkPopover: null });
     }
-    if (this.state.ifPageGridOpen && (!prevState.ifPageGridOpen || prevState.highlights !== this.state.highlights)) {
+    const ifReadSegmentsNeeded = (state) => state.ifPageGridOpen || (state.ifMoreMenuOpen && !!state.hiddenPages);
+    if (ifReadSegmentsNeeded(this.state) && (!ifReadSegmentsNeeded(prevState) || prevState.highlights !== this.state.highlights)) {
       this.loadReadSegments();
     }
   }
@@ -260,6 +263,7 @@ class PdfReader extends React.Component {
     }
     const viewed = this.viewer ? this.viewer.getPosition() : { page: this.state.viewedPage, y: 0 };
     const viewedAnchor = positionAt(this.state.epubIndex, viewed.page, viewed.y);
+    const ifHiding = !!this.state.hiddenPages;
     this.relayingOut = true;
     this.setState({ textSize, relayout: { loaded: 0, total: 0 } });
     try {
@@ -275,9 +279,9 @@ class PdfReader extends React.Component {
           pdfDocument: laid.pdfDocument, pageSizes: laid.pageSizes, epubIndex: index, epubDisplayWidth: layout.displayWidth,
           highlights: shown.highlights, bookmarks: shown.bookmarks, pageColors: pageColorsInLayoutOf(index, state.epubStoredPageColors),
           focus: { ...place, key: `relayout-${Date.now()}` }, viewedPage: place.page,
-          layoutKey: state.layoutKey + 1, relayout: null, searchMark: null, selectedBookmark: null, bookmarkPopover: null
+          layoutKey: state.layoutKey + 1, relayout: null, searchMark: null, selectedBookmark: null, bookmarkPopover: null, hiddenPages: state.hiddenPages && new Set()
         };
-      });
+      }, () => ifHiding && this.hideReadPages());
     } catch (error) {
       console.error('Laying the book out again:', error);
       if (!this.unmounted) this.setState({ relayout: null });
@@ -556,6 +560,34 @@ class PdfReader extends React.Component {
     writeSetting('ifReadBarsShown', ifReadBarsShown);
   }
 
+  hideReadPages = async () => {
+    const hiddenPages = await this.loadReadSegments();
+    if (!this.unmounted) this.setState({ hiddenPages });
+    return hiddenPages;
+  }
+
+  toggleReadPagesHidden = () => {
+    if (this.state.hiddenPages) {
+      this.setState({ hiddenPages: null });
+    } else {
+      this.onHideReadPagesClick();
+    }
+  }
+
+  onHideReadPagesClick = async () => {
+    const hiddenPages = await this.hideReadPages();
+    const page = this.state.viewedPage;
+    const nOfPages = this.state.pageSizes.length;
+    if (hiddenPages.size === 0) {
+      this.showToast('No page is fully read yet');
+    } else if (hiddenPages.has(page)) {
+      const unreadPage = shownNeighbourOf(page, 1, nOfPages, hiddenPages) || shownNeighbourOf(page, -1, nOfPages, hiddenPages);
+      if (unreadPage) this.goToPage(unreadPage);
+    }
+  }
+
+  nOfNewlyReadPages = () => (this.state.hiddenPages ? [...this.state.fullyReadPages].filter((page) => !this.state.hiddenPages.has(page)).length : 0)
+
   showMoveFolders = () => {
     readerCache.getMyFolders()
       .then((folders) => !this.unmounted && this.setState({ moveFolders: folders }))
@@ -713,7 +745,10 @@ class PdfReader extends React.Component {
         .filter(([from, to]) => to - from > 0.005)
         .sort((a, b) => a[0] - b[0]);
     }));
-    if (!this.unmounted) this.setState({ readSegments });
+    const ifCoversAll = (segments) => segments.reduce((at, [from, to]) => (from <= at + 0.001 ? Math.max(at, to) : at), 0) >= 0.999;
+    const fullyReadPages = new Set(Object.keys(readSegments).filter((page) => ifCoversAll(readSegments[page])).map(Number));
+    if (!this.unmounted) this.setState({ readSegments, fullyReadPages });
+    return fullyReadPages;
   }
 
   readBackgroundOf = (page) => {
@@ -734,6 +769,7 @@ class PdfReader extends React.Component {
   renderPageGrid = () => {
     const bookmarkedPages = new Set(this.state.bookmarks.map((b) => b.page));
     const viewedPage = this.state.viewedPage;
+    const hiddenPages = this.state.hiddenPages || new Set();
     return <div className="page-grid-popup" role="dialog" aria-label="Go to page">
       <div className="page-color-row">
         <span className="label">Colour p. {viewedPage}</span>
@@ -755,10 +791,11 @@ class PdfReader extends React.Component {
       >
       {this.state.pageSizes.map((_, index) => {
         const page = index + 1;
+        if (hiddenPages.has(page) && page !== viewedPage) return null;
         return <button
           type="button"
           key={page}
-          className={`${page === this.state.viewedPage ? '-current' : ''} ${this.state.pageColors[page] ? '-colored' : ''}`}
+          className={`${page === this.state.viewedPage ? '-current' : ''} ${this.state.pageColors[page] ? '-colored' : ''} ${hiddenPages.has(page) ? '-hidden' : ''}`}
           style={this.state.pageColors[page] ? { '--page-color': this.state.pageColors[page] } : { '--read-background': this.readBackgroundOf(page) || undefined }}
           onClick={() => this.goToPage(page)}
         >
@@ -767,6 +804,13 @@ class PdfReader extends React.Component {
         </button>;
       })}
       </div>
+      {
+        hiddenPages.size > 0 &&
+        <div className="hidden-pages-row">
+          <span className="label">{hiddenPages.size} read {hiddenPages.size === 1 ? 'page' : 'pages'} hidden</span>
+          <button type="button" onClick={() => this.setState({ hiddenPages: null })}>Show</button>
+        </div>
+      }
     </div>;
   }
 
@@ -841,7 +885,7 @@ class PdfReader extends React.Component {
       {
         this.state.status === 'success' &&
         <div className="pager">
-          <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.previousPage()} disabled={this.state.viewedPage <= 1} aria-label="Previous page">
+          <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.previousPage()} disabled={!shownNeighbourOf(this.state.viewedPage, -1, this.state.pageSizes.length, this.state.hiddenPages)} aria-label="Previous page">
             {icons.back}
           </button>
           <button
@@ -853,7 +897,7 @@ class PdfReader extends React.Component {
             {this.state.viewedPage} <span className="of">/ {this.state.pageSizes.length}</span>
           </button>
           {this.state.ifPageGridOpen && this.renderPageGrid()}
-          <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.nextPage()} disabled={this.state.viewedPage >= this.state.pageSizes.length} aria-label="Next page">
+          <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.nextPage()} disabled={!shownNeighbourOf(this.state.viewedPage, 1, this.state.pageSizes.length, this.state.hiddenPages)} aria-label="Next page">
             {icons.forward}
           </button>
         </div>
@@ -917,8 +961,17 @@ class PdfReader extends React.Component {
             <span className="more-menu" role="menu">
               <button type="button" role="menuitem" onClick={this.showMoveFolders}>Move to folder</button>
               <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
-                Reading bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>
+                Progress bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>
               </button>
+              <button type="button" role="menuitemcheckbox" aria-checked={!!this.state.hiddenPages} onClick={this.toggleReadPagesHidden}>
+                Hide read pages<span className="value">{this.state.hiddenPages ? 'on' : 'off'}</span>
+              </button>
+              {
+                this.nOfNewlyReadPages() > 0 &&
+                <button type="button" role="menuitem" className="sub-action" onClick={this.onHideReadPagesClick}>
+                  Hide {this.nOfNewlyReadPages()} newly read {this.nOfNewlyReadPages() === 1 ? 'page' : 'pages'}
+                </button>
+              }
               <span className="theme-row">
                 Theme
                 <span className="segmented" role="radiogroup" aria-label="Theme">
@@ -1089,6 +1142,7 @@ class PdfReader extends React.Component {
               ifFingerDrawing={this.state.ifFingerDrawing}
               onLongPressDrawing={(ifLongPressDrawing) => this.setState({ ifLongPressDrawing })}
               ifReadBarsShown={this.state.ifReadBarsShown}
+              hiddenPages={this.state.hiddenPages}
               onBookmarkClick={this.onBookmarkClick}
               selectedBookmark={this.state.selectedBookmark}
               onBookmarkMenuClick={this.onBookmarkMenuClick}
