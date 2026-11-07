@@ -474,7 +474,8 @@ h2{font:400 12px/1.2 var(--ui);letter-spacing:1px;text-transform:uppercase;margi
 @media (prefers-reduced-motion:reduce){button:not(:disabled):active{transform:none}.progress i{transition:none}}
 </style>
 <style>
-.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px}
+.brand h1{white-space:nowrap}
 .brand .skins{display:flex;gap:2px;flex:none}
 .brand .skin{width:30px;height:30px;min-height:30px;padding:3px;border-radius:50%;background:transparent;border:2px solid transparent;letter-spacing:0}
 .brand .skin:not(:disabled):hover{border-color:currentColor;background:transparent}
@@ -2179,6 +2180,7 @@ if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(document.q
 setSkin(document.documentElement.dataset.skin);
 if (!loadGame()) newGame();
 layout();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/tower-sw.js', { scope: '/tower' }).catch(() => {});
 let last = performance.now(), acc = 0, ghostClock = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
