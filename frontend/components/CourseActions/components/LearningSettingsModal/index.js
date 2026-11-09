@@ -1,7 +1,6 @@
 import api from '~/api';
 
 import TogglerAndModal from '~/components/TogglerAndModal';
-import Select from '~/components/Select';
 
 import css from './index.scss';
 
@@ -22,10 +21,18 @@ class LearningSettingsModal extends React.Component {
 
   // [claude comment] repeatEveryHours is null in spaced repetition, so the mode gets its own form field
   formStateFromProps() {
+    const hours = this.props.courseUserIsLearning.repeatEveryHours || DEFAULT_REPEAT_EVERY_HOURS;
+    const ifDays = hours % 24 === 0;
     return {
-      repeatMode: this.props.courseUserIsLearning.repeatEveryHours ? 'fixed' : 'sm2',
-      repeatEveryHours: this.props.courseUserIsLearning.repeatEveryHours || DEFAULT_REPEAT_EVERY_HOURS
+      repeatMode:  this.props.courseUserIsLearning.repeatEveryHours ? 'fixed' : 'sm2',
+      repeatEvery: ifDays ? hours / 24 : hours,
+      repeatUnit:  ifDays ? 'days' : 'hours'
     };
+  }
+
+  repeatEveryHours = () => {
+    const { repeatEvery, repeatUnit } = this.state.formState;
+    return Number.parseInt(repeatEvery, 10) * (repeatUnit === 'days' ? 24 : 1);
   }
 
   savedMode = () =>
@@ -36,10 +43,10 @@ class LearningSettingsModal extends React.Component {
 
   isDirty = () => {
     const saved = this.formStateFromProps();
-    const { repeatMode, repeatEveryHours } = this.state.formState;
+    const { repeatMode, repeatEvery, repeatUnit } = this.state.formState;
     if (repeatMode !== saved.repeatMode) return true;
 
-    return repeatMode === 'fixed' && String(repeatEveryHours) !== String(saved.repeatEveryHours);
+    return repeatMode === 'fixed' && (String(repeatEvery) !== String(saved.repeatEvery) || repeatUnit !== saved.repeatUnit);
   }
 
   updateFormState = (formState) =>
@@ -49,9 +56,9 @@ class LearningSettingsModal extends React.Component {
     const formState = this.state.formState;
 
     if (formState.repeatMode === 'fixed') {
-      const hours = String(formState.repeatEveryHours).trim();
-      if (!/^\d+$/.test(hours) || Number.parseInt(hours, 10) < 1) {
-        this.setState({ validationError: 'Please enter a whole number of hours, at least 1.' });
+      const amount = String(formState.repeatEvery).trim();
+      if (!/^\d+$/.test(amount) || Number.parseInt(amount, 10) < 1) {
+        this.setState({ validationError: `Please enter a whole number of ${formState.repeatUnit}, at least 1.` });
         return;
       }
     }
@@ -60,7 +67,7 @@ class LearningSettingsModal extends React.Component {
       false,
       {
         id: this.props.courseUserIsLearning.id,
-        repeatEveryHours: formState.repeatMode === 'fixed' ? formState.repeatEveryHours : null
+        repeatEveryHours: formState.repeatMode === 'fixed' ? this.repeatEveryHours() : null
       }
     )
       .then((payload) => {
@@ -76,58 +83,70 @@ class LearningSettingsModal extends React.Component {
     closeModal();
   }
 
-  renderSettingsTab = (closeModal) =>
-    <div className="settings-tab">
-      <section className="part-of-the-website">
-        <h2 className="title">This course only</h2>
+  renderChoice = (name, fieldName, options) =>
+    <span className="choice" role="radiogroup" aria-label={name}>
+      {options.map(({ value, label }) =>
+        <button
+          type="button"
+          role="radio"
+          key={value}
+          className={this.state.formState[fieldName] === value ? '-active' : ''}
+          aria-checked={this.state.formState[fieldName] === value}
+          onClick={() => this.updateFormState({ ...this.state.formState, [fieldName]: value })}
+        >{label}</button>
+      )}
+    </span>
 
+  renderSettingsTab = (closeModal) =>
+    <>
+      <section className="group">
+        <h3 className="group-title">This course only</h3>
         <div className="settings">
           <div className="setting">
-            <div className="comment">
-              Review schedule
-            </div>
-            <Select
-              value={this.state.formState.repeatMode}
-              updateValue={(val) => this.updateFormState({ ...this.state.formState, repeatMode: val })}
-              options={[
-                { value: 'sm2', label: 'Spaced repetition' },
-                { value: 'fixed', label: 'Fixed interval' },
-              ]}
-            />
+            <span className="name_and_hint"><span className="name">Review schedule</span></span>
+            {this.renderChoice('Review schedule', 'repeatMode', [
+              { value: 'sm2',   label: 'Spaced repetition' },
+              { value: 'fixed', label: 'Fixed interval' }
+            ])}
           </div>
 
           {
             this.state.formState.repeatMode === 'fixed' &&
             <div className="setting">
-              <div className="comment">
-                Hours between repetitions
-              </div>
-              <input
-                className="hours-input"
-                type="number"
-                min="1"
-                value={this.state.formState.repeatEveryHours}
-                onChange={(event) =>
-                  this.updateFormState({ ...this.state.formState, repeatEveryHours: event.target.value })
-                }
-              />
+              <span className="name_and_hint"><span className="name">Repeat every</span></span>
+              <span className="interval">
+                <input
+                  className="text-input"
+                  type="number"
+                  min="1"
+                  aria-label="Repeat every"
+                  value={this.state.formState.repeatEvery}
+                  onChange={(event) =>
+                    this.updateFormState({ ...this.state.formState, repeatEvery: event.target.value })
+                  }
+                />
+                {this.renderChoice('Unit', 'repeatUnit', [
+                  { value: 'hours', label: 'Hours' },
+                  { value: 'days',  label: 'Days' }
+                ])}
+              </span>
             </div>
           }
         </div>
-
-        {
-          this.state.validationError &&
-          <div className="validation-error">{this.state.validationError}</div>
-        }
-
-        {
-          this.ifProgressWillBeReset() &&
-          <div className="reset-warning">
-            Switching schedules unlearns every flashcard of this course - you'll go
-            through them from scratch. This can't be undone.
-          </div>
-        }
       </section>
+
+      {
+        this.state.validationError &&
+        <div className="validation-error">{this.state.validationError}</div>
+      }
+
+      {
+        this.ifProgressWillBeReset() &&
+        <div className="reset-warning">
+          Switching schedules unlearns every flashcard of this course - you'll go
+          through them from scratch. This can't be undone.
+        </div>
+      }
 
       <section className="buttons">
         <button
@@ -146,11 +165,11 @@ class LearningSettingsModal extends React.Component {
           Save
         </button>
       </section>
-    </div>
+    </>
 
   render = () =>
     <TogglerAndModal toggler={this.props.toggler}>{(closeModal) =>
-      <section className={`standard-modal ${css.local}`}>
+      <section className={`standard-modal standard-settings-modal ${css.local}`}>
         <div className="standard-modal__header">
           <h2 className="standard-modal__title">Learning Settings</h2>
         </div>

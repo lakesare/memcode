@@ -86,7 +86,7 @@ class CourseDescriptionAndStats extends React.Component {
     return this.renderStat(
       <i className="fa fa-refresh"/>,
       <StandardTooltip
-        tooltipEl={`This course is on a fixed review schedule, you will be asked to review the flashcards every ${cuil.repeatEveryHours} ${pluralize(cuil.repeatEveryHours, 'hour', 'hours')}.`}
+        tooltipEl={`This course is on a fixed review schedule, you will be asked to review the flashcards every ${cuil.repeatEveryHours % 24 === 0 ? `${cuil.repeatEveryHours / 24} ${pluralize(cuil.repeatEveryHours / 24, 'day', 'days')}` : `${cuil.repeatEveryHours} ${pluralize(cuil.repeatEveryHours, 'hour', 'hours')}`}.`}
         tooltipProps={{ placement: 'bottom' }}
       >
         <div className="stat-line">

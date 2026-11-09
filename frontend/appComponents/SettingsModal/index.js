@@ -5,8 +5,6 @@ import isPatreonUsername from '~/../services/isPatreonUsername';
 import BackgroundUrlInput from '~/appComponents/BackgroundUrlInput';
 import OfflineSettings from './components/OfflineSettings';
 
-import css from './index.scss';
-
 const waterfallUrl = '/backgrounds/waterfall.mp4';
 
 class SettingsModal extends React.Component {
@@ -64,7 +62,7 @@ class SettingsModal extends React.Component {
 
   render = () =>
     <TogglerAndModal toggler={this.props.toggler} afterOpen={this.selectFirstTab} ifPinnedToTop>{(closeModal) =>
-      <section className={`standard-modal settings-modal ${css.local}`}>
+      <section className="standard-modal standard-settings-modal settings-modal">
         <div className="standard-modal__header">
           <h2 className="standard-modal__title">Settings</h2>
           <TabNavigation
