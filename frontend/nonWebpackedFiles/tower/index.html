@@ -585,8 +585,8 @@ const TT = {
   5: { label: 'Freeze', rotating: true, hits: 'Ground and air, not immune',
        blurb: 'Splash shot that slows enemies for about 3 seconds. Immune enemies ignore it.',
        levels: [null, L('Freeze', 50, 48, 50, 10, 35, 15, 0), L('Freeze 2', 75, 48, 50, 15, 35, 20, 0), L('Freeze 3', 100, 48, 50, 20, 40, 25, 0), L('Freeze 4', 125, 48, 50, 25, 45, 30, 0), L('Freeze 5', 150, 48, 50, 30, 50, 35, 0), L('Zero Tower', 200, 48, 75, 40, 50, 40, 0)] },
-  6: { label: 'Sonic', rotating: false, hits: 'Ground only, immune too',
-       blurb: 'Pulse that hits every ground enemy around it, with a chance to stun for 2 seconds.',
+  6: { label: 'Sonic', rotating: false, hits: 'Ground and air, immune too',
+       blurb: 'Pulse that hits every enemy around it, flying ones too, with a chance to stun for 2 seconds.',
        levels: [null, L('Sonic', 30, 52, 40, 10, 40, 0, 4), L('Sonic 2', 55, 52, 40, 20, 40, 0, 7), L('Sonic 3', 105, 52, 40, 40, 40, 0, 10), L('Sonic 4', 205, 52, 40, 80, 40, 0, 13), L('Sonic 5', 390, 52, 40, 160, 40, 0, 15), L('HyperSonic Tower', 745, 44, 40, 320, 40, 0, 20)] },
   7: { label: 'Wall', rotating: false, hits: '—',
        blurb: 'Blocks the way. The cheapest piece of a maze.',
@@ -601,7 +601,7 @@ const KINDS = {
   fast:   { label: 'Fast', color: '#fd5f6c', note: 'Moves 1.5× as fast.' },
   group:  { label: 'Group', color: '#5fb4ff', note: 'The whole wave arrives at once.' },
   spawn:  { label: 'Spawn', color: '#4be37a', note: 'Splits into two smaller copies when killed.' },
-  flying: { label: 'Flying', color: '#f5cd42', note: 'Flies straight over the maze. Missile and Sonic cannot hit it.' }
+  flying: { label: 'Flying', color: '#f5cd42', note: 'Flies straight over the maze. Missile cannot hit it.' }
 };
 
 function buildWaves() {
@@ -1022,7 +1022,7 @@ function loseLife(cr) {
 
 function validTarget(t, cr) {
   let ok;
-  if (cr.flying) ok = t.type === 4 ? true : (t.type !== 2 && t.type !== 6);
+  if (cr.flying) ok = t.type !== 2;
   else if (cr.immune) ok = t.type !== 4 && t.type !== 5;
   else ok = t.type !== 4;
   return ok && cr.shotHealth > 0;
@@ -1090,7 +1090,7 @@ function shotTick(s) {
   if (s.type === 6) {
     if (!s.bashed) {
       for (const cr of S.creeps) {
-        if (cr.removed || cr.waiting || cr.flying) continue;
+        if (cr.removed || cr.waiting) continue;
         if (Math.hypot(s.x - cr.x, s.y - cr.y) <= s.splash) {
           cr.shotHealth -= s.damage; cr.health -= s.damage; cr.lastHit = s.tower;
           if (s.bash > 0 && s.bash > Math.random() * 100) cr.bashTicks = 64;
@@ -1214,18 +1214,25 @@ function drawHedgeBlock(g, x, y, type, level) {
   if (top === bottom) g.fillStyle = top;
   else { const grd = g.createLinearGradient(0, y, 0, y + 30); grd.addColorStop(0, top); grd.addColorStop(1, bottom); g.fillStyle = grd; }
   rrect(g, x + 1, y + 1, 30, 30, B.radius); g.fill();
-  g.strokeStyle = type === 7 ? B.wallStroke : (level === 1 ? B.stroke : rgba(col, 0.25 + 0.12 * level)); g.lineWidth = B.strokeW; g.stroke();
+  const shown = B.plainLevels ? 1 : level;
+  g.strokeStyle = type === 7 ? B.wallStroke : (shown === 1 ? B.stroke : rgba(col, 0.25 + 0.12 * shown)); g.lineWidth = B.strokeW; g.stroke();
   if (type === 7) { B.wallDeco(g, x, y); return; }
+  const solid = level >= 6 && B.maxSolid;
+  if (solid) { rrect(g, x + 1, y + 1, 30, 30, B.radius); g.fillStyle = col; g.fill(); }
   rrect(g, x + 6, y + 6, 20, 20, Math.max(1.5, B.radius - 1.5));
   g.fillStyle = B.plinth; g.fill();
-  g.fillStyle = rgba(col, B.tint0 + B.tintK * level); g.fill();
-  if (level >= 6) {
+  g.fillStyle = rgba(col, B.tint0 + B.tintK * shown); g.fill();
+  if (level >= 6 && B.maxFrame) {
+    g.strokeStyle = col; g.lineWidth = B.bracketW; rrect(g, x + 3.2, y + 3.2, 25.6, 25.6, 3); g.stroke();
+    return;
+  }
+  if (level >= 6 && !solid) {
     g.save(); g.shadowColor = col; g.shadowBlur = 7 * K; g.strokeStyle = col; g.lineWidth = 1.4;
     rrect(g, x + 1.5, y + 1.5, 29, 29, B.radius); g.stroke(); g.restore();
   }
   const n = Math.min(4, level - 1);
   if (n > 0) {
-    g.strokeStyle = col; g.lineWidth = B.bracketW; g.lineCap = B.bracketCap; g.beginPath();
+    g.strokeStyle = solid ? B.maxBracket : col; g.lineWidth = B.bracketW; g.lineCap = B.bracketCap; g.beginPath();
     for (let k = 0; k < n; k++) { const q = CORNERS[k]; g.moveTo(x + q[0], y + q[1]); g.lineTo(x + q[2], y + q[3]); g.lineTo(x + q[4], y + q[5]); }
     g.stroke(); g.lineCap = 'butt';
   }
@@ -1533,7 +1540,7 @@ const SKINS = {
     kinds: { normal: '#d8e6ff', immune: '#e07be0', fast: '#ff6a3d', group: '#6fb7ff', spawn: '#8be36b', flying: '#ffcf5a' },
     burst: { 1: ['#b7c7cc', 4, 6], 2: ['#ffb347', 0, 10], 3: ['#5ff2d8', 5, 7], 4: ['#a77bff', 6, 8], 5: ['#cfe8ff', 0, 12] },
     block: {
-      shadow: 'rgba(0,0,0,.45)', radius: 5, top: '#1d3532', bottom: '#11201f', wallTop: '#2b2839', wallBottom: '#1b1926',
+      shadow: 'rgba(0,0,0,.45)', radius: 5, top: '#1d3532', bottom: '#11201f', wallTop: '#2b2839', wallBottom: '#1b1926', maxFrame: true, plainLevels: true,
       stroke: '#0a1413', wallStroke: '#0c0b13', strokeW: 1, plinth: '#0a1112', tint0: 0.05, tintK: 0.035, bracketW: 1.8, bracketCap: 'round',
       wallDeco(g, x, y) {
         g.fillStyle = 'rgba(255,255,255,.06)'; rrect(g, x + 4, y + 3, 24, 1.4, 0.7); g.fill();
@@ -1680,7 +1687,7 @@ function render() {
   for (const t of S.towers) {
     if (t.type === 7) continue;
     g.globalAlpha = t.upTicks > 0 ? 0.35 : 1;
-    drawCore(g, t.type, t.x, t.y, t.angle, t.level, t.flash);
+    drawCore(g, t.type, t.x, t.y, t.angle, SK.block.plainLevels ? 1 : t.level, t.flash);
     g.globalAlpha = 1;
     if (t.upTicks > 0) {
       const q = 1 - t.upTicks / t.upTotal;
@@ -1842,7 +1849,7 @@ function selectBuild(type) {
 
 function hitBy(flying, immune) {
   return [1, 2, 3, 4, 5, 6].filter(type => {
-    if (flying) return type !== 2 && type !== 6;
+    if (flying) return type !== 2;
     if (immune) return type !== 4 && type !== 5;
     return type !== 4;
   }).map(type => TT[type].label).join(', ');
