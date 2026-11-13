@@ -192,15 +192,16 @@ const suggestBookTitles = async (request, response) => {
 };
 
 // ___flashcards
-// [claude comment] body: { pdfId, marked, passage }, answers { flashcards: [problem] } - 3 different cards for what the marked words mean in that passage
+// [claude comment] body: { pdfId, marked, passage, cardLanguage }, answers { flashcards: [problem], bookLanguage } - 3 different cards for what the marked words mean in that passage
 const suggestBookFlashcards = async (request, response) => {
   const pdf = await mustOwnPdf(request.body['pdfId'], request.currentUser);
   const marked = String(request.body['marked'] || '').trim().slice(0, 300);
   const passage = String(request.body['passage'] || '').trim().slice(0, 2000);
+  const cardLanguage = String(request.body['cardLanguage'] || '').trim().slice(0, 40);
   if (!marked) {
     response.validation(['Nothing is marked']);
   } else {
-    response.success({ flashcards: await suggestFlashcards({ bookTitle: pdf.title, marked, passage }) });
+    response.success(await suggestFlashcards({ bookTitle: pdf.title, marked, passage, cardLanguage: cardLanguage ? cardLanguage : null }));
   }
 };
 

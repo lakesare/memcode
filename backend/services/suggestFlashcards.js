@@ -8,8 +8,9 @@ const N_OF_SUGGESTIONS = 3;
 const SCHEMA = {
   type:                 'object',
   additionalProperties: false,
-  required:             ['flashcards'],
+  required:             ['bookLanguage', 'flashcards'],
   properties:           {
+    bookLanguage: { type: 'string' },
     flashcards: {
       type:  'array',
       items: {
@@ -43,8 +44,8 @@ const toProblem = ({ type, front, back }) => (
     { type: 'separateAnswer', content: { content: front, answer: back } }
 );
 
-// [claude comment] { bookTitle, marked, passage } -> 3 different flashcards for what the marked words mean in that passage, for the reader to pick one
-const suggestFlashcards = async ({ bookTitle, marked, passage }) => {
+// [claude comment] { bookTitle, marked, passage, cardLanguage } -> { flashcards, bookLanguage }: 3 different flashcards for what the marked words mean in that passage, for the reader to pick one, and the language the passage is in; cardLanguage null keeps the cards in the book's language
+const suggestFlashcards = async ({ bookTitle, marked, passage, cardLanguage }) => {
   const result = await openai.responses.create({
     model:        'gpt-5.5',
     reasoning:    { effort: 'low' },
@@ -56,20 +57,27 @@ const suggestFlashcards = async ({ bookTitle, marked, passage }) => {
       'Never reuse the sentence from the book - write new sentences.',
       'Every card must make sense on its own, months later, without the book: never refer to "this context", "the passage", "the sentence" or "the book" - when a card needs context, write that context into the card itself (e.g. give a new example sentence in the question).',
       'At the end of the "back" of every card, add the etymology of the marked words in a <blockquote>...</blockquote> - where they come from and how they got this meaning, in one or two short sentences.',
-      'Write the cards only in the language of the book - no translations into other languages. Keep every card short: a sentence or two per side.',
+      ...(cardLanguage ? [
+        `The user wants the cards in ${cardLanguage}. Keep the marked words, and every example sentence that shows them, in the language of the book - that is what the user is learning. Write everything else in ${cardLanguage}: the questions, the hints, the answers, the meanings and the etymology. E.g. a cloze-deletion card is a new sentence in the language of the book with its hint in ${cardLanguage}, and a question-answer card asks in ${cardLanguage} what the marked words mean, or which words of the book's language mean something. When the book is in ${cardLanguage} itself, the whole card is in ${cardLanguage}.`
+      ] : [
+        'Write the cards only in the language of the book - no translations into other languages.'
+      ]),
+      'Keep every card short: a sentence or two per side.',
       'For a cloze-deletion card, "front" is the sentence with the answer in <mark class="answer">...</mark> (a cloze-deletion card always has this blank, around the marked words) and "back" is the hint shown next to it. For a question-answer card, "front" is the question and "back" is the answer.',
-      'Answer with JSON: { "flashcards": [{ "type": "cloze-deletion" | "question-answer", "front": "<html>", "back": "<html>" }] }.'
+      'In "bookLanguage" give the language the passage is written in, as its English name (e.g. "German").',
+      'Answer with JSON: { "bookLanguage": "<language>", "flashcards": [{ "type": "cloze-deletion" | "question-answer", "front": "<html>", "back": "<html>" }] }.'
     ].join('\n'),
     input: `Marked words: ${marked}\n\nPassage: ${passage}`,
     text:  { format: { type: 'json_schema', name: 'flashcards', schema: SCHEMA, strict: true } }
   });
   const answer = JSON.parse(result.output_text || '{}');
-  return (answer.flashcards || [])
+  const flashcards = (answer.flashcards || [])
     .filter((card) => card.front && card.back)
     .map((card) => withBlank(card, marked))
     .filter(Boolean)
     .slice(0, N_OF_SUGGESTIONS)
     .map(toProblem);
+  return { flashcards, bookLanguage: answer.bookLanguage ? answer.bookLanguage : null };
 };
 
 export { suggestFlashcards };

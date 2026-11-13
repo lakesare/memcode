@@ -1,16 +1,67 @@
 @use '~/css/problemWrapper.scss';
 
 :local(.flashcards){
+  .standard-modal__header{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+  }
+  .card-language{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 13px;
+    .options{
+      display: flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      button{
+        height: 30px;
+        padding: 0 10px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.7);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        &.-active{ background: rgba(255, 255, 255, 0.16); color: #fff; }
+        &:disabled{ cursor: default; }
+      }
+    }
+  }
   // [claude comment] the marked words as they look in the book: the marker's colour over the page, with the stroke's round ends
   h2.standard-modal__title{
     line-height: 1.5;
-    mark.marked{
+    mark.marked, .marked-input{
       padding: 1px 12px;
       border-radius: 999px;
       background: color-mix(in srgb, var(--mark-color) 45%, #fff);
       color: #1f2340;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
+    }
+    .marked-button{
+      padding: 0;
+      border: none;
+      background: none;
+      font: inherit;
+      cursor: text;
+      mark.marked{ transition: background 0.15s; }
+      &:hover mark.marked{ background: color-mix(in srgb, var(--mark-color) 60%, #fff); }
+    }
+    .marked-input{
+      max-width: 100%;
+      border: none;
+      font: inherit;
+      line-height: inherit;
+      outline: 2px solid color-mix(in srgb, var(--mark-color) 70%, #fff);
+      outline-offset: 2px;
     }
   }
 
@@ -76,31 +127,13 @@
     }
 
     footer{
-      margin-top: 14px;
-      .footer-buttons{
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 8px;
-      }
-      // [claude comment] below the buttons, so a message appearing doesn't move or resize them
-      .footer-status{
-        min-height: 20px;
-        margin-top: 8px;
-        color: rgba(255, 255, 255, 0.7);
-        font-size: 14px;
-        line-height: 20px;
-        text-align: right;
-        .error{ color: #ff9a8f; }
-        // [claude comment] the same as the link to a book's web page under its title in the reader (.source in PdfReader/index.scss)
-        .added a{
-          color: rgba(255, 255, 255, 0.45);
-          text-decoration: none;
-          &:hover{ color: rgba(255, 255, 255, 0.8); text-decoration: underline; }
-        }
-      }
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-top: 16px;
       button{
-        height: 36px;
+        height: 38px;
         padding: 0 14px;
         border: none;
         border-radius: 8px;
@@ -110,9 +143,41 @@
         cursor: pointer;
         &:disabled{ opacity: 0.45; cursor: default; }
       }
-      .secondary{ background: transparent; color: rgba(255, 255, 255, 0.75); &:hover:not(:disabled){ color: #fff; } }
+      .suggest-others{
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px 0 6px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.7);
+        i svg{ width: 18px; height: 18px; fill: currentColor; }
+        &:hover:not(:disabled){ color: #fff; }
+      }
+      .footer-status{
+        flex: 1 1 140px;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 13px;
+        line-height: 18px;
+        text-align: right;
+        .error{ color: #ff9a8f; }
+        .added a{
+          color: rgba(255, 255, 255, 0.85);
+          text-decoration: none;
+          &:hover{ color: #fff; text-decoration: underline; }
+        }
+      }
+      .cancel{
+        background: transparent;
+        color: rgba(255, 255, 255, 0.75);
+        &:hover{ color: #fff; }
+      }
       // [claude comment] wide enough for its longest label ("Add 3 flashcards"), so it keeps its size when it changes to "Adding…" or "Done"
-      .primary{ min-width: 150px; background: rgba(255, 255, 255, 0.16); color: #fff; &:hover:not(:disabled){ background: rgba(255, 255, 255, 0.24); } }
+      .primary{
+        min-width: 150px;
+        background: #fff;
+        color: #1f2340;
+        &:hover:not(:disabled){ background: rgba(255, 255, 255, 0.85); }
+      }
     }
   }
 }
