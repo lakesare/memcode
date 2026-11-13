@@ -781,9 +781,9 @@ body.-bright-theme{
 
   .page-layout > .aside{
     .books-hint p{ color: rgb(118, 100, 86); }
-    // [claude comment] "Edit · Notifications" under the avatar (ProfileLinks)
+    // [claude comment] "Edit · Notifications · Books" under the avatar (ProfileLinks)
     .user .user-details nav{
-      > button{
+      > button, > a{
         color: rgb(118, 100, 86);
         &:hover{ color: rgb(26, 18, 13); }
       }

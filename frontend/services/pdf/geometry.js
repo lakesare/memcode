@@ -43,7 +43,41 @@ const getTextLines = async (pdfjs, pdfPage) => {
     .filter((line) => line.height > 0 && line.height < 0.2);
 };
 
-// turns raw pointer points (page pixels) into a stored highlight: a straight marker line if the hand went mostly sideways, snapped onto the text line underneath when there is one
+const rowsOf = (textLines) => {
+  const rows = [];
+  [...textLines].sort((a, b) => a.yCenter - b.yCenter).forEach((line) => {
+    const row = rows[rows.length - 1];
+    if (row && line.yCenter - row.yCenter < Math.min(row.height, line.height) * 0.5) {
+      row.x0 = Math.min(row.x0, line.x0);
+      row.x1 = Math.max(row.x1, line.x1);
+      row.height = Math.max(row.height, line.height);
+    } else {
+      rows.push({ yCenter: line.yCenter, height: line.height, x0: line.x0, x1: line.x1 });
+    }
+  });
+  return rows;
+};
+
+const segmentsOnRows = (points, textLines) => {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const rows = rowsOf(textLines).filter((row) =>
+    row.x0 < maxX && row.x1 > minX && row.yCenter > minY - row.height * 0.5 && row.yCenter < maxY + row.height * 0.5
+  );
+  if (rows.length < 2) return [];
+  const xsOfRow = rows.map(() => []);
+  points.forEach(([x, y]) => {
+    const nearest = rows.reduce((best, row, i) => (Math.abs(row.yCenter - y) < Math.abs(rows[best].yCenter - y) ? i : best), 0);
+    if (Math.abs(rows[nearest].yCenter - y) < rows[nearest].height * 0.75) xsOfRow[nearest].push(x);
+  });
+  return rows
+    .map((row, i) => (xsOfRow[i].length ? { row, x0: Math.min(...xsOfRow[i]), x1: Math.max(...xsOfRow[i]) } : null))
+    .filter((segment) => segment && segment.x1 - segment.x0 > (maxX - minX) * 0.1);
+};
+
+// turns raw pointer points (page pixels) into stored highlights: one straight marker line per text line for a back-and-forth stroke over several lines, a straight marker line if the hand went mostly sideways, snapped onto the text line underneath when there is one
 const pointsToHighlight = (rawPoints, pageWidth, pageHeight, textLines, defaultWidth) => {
   const xs = rawPoints.map((p) => p[0]);
   const ys = rawPoints.map((p) => p[1]);
@@ -52,7 +86,18 @@ const pointsToHighlight = (rawPoints, pageWidth, pageHeight, textLines, defaultW
   const dx = maxX - minX;
   const dy = maxY - minY;
 
-  if (dx < 4 && dy < 4) return null;
+  if (dx < 4 && dy < 4) return [];
+
+  let horizontalTravel = 0;
+  let verticalTravel = 0;
+  for (let i = 1; i < rawPoints.length; i++) {
+    horizontalTravel += Math.abs(rawPoints[i][0] - rawPoints[i - 1][0]);
+    verticalTravel += Math.abs(rawPoints[i][1] - rawPoints[i - 1][1]);
+  }
+  if (horizontalTravel > verticalTravel * 3) {
+    const segments = segmentsOnRows(rawPoints.map(([x, y]) => [x / pageWidth, y / pageHeight]), textLines || []);
+    if (segments.length > 1) return segments.map(({ row, x0, x1 }) => ({ points: [[x0, row.yCenter], [x1, row.yCenter]], width: row.height * 1.35 }));
+  }
 
   const ifStraight = dy < Math.max(14, dx * 0.22);
   if (ifStraight) {
@@ -72,13 +117,13 @@ const pointsToHighlight = (rawPoints, pageWidth, pageHeight, textLines, defaultW
       y = closest.yCenter;
       width = closest.height * 1.35;
     }
-    return { points: [[x0, y], [x1, y]], width };
+    return [{ points: [[x0, y], [x1, y]], width }];
   } else {
     const simplified = simplify(rawPoints, 1.5);
-    return {
+    return [{
       points: simplified.map(([x, y]) => [x / pageWidth, y / pageHeight]),
       width: defaultWidth
-    };
+    }];
   }
 };
 

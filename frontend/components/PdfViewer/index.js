@@ -926,12 +926,11 @@ class PdfViewer extends React.Component {
       requestAnimationFrame(() => liveEl.remove());
       return;
     }
-    const shape = pointsToHighlight(stroke.points, stroke.rect.width, stroke.rect.height, textLines, DEFAULT_MARKER_WIDTH);
-    if (shape) {
+    pointsToHighlight(stroke.points, stroke.rect.width, stroke.rect.height, textLines, DEFAULT_MARKER_WIDTH).forEach((shape) => {
       // [claude comment] a stroke drawn within a bookmark's band becomes part of that bookmark
       const ys = shape.points.map((p) => p[1]);
       this.props.onCreateHighlight({ page: stroke.pageNumber, color: this.props.color, ...shape, bookmarkId: this.bookmarkIdOfBand(stroke.pageNumber, Math.min(...ys) - shape.width / 2, Math.max(...ys) + shape.width / 2) });
-    }
+    });
     // [claude comment] removed on the next frame so the stored highlight is already painted - no flicker
     requestAnimationFrame(() => stroke.pathEl.remove());
   }
