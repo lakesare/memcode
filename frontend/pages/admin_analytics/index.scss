@@ -43,6 +43,7 @@
     .date, .who{ width: 1%; white-space: nowrap; }
     .date{
       font-variant-numeric: tabular-nums;
+      .day{ display: inline-block; min-width: 3.8em; }
       .time{ font-size: 12px; opacity: 0.5; }
     }
     .who{

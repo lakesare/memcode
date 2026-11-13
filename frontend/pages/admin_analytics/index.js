@@ -138,7 +138,7 @@ class Page_admin_analytics extends React.Component {
               .sort((a, b) => new Date(a.at) - new Date(b.at) || (a.page ? -1 : 1));
             return <React.Fragment key={index}>{items.map((item, i) =>
               <tr key={i} className={`${i === 0 ? '-first' : ''} ${i === items.length - 1 ? '-last' : ''}`}>
-                <td className="item date">{(i === 0 || formatDay(items[i - 1].at) !== formatDay(item.at)) && <span className="day">{formatDay(item.at)}</span>} <span className="time">{formatTime(item.at)}</span></td>
+                <td className="item date"><span className="day">{(i === 0 || formatDay(items[i - 1].at) !== formatDay(item.at)) ? formatDay(item.at) : ''}</span> <span className="time">{formatTime(item.at)}</span></td>
                 {i === 0 &&
                   <td rowSpan={items.length} className="who">
                     {user ?
