@@ -238,8 +238,6 @@
               font-size: 12px;
               white-space: nowrap;
               text-overflow: ellipsis;
-              cursor: pointer;
-              &:hover{ color: rgba(255, 255, 255, 0.75); text-decoration: underline; }
             }
             // [claude comment] as wide as the progress bar below, so the bookmarks link ends where the bar ends
             .stats{

@@ -862,10 +862,7 @@ body.-bright-theme main .container.pdfs-page{
         background: rgb(250, 246, 244);
         &:focus{ border-color: rgb(65, 52, 44); }
       }
-      .source{
-        color: rgb(118, 100, 86);
-        &:hover{ color: rgb(65, 52, 44); }
-      }
+      .source{ color: rgb(118, 100, 86); }
       .bookmarks, .flashcards{ text-decoration-color: rgba(65, 52, 44, 0.35); }
       .progress{
         background: rgba(65, 52, 44, 0.12);

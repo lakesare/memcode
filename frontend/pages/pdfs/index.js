@@ -15,6 +15,11 @@ import css from './index.scss';
 
 const ifPinned = () => false;
 
+const folderInSearch = (search) => {
+  const folder = new URLSearchParams(search).get('folder');
+  return folder === 'all' ? 'unsorted' : folder === 'everything' ? folder : (Number(folder) ? Number(folder) : null);
+};
+
 class Page_pdfs extends React.Component {
   static propTypes = {
     history: PropTypes.object.isRequired,
@@ -28,8 +33,8 @@ class Page_pdfs extends React.Component {
     status: 'loading',
     pdfs: [],
     folders: [],
-    // [claude comment] 'everything' (every book, by clicking the "Books" heading), 'unsorted' (books in no folder) or a folder id - starts on the leftmost folder
-    selectedFolder: null,
+    // [claude comment] 'everything' (every book, by clicking the "Books" heading), 'unsorted' (books in no folder) or a folder id - kept in the address as ?folder=everything / all / <id>, else starts on the leftmost folder
+    selectedFolder: folderInSearch(this.props.location.search),
     // [claude comment] the book just come back from with the reader's "back" - its folder is opened and the book briefly highlighted
     highlightedPdfId: null,
     draggedPdfId: null,
@@ -65,6 +70,11 @@ class Page_pdfs extends React.Component {
   }
 
   componentDidUpdate = (prevProps, prevState) => {
+    if (this.state.selectedFolder !== null && this.state.selectedFolder !== folderInSearch(this.props.location.search)) {
+      const params = new URLSearchParams(this.props.location.search);
+      params.set('folder', this.state.selectedFolder === 'unsorted' ? 'all' : this.state.selectedFolder);
+      this.props.history.replace(`${this.props.location.pathname}?${params}`);
+    }
     // [claude comment] what was done offline has reached the server - the list is read again, with the ids and titles the server gave to books added offline
     if (prevProps.nOfQueuedChanges > 0 && this.props.nOfQueuedChanges === 0) this.load();
     if (this.state.highlightedPdfId && this.state.highlightedPdfId !== prevState.highlightedPdfId) {
@@ -82,6 +92,7 @@ class Page_pdfs extends React.Component {
     window.removeEventListener('memread-books-changed', this.load);
     clearTimeout(this.highlightTimeout);
     clearTimeout(this.savingTimeout);
+    clearTimeout(this.copiedTimeout);
   }
 
   onDocumentPointerDown = (event) => {
@@ -427,6 +438,14 @@ class Page_pdfs extends React.Component {
     />;
   }
 
+  copySourceUrl = (pdf) => {
+    navigator.clipboard.writeText(pdf.sourceUrl).then(() => {
+      this.setState({ menu: { pdfId: pdf.id, view: 'main', ifCopied: true } });
+      clearTimeout(this.copiedTimeout);
+      this.copiedTimeout = setTimeout(() => this.setState((state) => (state.menu && state.menu.ifCopied && state.menu.pdfId === pdf.id ? { menu: null } : null)), 800);
+    }, () => this.setState({ menu: null }));
+  }
+
   renderMenu = (pdf) =>
     <div className="book-menu" role="menu">
       {
@@ -446,6 +465,7 @@ class Page_pdfs extends React.Component {
           <>
             <button type="button" role="menuitem" onClick={() => this.startRename(pdf)}>Rename</button>
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: { pdfId: pdf.id, view: 'move' } })}>Move to folder</button>
+            {pdf.sourceUrl && <button type="button" role="menuitem" onClick={() => this.copySourceUrl(pdf)}>{this.state.menu.ifCopied ? 'Copied' : 'Copy URL'}</button>}
             <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ confirmDeleteId: pdf.id, menu: null })}>Delete</button>
           </>
       }
@@ -490,15 +510,7 @@ class Page_pdfs extends React.Component {
           }
           {
             pdf.sourceUrl &&
-            // [claude comment] a span, not a link - the whole row is already a link to the book, and links can't be nested
-            <span
-              className="source"
-              role="link"
-              tabIndex={0}
-              title={pdf.sourceUrl}
-              onClick={(event) => { event.preventDefault(); event.stopPropagation(); window.open(pdf.sourceUrl, '_blank', 'noopener'); }}
-              onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); window.open(pdf.sourceUrl, '_blank', 'noopener'); } }}
-            >
+            <span className="source" title={pdf.sourceUrl}>
               {pdf.sourceUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
             </span>
           }
