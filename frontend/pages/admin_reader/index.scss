@@ -23,6 +23,11 @@
       .items{
         max-width: 420px;
         opacity: 0.85;
+        ul{
+          margin: 0;
+          padding-left: 18px;
+          li{ list-style: disc; }
+        }
       }
       .kind.-article{ color: #6fd0e0; }
       .title{

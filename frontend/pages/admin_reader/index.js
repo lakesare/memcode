@@ -98,7 +98,11 @@ class Page_admin_reader extends React.Component {
                 {folder.ifMadeByMemcode && <span className="made-by-memcode"> · made by memcode</span>}
               </td>
               <td className="items">
-                {folder.nOfItems === 0 ? <span className="none">empty</span> : <>{folder.nOfItems}: {folder.itemTitles.join(', ')}</>}
+                {folder.nOfItems === 0 ?
+                  <span className="none">empty</span> :
+                  <ul>
+                    {folder.itemTitles.map((title, i) => <li key={i}>{title}</li>)}
+                  </ul>}
               </td>
             </tr>;
           })}
