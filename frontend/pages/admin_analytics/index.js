@@ -96,15 +96,11 @@ class Page_admin_analytics extends React.Component {
   selectTab = (tab) =>
     this.setState({ tab }, this.load)
 
-  renderTimeline = ({ visits, users, courses, folders }) => {
+  renderTimeline = ({ persons, users, courses, folders }) => {
     const courseTitleOf = (id) => {
       const course = courses.find((c) => c.id === id);
       return course ? course.title : `course ${id}`;
     };
-    const userOfVisitor = {};
-    visits.forEach((visit) => {
-      if (visit.userIds.length > 0) userOfVisitor[visit.visitorId] = users.find((user) => user.id === visit.userIds[visit.userIds.length - 1]);
-    });
     const courseIdOf = (page) => {
       const match = page && page.path.match(/^\/courses\/(\d+)/);
       return match ? parseInt(match[1]) : null;
@@ -122,12 +118,12 @@ class Page_admin_analytics extends React.Component {
       return courseId ? `course "${courseTitleOf(courseId)}"` : (folderName ? `folder "${folderName}"` : '');
     };
 
-    const ifLikelyPerson = (visit) =>
-      visit.ifInteracted === true && visit.ifDataCentreIp !== true && visit.country !== 'CN' &&
-      !(visit.referrer && /^https?:\/\/(www\.)?aocr\.org(\/|$)/.test(visit.referrer));
-    const shownVisits = this.state.ifOnlyInteracted ? visits.filter(ifLikelyPerson) : visits;
+    const ifLikelyPerson = (person) =>
+      person.ifInteracted === true && person.ifDataCentreIp !== true && !person.countries.includes('CN') &&
+      !person.referrers.some((referrer) => /^https?:\/\/(www\.)?aocr\.org(\/|$)/.test(referrer));
+    const shownPersons = this.state.ifOnlyInteracted ? persons.filter(ifLikelyPerson) : persons;
 
-    return visits.length > 0 && <>
+    return persons.length > 0 && <>
       <div className="days">
         <button type="button" className={this.state.ifOnlyInteracted ? '-active' : ''} onClick={() => this.setState({ ifOnlyInteracted: !this.state.ifOnlyInteracted })}>Likely people</button>
       </div>
@@ -136,26 +132,30 @@ class Page_admin_analytics extends React.Component {
           <tr><th>When</th><th>Who</th><th>Opened and did</th><th>Course or folder</th></tr>
         </thead>
         <tbody>
-          {shownVisits.map((visit, index) => {
-            const user = userOfVisitor[visit.visitorId];
-            const items = [...visit.pages.map((page) => ({ page, at: page.at })), ...visit.actions.map((action) => ({ action, at: action.at }))]
+          {shownPersons.map((person, index) => {
+            const user = person.userIds.length > 0 ? users.find((u) => u.id === person.userIds[person.userIds.length - 1]) : null;
+            const items = [...person.pages.map((page) => ({ page, at: page.at })), ...person.actions.map((action) => ({ action, at: action.at }))]
               .sort((a, b) => new Date(a.at) - new Date(b.at) || (a.page ? -1 : 1));
             return <React.Fragment key={index}>{items.map((item, i) =>
               <tr key={i} className={`${i === 0 ? '-first' : ''} ${i === items.length - 1 ? '-last' : ''}`}>
-                {i === 0 && <>
-                  <td rowSpan={items.length} className="date">{formatDay(visit.startedAt)} {formatTime(visit.startedAt)}</td>
+                <td className="item date">{(i === 0 || formatDay(items[i - 1].at) !== formatDay(item.at)) && <span className="day">{formatDay(item.at)}</span>} <span className="time">{formatTime(item.at)}</span></td>
+                {i === 0 &&
                   <td rowSpan={items.length} className="who">
                     {user ?
                       <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
-                      <span className="anonymous" title={visit.visitorId}>visitor {visit.visitorId.slice(0, 4)}</span>}
-                    {visit.userAgent && <div className="user-agent" title={visit.userAgent}>{browserOf(visit.userAgent)}</div>}
-                    {visit.ipAddress && <div className="ip-address">{visit.ipAddress}{visit.country && ` · ${countryNameOf(visit.country)}`}</div>}
-                    {visit.ifDataCentreIp === true && <div className="likely-bot">LIKELY BOT</div>}
-                    {visit.referrer &&
-                      <a className="from" href={visit.referrer} target="_blank" rel="noopener noreferrer">from {visit.referrer.replace(/^[a-zA-Z]+:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
-                    {visit.source && visit.source.startsWith('utm: ') && <div className="from">{visit.source}</div>}
-                  </td>
-                </>}
+                      <span className="anonymous" title={person.visitorIds.join(', ')}>visitor {person.visitorIds[0].slice(0, 4)}</span>}
+                    {person.userAgents.map((userAgent) =>
+                      <div key={userAgent} className="user-agent" title={userAgent}>{browserOf(userAgent)}</div>
+                    )}
+                    {person.ipAddresses.map((ip) =>
+                      <div key={ip.ipAddress} className="ip-address">{ip.ipAddress}{ip.country && ` · ${countryNameOf(ip.country)}`}</div>
+                    )}
+                    {person.ifDataCentreIp === true && <div className="likely-bot">LIKELY BOT</div>}
+                    {person.referrers.map((referrer) =>
+                      <a key={referrer} className="from" href={referrer} target="_blank" rel="noopener noreferrer">from {referrer.replace(/^[a-zA-Z]+:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>
+                    )}
+                    {person.sources.filter((source) => source.startsWith('utm: ')).map((source) => <div key={source} className="from">{source}</div>)}
+                  </td>}
                 {item.page ?
                   <>
                     <td className="item page"><Link to={untracked(item.page.path)}>{item.page.path}</Link></td>

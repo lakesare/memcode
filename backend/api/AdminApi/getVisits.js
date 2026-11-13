@@ -3,8 +3,6 @@ import { mustBeAdmin } from '#~/services/auth.js';
 import dataCentreIps from '#~/services/dataCentreIps.js';
 import ipCountries from '#~/services/ipCountries.js';
 
-const minutes30 = 30 * 60 * 1000;
-
 const sourceOf = (view) => {
   if (view.utm_source) {
     return 'utm: ' + view.utm_source;
@@ -15,7 +13,11 @@ const sourceOf = (view) => {
   }
 };
 
-// [claude comment] visits in the last `days` days by people who weren't users before these days (a visit is a visitor's page views until 30 minutes of nothing), newest first, with what they did after signing up
+const pushDistinct = (array, value) => {
+  if (value && !array.includes(value)) array.push(value);
+};
+
+// [claude comment] one row per person: browsers (visitor ids) that were signed in as the same user are one person, anonymous browsers that share an IP address are one person; everyone who was a user before these `days` days is left out
 const getVisits = async (request, response) => {
   await mustBeAdmin(request.currentUser);
   const days = Math.min(Math.max(parseInt(request.body['days']) || 7, 1), 90);
@@ -27,40 +29,71 @@ const getVisits = async (request, response) => {
         SELECT DISTINCT page_view.visitor_id FROM page_view JOIN "user" ON "user".id = page_view.user_id
         WHERE "user".created_at <= now() - make_interval(days => :days::int)
       )
-    ORDER BY visitor_id, created_at
+    ORDER BY created_at
     LIMIT 50000
   `, { days })).rows;
 
-  const visits = [];
+  const parentOf = {};
+  const rootOf = (visitorId) => {
+    if (!(visitorId in parentOf)) parentOf[visitorId] = visitorId;
+    while (parentOf[visitorId] !== visitorId) {
+      parentOf[visitorId] = parentOf[parentOf[visitorId]];
+      visitorId = parentOf[visitorId];
+    }
+    return visitorId;
+  };
+  const unite = (a, b) => { parentOf[rootOf(a)] = rootOf(b); };
+
+  const userOfVisitor = {};
+  views.forEach((view) => { if (view.user_id) userOfVisitor[view.visitor_id] = view.user_id; });
+  const visitorOfUser = {};
+  const visitorOfIp = {};
   views.forEach((view) => {
-    const last = visits[visits.length - 1];
-    const ifSameVisit = last && last.visitorId === view.visitor_id && !view.if_visit_start &&
-      new Date(view.created_at) - new Date(last.endedAt) < minutes30;
-    if (ifSameVisit) {
-      last.pages.push({ path: view.path, at: view.created_at });
-      last.endedAt = view.created_at;
-      if (view.user_id && !last.userIds.includes(view.user_id)) last.userIds.push(view.user_id);
-      if (!last.userAgent) last.userAgent = view.user_agent;
-      if (!last.ipAddress) last.ipAddress = view.ip_address;
-      if (view.if_interacted !== null) last.ifInteracted = last.ifInteracted === true || view.if_interacted;
-    } else {
-      visits.push({
-        visitorId: view.visitor_id,
-        startedAt: view.created_at,
-        endedAt:   view.created_at,
-        source:    sourceOf(view),
-        referrer:  view.referrer,
-        userAgent: view.user_agent,
-        ipAddress: view.ip_address,
-        ifInteracted: view.if_interacted,
-        pages:     [{ path: view.path, at: view.created_at }],
-        userIds:   view.user_id ? [view.user_id] : [],
-        actions:   []
-      });
+    const userId = userOfVisitor[view.visitor_id];
+    if (userId) {
+      if (visitorOfUser[userId]) unite(view.visitor_id, visitorOfUser[userId]);
+      visitorOfUser[userId] = view.visitor_id;
+    } else if (view.ip_address) {
+      if (visitorOfIp[view.ip_address]) unite(view.visitor_id, visitorOfIp[view.ip_address]);
+      visitorOfIp[view.ip_address] = view.visitor_id;
     }
   });
 
-  const userIds = [...new Set(visits.flatMap((visit) => visit.userIds))];
+  const personOfRoot = {};
+  const persons = [];
+  views.forEach((view) => {
+    const root = rootOf(view.visitor_id);
+    if (!personOfRoot[root]) {
+      personOfRoot[root] = {
+        visitorIds:   [],
+        userIds:      [],
+        ipAddresses:  [],
+        userAgents:   [],
+        referrers:    [],
+        sources:      [],
+        startedAt:    view.created_at,
+        endedAt:      view.created_at,
+        ifInteracted: null,
+        pages:        [],
+        actions:      []
+      };
+      persons.push(personOfRoot[root]);
+    }
+    const person = personOfRoot[root];
+    pushDistinct(person.visitorIds, view.visitor_id);
+    pushDistinct(person.userIds, view.user_id);
+    pushDistinct(person.ipAddresses, view.ip_address);
+    pushDistinct(person.userAgents, view.user_agent);
+    if (view.if_visit_start) {
+      pushDistinct(person.referrers, view.referrer);
+      pushDistinct(person.sources, sourceOf(view));
+    }
+    person.endedAt = view.created_at;
+    if (view.if_interacted !== null) person.ifInteracted = person.ifInteracted === true || view.if_interacted;
+    person.pages.push({ path: view.path, at: view.created_at });
+  });
+
+  const userIds = [...new Set(persons.flatMap((person) => person.userIds))];
   const users = userIds.length === 0 ? [] : await knex('user').whereIn('id', userIds).select('id', 'username', 'avatarUrl', 'createdAt', 'oauthProvider');
 
   const actions = userIds.length === 0 ? [] : (await knex.raw(`
@@ -80,59 +113,52 @@ const getVisits = async (request, response) => {
     ORDER BY at
   `, { userIds, days })).rows;
 
-  actions.forEach((action) => {
-    const at = new Date(action.at);
-    const visit = visits.find((v) =>
-      v.userIds.includes(action.user_id) &&
-      new Date(v.startedAt) - minutes30 <= at && at <= new Date(v.endedAt).getTime() + minutes30
-    );
-    if (visit) visit.actions.push({ kind: action.kind, courseId: action.course_id, n: parseInt(action.n), at: action.at });
+  const personOfUser = {};
+  const personOfVisitor = {};
+  persons.forEach((person) => {
+    person.userIds.forEach((userId) => { personOfUser[userId] = person; });
+    person.visitorIds.forEach((visitorId) => { personOfVisitor[visitorId] = person; });
   });
 
-  // [claude comment] test drives (simulated_review) go with the visit of the same visitor they happened in
-  const visitorIds = [...new Set(visits.map((visit) => visit.visitorId))];
+  actions.forEach((action) => {
+    const person = personOfUser[action.user_id];
+    if (person) person.actions.push({ kind: action.kind, courseId: action.course_id, n: parseInt(action.n), at: action.at });
+  });
+
+  const visitorIds = Object.keys(personOfVisitor);
   const testDrives = visitorIds.length === 0 ? [] : await knex('simulatedReview').whereIn('visitorId', visitorIds).where('startedAt', '>', knex.raw('now() - make_interval(days => ?::int + 1)', [days])).orderBy('startedAt');
   testDrives.forEach((testDrive) => {
-    const at = new Date(testDrive.startedAt);
-    const visit = visits.find((v) =>
-      v.visitorId === testDrive.visitorId &&
-      new Date(v.startedAt).getTime() - minutes30 <= at && at <= new Date(v.endedAt).getTime() + minutes30
-    );
-    if (visit) visit.actions.push({ kind: 'test drive', courseId: testDrive.courseId, n: testDrive.nAnswered, of: testDrive.nOfFlashcards, ifFinished: testDrive.ifFinished, at: testDrive.startedAt });
+    personOfVisitor[testDrive.visitorId].actions.push({ kind: 'test drive', courseId: testDrive.courseId, n: testDrive.nAnswered, of: testDrive.nOfFlashcards, ifFinished: testDrive.ifFinished, at: testDrive.startedAt });
   });
   const learnings = visitorIds.length === 0 ? [] : await knex('testDriveLearning').whereIn('visitorId', visitorIds).where('startedAt', '>', knex.raw('now() - make_interval(days => ?::int + 1)', [days]));
   learnings.forEach((learning) => {
-    const at = new Date(learning.startedAt);
-    const visit = visits.find((v) =>
-      v.visitorId === learning.visitorId &&
-      new Date(v.startedAt).getTime() - minutes30 <= at && at <= new Date(v.endedAt).getTime() + minutes30
-    );
-    if (visit) visit.actions.push({ kind: 'test drive learning', courseId: learning.courseId, n: learning.nLearned, at: learning.startedAt });
+    personOfVisitor[learning.visitorId].actions.push({ kind: 'test drive learning', courseId: learning.courseId, n: learning.nLearned, at: learning.startedAt });
   });
-  visits.forEach((visit) => visit.actions.sort((a, b) => new Date(a.at) - new Date(b.at)));
+  persons.forEach((person) => person.actions.sort((a, b) => new Date(a.at) - new Date(b.at)));
 
   const courseIds = new Set([...actions.map((action) => action.course_id), ...testDrives.map((testDrive) => testDrive.courseId), ...learnings.map((learning) => learning.courseId)].filter(Boolean));
-  visits.forEach((visit) => visit.pages.forEach((page) => {
+  persons.forEach((person) => person.pages.forEach((page) => {
     const match = page.path.match(/^\/courses\/(\d+)/);
     if (match) courseIds.add(parseInt(match[1]));
   }));
   const courses = courseIds.size === 0 ? [] : await knex('course').whereIn('id', [...courseIds]).select('id', 'title');
   const folderIds = new Set();
-  visits.forEach((visit) => visit.pages.forEach((page) => {
+  persons.forEach((person) => person.pages.forEach((page) => {
     const match = page.path.match(/^\/users\/\d+\/folders\/(\d+)/);
     if (match) folderIds.add(parseInt(match[1]));
   }));
   const folders = folderIds.size === 0 ? [] : await knex('courseFolder').whereIn('id', [...folderIds]).select('id', 'name');
 
   const ifDataCentreIp = await dataCentreIps.checker();
-  const countryOf = ipCountries.lookup();
-  visits.forEach((visit) => {
-    visit.ifDataCentreIp = ifDataCentreIp(visit.ipAddress);
-    visit.country = countryOf(visit.ipAddress);
+  const countryOf = await ipCountries.lookup();
+  persons.forEach((person) => {
+    person.ipAddresses = person.ipAddresses.map((ipAddress) => ({ ipAddress, country: countryOf(ipAddress), ifDataCentre: ifDataCentreIp(ipAddress) }));
+    person.ifDataCentreIp = person.ipAddresses.length > 0 && person.ipAddresses.every((ip) => ip.ifDataCentre === true);
+    person.countries = [...new Set(person.ipAddresses.map((ip) => ip.country).filter(Boolean))];
   });
 
-  visits.sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
-  response.success({ days, visits, users, courses, folders });
+  persons.sort((a, b) => new Date(b.endedAt) - new Date(a.endedAt));
+  response.success({ days, persons, users, courses, folders });
 };
 
 export default getVisits;

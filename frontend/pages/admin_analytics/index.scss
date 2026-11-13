@@ -41,7 +41,10 @@
       &:hover{ text-decoration: underline; }
     }
     .date, .who{ width: 1%; white-space: nowrap; }
-    .date{ font-variant-numeric: tabular-nums; }
+    .date{
+      font-variant-numeric: tabular-nums;
+      .time{ font-size: 12px; opacity: 0.5; }
+    }
     .who{
       .user{
         display: flex;
