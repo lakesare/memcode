@@ -82,12 +82,13 @@
     tr:not(.-last) td.item{ border-bottom: none; }
     tr.-first td.item{ padding-top: 14px; }
     tr.-last td.item{ padding-bottom: 14px; }
+    tr.-new td.item, td.who.-new{ background: rgba(106, 174, 255, 0.08); }
     td.page{ white-space: nowrap; }
     .page-title{
       padding-right: 0;
       overflow-wrap: anywhere;
       font-size: 12px;
-      opacity: 0.5;
+      color: rgba(255, 255, 255, 0.5);
     }
     .action{
       &.-signed-up{ color: #6fd08c; }
@@ -112,6 +113,7 @@
       font-size: 13px;
       cursor: pointer;
       &.-active{ background: rgba(255, 255, 255, 0.22); }
+      &.mark-seen{ margin-left: auto; }
     }
   }
 

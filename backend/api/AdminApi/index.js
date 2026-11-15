@@ -5,6 +5,7 @@ import announceNewFeature from './announceNewFeature.js';
 import getReaderActivity from './getReaderActivity.js';
 import getAnalytics from './getAnalytics.js';
 import getVisits from './getVisits.js';
+import markVisitsSeen from './markVisitsSeen.js';
 
 export default {
   deleteUser,
@@ -13,5 +14,6 @@ export default {
   announceNewFeature,
   getReaderActivity,
   getAnalytics,
-  getVisits
+  getVisits,
+  markVisitsSeen
 };

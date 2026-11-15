@@ -75,7 +75,8 @@ class Page_admin_analytics extends React.Component {
     days: 7,
     ifOnlyInteracted: true,
     speGetVisits: {},
-    speGetAnalytics: {}
+    speGetAnalytics: {},
+    seenUntil: null
   }
 
   componentDidMount = () => {
@@ -96,7 +97,12 @@ class Page_admin_analytics extends React.Component {
   selectTab = (tab) =>
     this.setState({ tab }, this.load)
 
-  renderTimeline = ({ persons, users, courses, folders }) => {
+  markAllSeen = (until) => {
+    this.setState({ seenUntil: until });
+    api.post.AdminApi.markVisitsSeen(false, { until });
+  }
+
+  renderTimeline = ({ persons, users, courses, folders, seenUntil }) => {
     const courseTitleOf = (id) => {
       const course = courses.find((c) => c.id === id);
       return course ? course.title : `course ${id}`;
@@ -123,9 +129,16 @@ class Page_admin_analytics extends React.Component {
       !person.referrers.some((referrer) => /^https?:\/\/(www\.)?aocr\.org(\/|$)/.test(referrer));
     const shownPersons = this.state.ifOnlyInteracted ? persons.filter(ifLikelyPerson) : persons;
 
+    const seen = this.state.seenUntil ? this.state.seenUntil : seenUntil;
+    const ifNew = (at) => !seen || new Date(at) > new Date(seen);
+    const latestAt = persons
+      .flatMap((person) => [...person.pages, ...person.actions].map((item) => item.at))
+      .reduce((latest, at) => (!latest || new Date(at) > new Date(latest) ? at : latest), null);
+
     return persons.length > 0 && <>
       <div className="days">
         <button type="button" className={this.state.ifOnlyInteracted ? '-active' : ''} onClick={() => this.setState({ ifOnlyInteracted: !this.state.ifOnlyInteracted })}>Likely people</button>
+        {latestAt && ifNew(latestAt) && <button type="button" className="mark-seen" onClick={() => this.markAllSeen(latestAt)}>Mark all as seen</button>}
       </div>
       <table className="timeline">
         <thead>
@@ -137,10 +150,10 @@ class Page_admin_analytics extends React.Component {
             const items = [...person.pages.map((page) => ({ page, at: page.at })), ...person.actions.map((action) => ({ action, at: action.at }))]
               .sort((a, b) => new Date(a.at) - new Date(b.at) || (a.page ? -1 : 1));
             return <React.Fragment key={index}>{items.map((item, i) =>
-              <tr key={i} className={`${i === 0 ? '-first' : ''} ${i === items.length - 1 ? '-last' : ''}`}>
+              <tr key={i} className={`${i === 0 ? '-first' : ''} ${i === items.length - 1 ? '-last' : ''} ${ifNew(item.at) ? '-new' : ''}`}>
                 <td className="item date"><span className="day">{(i === 0 || formatDay(items[i - 1].at) !== formatDay(item.at)) ? formatDay(item.at) : ''}</span> <span className="time">{formatTime(item.at)}</span></td>
                 {i === 0 &&
-                  <td rowSpan={items.length} className="who">
+                  <td rowSpan={items.length} className={`who ${ifNew(items[0].at) ? '-new' : ''}`}>
                     {user ?
                       <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
                       <span className="anonymous" title={person.visitorIds.join(', ')}>visitor {person.visitorIds[0].slice(0, 4)}</span>}

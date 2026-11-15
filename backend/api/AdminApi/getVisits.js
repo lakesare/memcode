@@ -158,7 +158,8 @@ const getVisits = async (request, response) => {
   });
 
   persons.sort((a, b) => new Date(b.endedAt) - new Date(a.endedAt));
-  response.success({ days, persons, users, courses, folders });
+  const admin = await knex('user').where({ id: request.currentUser.id }).select('visitsSeenUntil').first();
+  response.success({ days, persons, users, courses, folders, seenUntil: admin.visitsSeenUntil });
 };
 
 export default getVisits;
