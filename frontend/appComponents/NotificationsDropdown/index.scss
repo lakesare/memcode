@@ -46,7 +46,10 @@
   }
   > ul.notifications{
     max-height: 400px;
-    overflow-y: scroll;
+    // [claude comment] a scrollbar only when the notifications don't fit, a thin one in the dropdown's colours
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
     &.-no-footer{
       border-bottom-left-radius: 5px;
       border-bottom-right-radius: 5px;
