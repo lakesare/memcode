@@ -42,7 +42,8 @@ class Page_users_id extends React.Component {
 
   // [claude comment] /users/:id, /users/:id/folders/:folderId, or an old /folders/:folderId link - which gets the address of the folder once its user is known
   apiGetPage = () => {
-    const { id, folderId } = this.props.match.params;
+    const id = this.props.match.params.id;
+    const folderId = this.numericFolderIdToOpen();
     withOfflineFallback(
       (spe) => this.setState({ speGetPage: spe }),
       (dispatchSpe) => api.get.PageApi.getUserPage(dispatchSpe, { ...(id ? { userId: id } : {}), ...(folderId ? { folderId } : {}) }),
@@ -67,8 +68,14 @@ class Page_users_id extends React.Component {
   ifCurrentUser = () =>
     !!(this.props.currentUser && this.props.currentUser.id === this.pageUserId())
 
-  folderIdToOpen = () =>
-    this.props.match.params.folderId ? parseInt(this.props.match.params.folderId) : null
+  // [claude comment] /users/:id/folders/none - the courses in no folder, /users/:id/folders/all - every course
+  folderIdToOpen = () => {
+    const folderId = this.props.match.params.folderId;
+    return folderId === 'none' ? 'unsorted' : folderId === 'all' ? 'everything' : (folderId ? parseInt(folderId) : null);
+  }
+
+  numericFolderIdToOpen = () =>
+    typeof this.folderIdToOpen() === 'number' ? this.folderIdToOpen() : null
 
   titleOf = (user, publicFolders) => {
     const folder = typeof this.state.selectedFolder === 'number' && publicFolders ? publicFolders.find((f) => f.id === this.state.selectedFolder) : null;
@@ -97,7 +104,7 @@ class Page_users_id extends React.Component {
           key={user.id}
           userId={user.id}
           initialFolderId={folderNotice ? null : this.folderIdToOpen()}
-          folderNotice={this.ifCurrentUser() || !this.props.match.params.folderId ? null : folderNotice}
+          folderNotice={this.ifCurrentUser() || !this.numericFolderIdToOpen() ? null : folderNotice}
           username={user.username}
           publicFolders={publicFolders}
           publicPlacements={publicPlacements}

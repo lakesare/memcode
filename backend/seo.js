@@ -260,8 +260,10 @@ router.get('/folders/:id', async (request, response, next) => {
   }
 });
 
+// [claude comment] /users/:userId/folders/none and /all are views of the user page, not folders
 router.get('/users/:userId/folders/:id', nocache(), async (request, response, next) => {
   try {
+    if (!/^\d+$/.test(request.params.id)) return next();
     const visible = await publicFolders.visibleFolderOf(Number(request.params.id));
     if (!visible) return next();
     const { folder, path } = visible;

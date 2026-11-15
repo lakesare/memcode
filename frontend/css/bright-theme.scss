@@ -375,6 +375,8 @@ body.-bright-theme{
   .folder-bar{
     .folder-stats, .public-note, .my-courses-link, .copy-link{ color: rgb(118, 100, 86); }
     .my-courses-link:hover, .copy-link:hover{ color: rgb(26, 18, 13); }
+    // [claude comment] the weight of the note next to it, not the bright theme's bold buttons
+    .copy-link{ font-weight: 400; }
   }
   .page-layout .created-courses{
     .empty, h1 .offline-message{ color: rgb(118, 100, 86); }

@@ -85,8 +85,8 @@ class Courses extends React.Component {
     userId: PropTypes.number.isRequired,
     isCurrentUser: PropTypes.bool.isRequired,
     folderToOpen: PropTypes.object,
-    // [claude comment] /folders/:id - the folder the page opens on
-    initialFolderId: PropTypes.number,
+    // [claude comment] /folders/:id, /folders/none or /folders/all - the folder the page opens on ('unsorted' and 'everything' for the last two)
+    initialFolderId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
     // [claude comment] on someone else's page: their public folders ({ id, name, parentId, ifPublic }) and which of their public courses are in which ([{ courseId, folderId }]) - null on the user's own page
     publicFolders: PropTypes.array,
     publicPlacements: PropTypes.array,
@@ -149,15 +149,14 @@ class Courses extends React.Component {
         selectedFolder: folders && (state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder)) ? state.selectedFolder : initialSelectedFolderOf(this.props)
       }));
     }
-    if (this.props.initialFolderId && this.props.initialFolderId !== prevProps.initialFolderId && this.state.folders && this.state.folders.some((f) => f.id === this.props.initialFolderId)) {
+    if (this.props.initialFolderId && this.props.initialFolderId !== prevProps.initialFolderId && this.state.folders && (typeof this.props.initialFolderId === 'string' || this.state.folders.some((f) => f.id === this.props.initialFolderId))) {
       this.setState({ selectedFolder: this.props.initialFolderId });
     }
-    // [claude comment] a link to the plain /users/:id (the avatar) from a folder's address - picking "All" or "Other courses" also leaves the folder's address, but with no folder selected
-    if (!this.props.initialFolderId && prevProps.initialFolderId && this.state.folders && typeof this.state.selectedFolder === 'number') {
+    // [claude comment] a link to the plain /users/:id (the avatar) from a folder's address
+    if (!this.props.initialFolderId && prevProps.initialFolderId && this.state.folders) {
       this.setState({ selectedFolder: this.defaultFolderIdOf(this.state.folders) });
     }
-    // [claude comment] on the user's own page only while the address is already a folder's, so /users/:id stays as it is
-    if (this.state.folders && this.state.selectedFolder !== prevState.selectedFolder && (!this.props.isCurrentUser || window.location.pathname.includes('/folders/'))) this.showFolderInUrl();
+    if (this.state.folders && this.state.selectedFolder !== prevState.selectedFolder) this.showFolderInUrl();
     if ((this.state.selectedFolder !== prevState.selectedFolder || !prevState.folders !== !this.state.folders) && this.props.onSelectedFolderChange) {
       this.props.onSelectedFolderChange(this.state.folders ? this.state.selectedFolder : null);
     }
@@ -199,9 +198,14 @@ class Courses extends React.Component {
       .then(({ folders, placements }) => !this.unmounted && this.showFolders(folders, placements))
       .catch(() => {})
 
-  // [claude comment] on someone else's page a public folder has its own link, so the address follows the open folder - without the router, which would load the page again
+  // [claude comment] a folder has its own link (and so do the courses in no folder and every course, /folders/none and /folders/all), so the address follows what is open - without the router, which would load the page again; plain /users/:id while there are no folders
   showFolderInUrl = () => {
-    const path = typeof this.state.selectedFolder === 'number' ? this.urlOfFolder(this.state.selectedFolder) : `/users/${this.props.userId}`;
+    const selected = this.state.selectedFolder;
+    const path =
+      this.state.folders.length === 0 || !selected ? `/users/${this.props.userId}` :
+      selected === 'unsorted' ? this.urlOfFolder('none') :
+      selected === 'everything' ? this.urlOfFolder('all') :
+      this.urlOfFolder(selected);
     if (window.location.pathname !== path) window.history.replaceState(window.history.state, '', path);
   }
 
@@ -480,7 +484,7 @@ class Courses extends React.Component {
     </div>;
   }
 
-  // [claude comment] under the folder path, for a public folder: on someone else's page what's in it and "Learn all"; on the user's own page how much of it others see
+  // [claude comment] for a public folder: on someone else's page what's in it and "Learn all", under the folder path; on the user's own page how much of it others see, on the right of the title
   renderFolderBar = (courseDtos) => {
     const folderId = this.state.selectedFolder;
     if (typeof folderId !== 'number' || !this.state.folders.some((f) => f.id === folderId)) return null;
@@ -701,13 +705,16 @@ class Courses extends React.Component {
       const ifShowingFolders = this.state.folders.length > 0 || (courseDtos.length > 0 && !this.ifOnlyWelcomeCourse(courseDtos));
       const selectedFolder = ifShowingFolders && typeof selected === 'number' ? this.state.folders.find((f) => f.id === selected) : null;
       return <section className={css.main}>
-        <h1>
-          {selectedFolder ? selectedFolder.name : 'Courses'}
-          {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
-        </h1>
+        <div className="title-row">
+          <h1>
+            {selectedFolder ? selectedFolder.name : 'Courses'}
+            {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
+          </h1>
+          {ifShowingFolders && this.props.isCurrentUser && this.renderFolderBar(courseDtos)}
+        </div>
         {this.renderFolderNotice()}
         {ifShowingFolders && this.renderFolders(courseDtos)}
-        {ifShowingFolders && this.renderFolderBar(courseDtos)}
+        {ifShowingFolders && !this.props.isCurrentUser && this.renderFolderBar(courseDtos)}
         {
           courseDtos.length === 0 ?
             (this.props.isCurrentUser ? this.renderGetStarted('No courses yet. Make your own, or start learning one of the courses other people made.') : <p className="empty">No public courses yet.</p>) :

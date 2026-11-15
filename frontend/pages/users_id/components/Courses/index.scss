@@ -55,6 +55,16 @@
   }
 
   // [claude comment] right under the folder tabs, which keep their own margin below them
+  // [claude comment] the title, and on the user's own page the public folder's note on the far right
+  .title-row{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 24px;
+    .folder-bar{ margin: 0; }
+  }
+
   .folder-bar{
     display: flex;
     flex-wrap: wrap;
