@@ -48,12 +48,6 @@ const readIfShowingNotLearned = () => {
   }
 };
 
-// [claude comment] the leftmost folder of the top row, "All" when there's none
-const firstFolderIdOf = (folders) => {
-  const first = folders.find((f) => !f.parentId && !ifBooksFolder(f));
-  return first ? first.id : 'unsorted';
-};
-
 const publicFoldersOf = (props) =>
   !props.isCurrentUser && props.publicFolders && props.publicFolders.length > 0 ? props.publicFolders : null;
 
@@ -68,7 +62,7 @@ const initialSelectedFolderOf = (props) => {
     // [claude comment] with a focus, the page opens on it (defaultFolderIdOf once the folders are there) rather than on the folder open when the page was left
     return props.Settings.focusedFolderId || props.Settings.focusedCourseId ? null : lastSelectedFolder;
   } else {
-    return folders ? firstFolderIdOf(folders) : null;
+    return folders ? 'everything' : null;
   }
 };
 
@@ -86,8 +80,8 @@ class Courses extends React.Component {
     userId: PropTypes.number.isRequired,
     isCurrentUser: PropTypes.bool.isRequired,
     folderToOpen: PropTypes.object,
-    // [claude comment] /folders/:id, /folders/none or /folders/all - the folder the page opens on ('unsorted' and 'everything' for the last two)
-    initialFolderId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    // [claude comment] /folders/:id - the folder the page opens on
+    initialFolderId: PropTypes.number,
     // [claude comment] on someone else's page: their public folders ({ id, name, parentId, ifPublic }) and which of their public courses are in which ([{ courseId, folderId }]) - null on the user's own page
     publicFolders: PropTypes.array,
     publicPlacements: PropTypes.array,
@@ -150,7 +144,7 @@ class Courses extends React.Component {
         selectedFolder: folders && (state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder)) ? state.selectedFolder : initialSelectedFolderOf(this.props)
       }));
     }
-    if (this.props.initialFolderId && this.props.initialFolderId !== prevProps.initialFolderId && this.state.folders && (typeof this.props.initialFolderId === 'string' || this.state.folders.some((f) => f.id === this.props.initialFolderId))) {
+    if (this.props.initialFolderId && this.props.initialFolderId !== prevProps.initialFolderId && this.state.folders && this.state.folders.some((f) => f.id === this.props.initialFolderId)) {
       this.setState({ selectedFolder: this.props.initialFolderId });
     }
     // [claude comment] a link to the plain /users/:id (the avatar) from a folder's address
@@ -199,14 +193,9 @@ class Courses extends React.Component {
       .then(({ folders, placements }) => !this.unmounted && this.showFolders(folders, placements))
       .catch(() => {})
 
-  // [claude comment] a folder has its own link (and so do the courses in no folder and every course, /folders/none and /folders/all), so the address follows what is open - without the router, which would load the page again; plain /users/:id while there are no folders
+  // [claude comment] a folder has its own link, so the address follows the open folder - without the router, which would load the page again; the top level is the plain /users/:id
   showFolderInUrl = () => {
-    const selected = this.state.selectedFolder;
-    const path =
-      this.state.folders.length === 0 || !selected ? `/users/${this.props.userId}` :
-      selected === 'unsorted' ? this.urlOfFolder('none') :
-      selected === 'everything' ? this.urlOfFolder('all') :
-      this.urlOfFolder(selected);
+    const path = typeof this.state.selectedFolder === 'number' ? this.urlOfFolder(this.state.selectedFolder) : `/users/${this.props.userId}`;
     if (window.location.pathname !== path) window.history.replaceState(window.history.state, '', path);
   }
 
@@ -234,11 +223,11 @@ class Courses extends React.Component {
     return placedIn ? placedIn : null;
   }
 
-  // [claude comment] the page opens on the focused folder (or that of the focused course), so the folders leading to it are open; otherwise on the leftmost one
+  // [claude comment] the page opens on the focused folder (or that of the focused course), so the folders leading to it are open; otherwise on the top level
   defaultFolderIdOf = (folders, placements = this.state.placements) => {
     const focusedId = this.focusedFolderIdOf(placements);
     const focusedFolder = focusedId ? folders.find((f) => f.id === focusedId) : null;
-    return focusedFolder ? focusedFolder.id : firstFolderIdOf(folders);
+    return focusedFolder ? focusedFolder.id : 'everything';
   }
 
   // [claude comment] on the user's own page their public courses show a globe, as their public folders do
@@ -282,13 +271,6 @@ class Courses extends React.Component {
   coursesInTree = (courseDtos, folderId) =>
     folderTree.treeOf(this.state.folders, folderId, ifBooksFolder).flatMap((id) => this.coursesIn(courseDtos, id))
 
-  // [claude comment] every course, folder by folder in the order of the tabs, "All" last
-  // [claude comment] in the "most to review" order of getCourseDtos, not grouped by folder
-  everyCourse = (courseDtos) => {
-    const shownCourses = this.childrenOf(null).flatMap((f) => this.coursesInTree(courseDtos, f.id)).concat(this.coursesIn(courseDtos, null));
-    return courseDtos.filter((dto) => shownCourses.includes(dto));
-  }
-
   placeCourses = (courseIds, folderId) => {
     this.setState((state) => ({ placements: { ...state.placements, ...Object.fromEntries(courseIds.map((courseId) => [courseId, folderId])) } }));
     api.post.CourseFolderApi.placeCourses(false, { placements: courseIds.map((courseId) => ({ courseId, folderId })) }).then(this.saveFoldersOffline, this.onChangeFailed);
@@ -318,7 +300,7 @@ class Courses extends React.Component {
       return {
         folders,
         placements: Object.fromEntries(Object.entries(state.placements).map(([courseId, placedIn]) => [courseId, placedIn === folderId ? parentId : placedIn])),
-        selectedFolder: parentId ? parentId : 'unsorted'
+        selectedFolder: parentId ? parentId : 'everything'
       };
     });
     api.post.CourseFolderApi.deleteFolder(false, { folderId }).then(this.saveFoldersOffline, this.onChangeFailed);
@@ -600,8 +582,7 @@ class Courses extends React.Component {
       onRenameFolder={this.renameFolder}
       onNestFolder={this.nestFolder}
       onDeleteFolder={this.deleteFolder}
-      everythingCount={this.countOf('everything', this.everyCourse(courseDtos).length)}
-      everythingName="All courses"
+      rootName="All"
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
       renderNewItemsInside={this.renderNewItemsInside}
@@ -618,7 +599,7 @@ class Courses extends React.Component {
   }
 
   countsOf = (courseDtos) => {
-    const counts = { everything: this.everyCourse(courseDtos).length, 'own:null': this.coursesIn(courseDtos, null).length };
+    const counts = { 'own:null': this.coursesIn(courseDtos, null).length };
     this.state.folders.forEach((f) => {
       counts[f.id] = this.coursesInTree(courseDtos, f.id).length;
       counts[`own:${f.id}`] = this.coursesIn(courseDtos, f.id).length;
@@ -694,9 +675,7 @@ class Courses extends React.Component {
     const courseDtos = this.getCourseDtos();
     if (this.state.folders) {
       const selected = this.state.selectedFolder;
-      const visible =
-        selected === 'everything' ? this.everyCourse(courseDtos) :
-        this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
+      const visible = this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
       const ifShowingFolders = this.state.folders.length > 0 || (courseDtos.length > 0 && !this.ifOnlyWelcomeCourse(courseDtos));
       const selectedFolder = ifShowingFolders && typeof selected === 'number' ? this.state.folders.find((f) => f.id === selected) : null;
       return <section className={css.main}>
@@ -713,6 +692,14 @@ class Courses extends React.Component {
         {
           courseDtos.length === 0 ?
             (this.props.isCurrentUser ? this.renderGetStarted('No courses yet. Make your own, or start learning one of the courses other people made.') : <p className="empty">No public courses yet.</p>) :
+          selected === 'everything' ?
+            <>
+              {
+                this.ifOnlyWelcomeCourse(courseDtos) &&
+                this.renderGetStarted('Start with the welcome course to see how Memcode works, or make your own course right away.')
+              }
+              {this.renderSections(courseDtos, null)}
+            </> :
           typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.coursesInTree(courseDtos, selected).length > 0 ?
             this.renderSections(courseDtos, selected) :
           visible.length === 0 ?

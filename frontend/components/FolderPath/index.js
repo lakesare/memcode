@@ -43,6 +43,8 @@ class FolderPath extends React.Component {
     everythingCount: PropTypes.number,
     // [claude comment] the name of every item together, e.g. "All courses"
     everythingName: PropTypes.string,
+    // [claude comment] given when the top level is a folder of its own ('everything'), e.g. "All" - its pill starts the path, it holds the items in no folder (so the lists don't offer them separately), and dropping onto it takes an item out of its folder
+    rootName: PropTypes.string,
     // [claude comment] someone else's public folders - only opened, no menus
     ifReadOnly: PropTypes.bool.isRequired,
     // [claude comment] the name of the items in no folder
@@ -106,7 +108,11 @@ class FolderPath extends React.Component {
   avoidEmptySelection = () => {
     if (this.props.selected === 'unsorted' && !this.ifShowingAll()) {
       const first = this.childrenOf(null)[0];
-      if (first) this.props.onSelect(first.id);
+      if (this.props.rootName) {
+        this.props.onSelect('everything');
+      } else if (first) {
+        this.props.onSelect(first.id);
+      }
     }
   }
 
@@ -161,9 +167,9 @@ class FolderPath extends React.Component {
   ifListOpen = (anchor) =>
     !!this.state.menu && this.state.menu.kind === 'list' && this.state.menu.anchor === anchor
 
-  // [claude comment] the list opens with the folders down to the open one expanded
+  // [claude comment] the list opens with the folders down to the open one expanded ('root' is the top level's own row)
   openList = (parentId, anchor, ifOpenedByDrag) =>
-    this.setState({ menu: { kind: 'list', parentId, anchor, ifOpenedByDrag }, expandedIds: this.selectedPathIds() })
+    this.setState({ menu: { kind: 'list', parentId, anchor, ifOpenedByDrag }, expandedIds: ['root', ...this.selectedPathIds()] })
 
   toggleList = (parentId, anchor) => {
     if (this.ifListOpen(anchor)) {
@@ -392,7 +398,7 @@ class FolderPath extends React.Component {
   // [claude comment] the folders in parentId, each followed by the folders nested in it while it is expanded; pinned folders after a line
   renderListRows = (parentId, depth) =>
     this.childrenOf(parentId).flatMap((f, i, row) => [
-      depth === 0 && i > 0 && this.props.ifPinned(f) && !this.props.ifPinned(row[i - 1]) && <span key={`separator-${f.id}`} className="separator"/>,
+      parentId === null && i > 0 && this.props.ifPinned(f) && !this.props.ifPinned(row[i - 1]) && <span key={`separator-${f.id}`} className="separator"/>,
       this.renderListRow(f, depth),
       ...(this.state.expandedIds.includes(f.id) ? this.renderListRows(f.id, depth + 1) : [])
     ]).filter(Boolean)
@@ -413,11 +419,43 @@ class FolderPath extends React.Component {
       </button>
     </div>
 
+  // [claude comment] the row of the top level, as a folder holding the top-level folders
+  renderRootRow = () => {
+    const ifExpanded = this.state.expandedIds.includes('root');
+    return <div key="root" className={`list-row -on-path ${this.props.selected === 'everything' ? '-active' : ''}`}>
+      <button
+        type="button"
+        className={`expander ${ifExpanded ? '-expanded' : ''}`}
+        onClick={() => this.toggleExpanded('root')}
+        aria-expanded={ifExpanded}
+        aria-label={`Folders in ${this.props.rootName}`}
+      ><Icon name="expand_more"/></button>
+      <button
+        type="button"
+        role="option"
+        aria-selected={this.props.selected === 'everything'}
+        className={`row-name ${this.dropClassOf('row-root', 'unsorted')}`}
+        onClick={() => this.select('everything')}
+        {...this.dropProps('unsorted', 'row-root', true, ifExpanded ? undefined : this.expandOnHold('root'))}
+      >
+        <span className="name">{this.props.rootName}</span>
+        {this.renderSameFolderHint('row-root', 'unsorted')}
+        {this.renderCount(this.props.countOf(null))}
+      </button>
+    </div>;
+  }
+
   // [claude comment] the top level also offers "All" and every item, after a line
   renderList = () => {
     const { parentId } = this.state.menu;
-    const ifShowingAll = parentId === null && this.ifShowingAll();
-    const ifShowingEverything = parentId === null && this.props.everythingCount !== undefined && !this.ifDraggingAnything();
+    if (parentId === 'root') {
+      return <div className="path-menu folder-list" role="listbox">
+        {this.renderRootRow()}
+        {this.state.expandedIds.includes('root') && this.renderListRows(null, 1)}
+      </div>;
+    }
+    const ifShowingAll = parentId === null && !this.props.rootName && this.ifShowingAll();
+    const ifShowingEverything = parentId === null && !this.props.rootName && this.props.everythingCount !== undefined && !this.ifDraggingAnything();
     return <div className="path-menu folder-list" role="listbox">
       {this.renderListRows(parentId, 0)}
       {(ifShowingAll || ifShowingEverything) && this.childrenOf(parentId).length > 0 && <span className="separator"/>}
@@ -478,17 +516,31 @@ class FolderPath extends React.Component {
     }
   }
 
-  // [claude comment] the folders down to folderId ("All" or every item for those), then a pill for the folders nested in it when it is the open one
+  // [claude comment] the top level's pill opens the list of the top level, as a folder holding the top-level folders
+  renderRootPill = () =>
+    this.renderPill({
+      anchor: 'root',
+      parentId: 'root',
+      folderId: 'unsorted',
+      ifActive: this.props.selected === 'everything' && !this.state.newFolder,
+      children: <><span className="name">{this.props.rootName}</span>{this.renderCount(this.props.countOf(null))}</>
+    })
+
+  // [claude comment] the folders down to folderId (null for none - "All" or every item for those), after the top level's pill when there is one; then a pill for the folders nested in it when it is the open one
   renderPills = (folderId) => {
     const ifOpenOne = folderId === this.props.selected;
     const path = this.pathOf(folderId);
     const nested = typeof folderId === 'number' && ifOpenOne && !this.state.newFolder ? this.childrenOf(folderId) : [];
-    const pills =
-      folderId === 'unsorted' ?
-        [this.renderPill({ anchor: 'unsorted', parentId: null, folderId: 'unsorted', ifActive: true, children: <><span className="name">{this.props.allName}</span>{this.renderCount(this.allCount())}</> })] :
-      folderId === 'everything' ?
-        [this.renderPill({ anchor: 'everything', parentId: null, folderId: null, ifActive: true, children: <span className="name">{this.everythingName()}</span> })] :
-        path.map((f, i) => this.renderFolderPill(f, ifOpenOne && i === path.length - 1));
+    const pills = [
+      ...(this.props.rootName ? [this.renderRootPill()] : []),
+      ...(
+        folderId === 'unsorted' ?
+          [this.renderPill({ anchor: 'unsorted', parentId: null, folderId: this.props.rootName ? null : 'unsorted', ifActive: true, children: <><span className="name">{this.props.allName}</span>{this.renderCount(this.allCount())}</> })] :
+        folderId === 'everything' ?
+          (this.props.rootName ? [] : [this.renderPill({ anchor: 'everything', parentId: null, folderId: null, ifActive: true, children: <span className="name">{this.everythingName()}</span> })]) :
+          path.map((f, i) => this.renderFolderPill(f, ifOpenOne && i === path.length - 1))
+      )
+    ];
     if (nested.length > 0) {
       pills.push(this.renderPill({ anchor: 'nested', parentId: folderId, folderId: null, className: '-nested', children: `${nested.length} ${nested.length === 1 ? 'folder' : 'folders'}` }));
     }
@@ -519,8 +571,8 @@ class FolderPath extends React.Component {
     const newFolder = this.state.newFolder;
     return <div className={`${css.folderPath} ${this.ifDraggingAnything() ? '-dragging' : ''}`}>
       <nav className="folder-path" aria-label="Folders">
-        {newFolder ? newFolder.parentId !== null && this.renderPills(newFolder.parentId) : this.props.folders.length > 0 && this.renderPills(this.props.selected)}
-        {newFolder && newFolder.parentId !== null && <span className="path-separator" aria-hidden="true">·</span>}
+        {newFolder ? (newFolder.parentId !== null || this.props.rootName) && this.renderPills(newFolder.parentId) : this.props.folders.length > 0 && this.renderPills(this.props.selected)}
+        {newFolder && (newFolder.parentId !== null || this.props.rootName) && <span className="path-separator" aria-hidden="true">·</span>}
         {newFolder && this.renderNewFolderInput()}
         {this.renderMenuHolder()}
       </nav>

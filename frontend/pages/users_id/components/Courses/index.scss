@@ -103,7 +103,8 @@
   }
 
   .nested-folder{
-    h2{
+    // [claude comment] the section's own heading - not the titles of the course cards in it
+    > h2{
       margin: 6px 0 14px;
       button{
         padding: 0;
