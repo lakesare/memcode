@@ -1,0 +1,274 @@
+@use '~/css/menu.scss';
+@use '~/css/variables.scss';
+@use '~/css/focusDot.scss';
+
+:local(.folderPath){
+  margin-bottom: 30px;
+
+  .folder-path{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 6px;
+  }
+
+  .path-separator{
+    margin: 0 2px;
+    font-weight: 700;
+    opacity: 0.4;
+  }
+
+  .public-mark{
+    display: inline-flex;
+    margin-left: 6px;
+    opacity: 0.6;
+    i{ font-size: 14px; }
+  }
+
+  .focus-dot{
+    @include focusDot.focus-dot(7px);
+    flex: none;
+    margin-left: 7px;
+    position: relative;
+    top: 1px;
+  }
+
+  .count{
+    margin-left: 7px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.5);
+    font-variant-numeric: tabular-nums;
+    &.-due{ color: variables.$review-button-color; }
+  }
+
+  .same-folder-hint{
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 20;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: rgba(220, 70, 70, 0.85);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  // [claude comment] so moving over a pill's name or count doesn't count as leaving the pill
+  &.-dragging .pill > *, &.-dragging .row-name > *{ pointer-events: none; }
+
+  // [claude comment] the pill of the folders nested in the open one is hidden for now, with the dot before it
+  .pill-holder:has(> .pill.-nested), .path-separator:has(+ .pill-holder > .pill.-nested){ display: none; }
+
+  .pill-holder, .menu-holder{ position: relative; }
+  .menu-holder{ margin-left: auto; }
+
+  .pill{
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 420px;
+    height: 34px;
+    padding: 0 10px 0 14px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover{ background: rgba(255, 255, 255, 0.1); }
+    &.-open{ background: rgba(255, 255, 255, 0.14); }
+    &.-active{ background: rgba(255, 255, 255, 0.22); }
+    // [claude comment] the pill of the folders nested in the open one
+    &.-nested{
+      background: transparent;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 500;
+      &:hover, &.-open{ background: rgba(255, 255, 255, 0.08); }
+    }
+    &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
+    &.-same-folder{ box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
+    .caret{
+      margin-left: 4px;
+      font-size: 18px;
+      opacity: 0.45;
+      transition: transform 150ms, opacity 150ms;
+    }
+    &:hover .caret{ opacity: 0.8; }
+    &[aria-expanded="true"] .caret{ transform: rotate(180deg); opacity: 0.8; }
+  }
+
+  .menu-button{
+    width: 36px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0.55;
+    cursor: pointer;
+    &:hover, &[aria-expanded="true"]{ opacity: 1; background: rgba(255, 255, 255, 0.08); }
+  }
+
+  .path-menu{
+    @include menu.menu-box;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    .question{
+      padding: 8px 12px 4px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .menu-heading{
+      padding: 8px 12px 4px;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .separator{
+      flex-shrink: 0;
+      height: 1px;
+      margin: 4px 6px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    button{
+      @include menu.menu-item;
+      white-space: nowrap;
+      &.danger-text{ color: #ff9a8f; }
+      &.toggle{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        .switch{
+          min-width: 40px;
+          padding: 3px 8px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.1);
+          color: rgba(255, 255, 255, 0.6);
+          font-size: 12px;
+          text-align: center;
+          &.-on{ background: rgba(106, 174, 255, 0.35); color: #fff; }
+        }
+        .focus-switch-dot{
+          width: 9px;
+          height: 9px;
+          margin-right: 4px;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.2);
+          &.-on{ background: focusDot.$green; }
+        }
+      }
+    }
+  }
+  .pill-holder .path-menu{ right: auto; left: 0; }
+
+  // [claude comment] the folders a pill opens: a row per folder, the nested ones indented under an expander
+  .folder-list{
+    min-width: 260px;
+    max-width: 460px;
+    max-height: min(70vh, 600px);
+    overflow-y: auto;
+    .list-row{
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      border-radius: 7px;
+      // [claude comment] the whole row lights up, expander included - its buttons have no background of their own
+      &:hover{ background: rgba(255, 255, 255, 0.08); }
+      &.-active{ background: rgba(255, 255, 255, 0.14); }
+      &.-on-path > .row-name .name{ font-weight: 600; }
+      button:hover{ background: transparent; }
+      .expander{
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        min-height: 0;
+        height: 30px;
+        padding: 0;
+        color: rgba(255, 255, 255, 0.5);
+        i{
+          font-size: 18px;
+          transform: rotate(-90deg);
+          transition: transform 150ms;
+        }
+        &.-expanded i{ transform: none; }
+      }
+      button.expander:hover{ color: #fff; }
+      .expander + .row-name{ padding-left: 4px; }
+      .row-name{
+        position: relative;
+        display: flex;
+        flex: 1;
+        align-items: center;
+        min-width: 0;
+        min-height: 34px;
+        padding: 0 12px;
+        .name{
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .count{
+          margin-left: auto;
+          padding-left: 18px;
+        }
+        .same-folder-hint{
+          position: static;
+          margin-left: 12px;
+          padding: 2px 8px;
+          font-size: 12px;
+        }
+        &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: inset 0 0 0 2px rgba(106, 174, 255, 0.7); }
+        &.-same-folder{ box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
+        // [claude comment] a dragged folder goes before or after this row - a line on that side
+        &.-drop-before::before, &.-drop-after::after{
+          content: '';
+          position: absolute;
+          left: 4px;
+          right: 4px;
+          height: 3px;
+          border-radius: 2px;
+          background: rgba(106, 174, 255, 0.9);
+        }
+        &.-drop-before::before{ top: -2px; }
+        &.-drop-after::after{ bottom: -2px; }
+      }
+    }
+  }
+
+  .folder-input{
+    height: 34px;
+    width: 170px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    &:focus{ outline: none; border-color: #fff; }
+  }
+}

@@ -4,17 +4,7 @@
   padding: 0 15px;
 
   h1{
-    .every-course{
-      padding: 0;
-      border: none;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      letter-spacing: inherit;
-      cursor: pointer;
-      &:hover{ opacity: 0.8; }
-    }
-    // [claude comment] next to the heading, so the folder menu (open below the tabs) doesn't cover it
+    // [claude comment] next to the heading, so the folder menu (open below the folder path) doesn't cover it
     .offline-message{
       margin-left: 16px;
       font-size: 14px;
@@ -24,19 +14,10 @@
     }
   }
 
-  .folder-path{
-    .separator{
-      margin: 0 2px;
-      font-weight: 700;
-      opacity: 0.4;
-    }
-    .folder-tab[aria-current="page"]{ cursor: default; }
-  }
-
   // [claude comment] on a phone the folder picker under it names what is shown
   &.-with-picker > h1{
-    .every-course{ display: none; }
     &:not(:has(.offline-message)){ display: none; }
+    .title{ display: none; }
     .offline-message{ margin-left: 0; }
   }
 
@@ -162,15 +143,14 @@
         padding: 0;
         border: none;
         background: transparent;
-        color: rgba(255, 255, 255, 0.7);
+        color: #fff;
         font-family: inherit;
-        font-size: 12px;
+        font-size: 15px;
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         cursor: pointer;
-        &:hover{ color: #fff; }
-        .count{ margin-left: 8px; font-weight: 500; color: rgba(255, 255, 255, 0.7); }
+        &:hover{ opacity: 0.8; }
       }
     }
   }
@@ -218,22 +198,12 @@
     .list-of-courses > .course-slot{ width: 100%; }
   }
 
-  // [claude comment] where the folder tabs wrap onto several lines, their "⋯" sits at the right end of the "Courses" heading
-  @media(min-width: 601px) and (max-width: 1000px){
-    position: relative;
-    .folder-tabs:not(.-picker) > .folder-menu-holder{
-      position: absolute;
-      top: -5px;
-      right: 15px;
-    }
-  }
   // [claude comment] narrower cards on tablets, so another column fits before the cards get much wider than on a computer
   @media(max-width: 1000px){
     .list-of-courses{ grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   }
   @media(max-width: 760px){
     padding: 0;
-    .folder-tabs:not(.-picker) > .folder-menu-holder{ right: 0; }
   }
   // [claude comment] where two cards don't fit side by side, the cards are full width and as short as on a phone (css/standard-course-card.scss), taller only when the title needs more lines
   @media(max-width: 470px){

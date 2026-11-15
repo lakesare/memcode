@@ -1,0 +1,518 @@
+import folderTree from '~/components/FolderTabs/folderTree';
+import Icon from '~/components/Icon';
+
+import css from './FolderPath.scss';
+
+// [claude comment] the folders of the user page on a computer: the path to the open folder as a row of pills, each pill opening a list of the folders at its level, and the "⋯" menu (with the open folder's options) on the right; courses are dropped onto the pills and list rows while dragged
+class FolderPath extends React.Component {
+  static propTypes = {
+    folders: PropTypes.array.isRequired,
+    // [claude comment] (folder) => bool - see folderTree.js
+    ifPinned: PropTypes.func.isRequired,
+    // [claude comment] 'everything', 'unsorted' (no folder, "All") or a folder id
+    selected: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    onSelect: PropTypes.func.isRequired,
+    // [claude comment] (folderId) => the number a folder shows, for the courses in it and in the folders nested in it; ownCountOf(folderId) - only those in the folder itself (null for "All")
+    countOf: PropTypes.func.isRequired,
+    // [claude comment] the number of "All", when it isn't ownCountOf(null) - null for none
+    allCount: PropTypes.number,
+    // [claude comment] the numbers are flashcards due for review, shown in the review colour
+    ifCountsAreDue: PropTypes.bool,
+    ownCountOf: PropTypes.func.isRequired,
+    // [claude comment] while a course is dragged: the folder it is in (null for "All"); undefined when nothing is dragged
+    draggedFromFolderId: PropTypes.number,
+    ifDragging: PropTypes.bool.isRequired,
+    // [claude comment] (folderId) => the dragged course was dropped onto that folder (null for "All")
+    onDrop: PropTypes.func.isRequired,
+    // [claude comment] (folderId, parentId, beforeFolderId) => a folder's list row was dropped: into another folder (the middle of its row or its pill), next to one (the top or bottom edge of its row), or onto "All" (parentId null, the top level)
+    onNestFolder: PropTypes.func.isRequired,
+    onCreateFolder: PropTypes.func.isRequired,
+    onRenameFolder: PropTypes.func.isRequired,
+    onDeleteFolder: PropTypes.func.isRequired,
+    // [claude comment] (close) => menu items of the "⋯" menu after "New folder"; (folder, close) => the open folder's menu items before the common ones; (folder, close) => menu items right after "New folder inside"
+    renderGeneralMenuItems: PropTypes.func.isRequired,
+    renderFolderMenuItems: PropTypes.func.isRequired,
+    renderNewItemsInside: PropTypes.func.isRequired,
+    renderMark: PropTypes.func.isRequired,
+    renderMarkAfter: PropTypes.func.isRequired,
+    // [claude comment] given when the top-level list offers every course (selected 'everything')
+    everythingCount: PropTypes.number,
+    // [claude comment] someone else's public folders - only opened, no menus
+    ifReadOnly: PropTypes.bool.isRequired,
+    // [claude comment] the name of the courses in no folder
+    allName: PropTypes.string.isRequired
+  }
+
+  state = {
+    // [claude comment] { parentId, name } - parentId null for a top-level folder
+    newFolder: null,
+    folderRename: null,
+    // [claude comment] null | { kind: 'general', ifConfirmingDelete } (the "⋯") | { kind: 'list', parentId, anchor, ifOpenedByDrag } (the folders in parentId, under the pill named anchor)
+    menu: null,
+    // [claude comment] the folders of the open list shown with the folders nested in them
+    expandedIds: [],
+    // [claude comment] while dragging: the pill or list row under the pointer - 'pill-<anchor>' or 'row-<folderId>'
+    dropKey: null,
+    // [claude comment] the folder whose list row is being dragged, and where over the row under it: 'before', 'into' or 'after'
+    draggedFolderId: null,
+    dropZone: null
+  }
+
+  componentDidMount = () => {
+    this.avoidEmptySelection();
+    document.addEventListener('pointerdown', this.onDocumentPointerDown);
+    document.addEventListener('dragstart', this.onDocumentDragStart);
+    document.addEventListener('dragend', this.onDocumentDragEnd);
+  }
+
+  componentDidUpdate = () => {
+    this.avoidEmptySelection();
+  }
+
+  componentWillUnmount = () => {
+    document.removeEventListener('pointerdown', this.onDocumentPointerDown);
+    document.removeEventListener('dragstart', this.onDocumentDragStart);
+    document.removeEventListener('dragend', this.onDocumentDragEnd);
+    clearTimeout(this.holdTimeout);
+  }
+
+  onDocumentPointerDown = (event) => {
+    if (this.state.menu && !event.target.closest('.path-menu, .menu-button, .pill')) this.closeMenu();
+  }
+
+  // [claude comment] a folder dragged by its list row keeps the list open
+  onDocumentDragStart = (event) => {
+    if (!(event.target instanceof Element && event.target.closest('.folder-list'))) this.closeMenu();
+  }
+
+  onDocumentDragEnd = () => {
+    clearTimeout(this.holdTimeout);
+    this.setState((state) => ({ dropKey: null, draggedFolderId: null, dropZone: null, menu: state.menu && state.menu.ifOpenedByDrag ? null : state.menu }));
+  }
+
+  // [claude comment] "All" shows only while something is in no folder - and during a drag, so things can be dragged back out of folders
+  ifShowingAll = () =>
+    this.props.folders.length === 0 || this.props.ownCountOf(null) > 0 || this.ifDraggingAnything()
+
+  ifDraggingAnything = () => this.props.ifDragging || this.state.draggedFolderId !== null
+
+  // [claude comment] "All" emptied while open (its last course moved into a folder) - the first folder opens instead
+  avoidEmptySelection = () => {
+    if (this.props.selected === 'unsorted' && !this.ifShowingAll()) {
+      const first = this.childrenOf(null)[0];
+      if (first) this.props.onSelect(first.id);
+    }
+  }
+
+  closeMenu = () => {
+    if (this.state.menu) this.setState({ menu: null });
+  }
+
+  childrenOf = (parentId) => folderTree.childrenOf(this.props.folders, parentId, this.props.ifPinned)
+
+  allCount = () => (this.props.allCount !== undefined ? this.props.allCount : this.props.ownCountOf(null))
+
+  pathOf = (folderId) => folderTree.pathOf(this.props.folders, folderId)
+
+  selectedPathIds = () => this.pathOf(this.props.selected).map((f) => f.id)
+
+  selectedFolder = () =>
+    typeof this.props.selected === 'number' ? this.props.folders.find((f) => f.id === this.props.selected) : null
+
+  select = (key) => {
+    this.setState({ menu: null });
+    this.props.onSelect(key);
+  }
+
+  onEnterEscape = (onEnter, onEscape) => (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      onEnter();
+    } else if (event.key === 'Escape') {
+      onEscape();
+    }
+  }
+
+  createFolder = () => {
+    if (!this.state.newFolder) return;
+    const { parentId } = this.state.newFolder;
+    const name = this.state.newFolder.name.trim();
+    this.setState({ newFolder: null });
+    if (name) this.props.onCreateFolder(name, parentId);
+  }
+
+  saveFolderRename = () => {
+    if (!this.state.folderRename) return;
+    const { folderId, name } = this.state.folderRename;
+    this.setState({ folderRename: null });
+    const trimmed = name.trim();
+    if (trimmed) this.props.onRenameFolder(folderId, trimmed);
+  }
+
+  // ___lists
+  ifListOpen = (anchor) =>
+    !!this.state.menu && this.state.menu.kind === 'list' && this.state.menu.anchor === anchor
+
+  // [claude comment] the list opens with the folders down to the open one expanded
+  openList = (parentId, anchor, ifOpenedByDrag) =>
+    this.setState({ menu: { kind: 'list', parentId, anchor, ifOpenedByDrag }, expandedIds: this.selectedPathIds() })
+
+  toggleList = (parentId, anchor) => {
+    if (this.ifListOpen(anchor)) {
+      this.setState({ menu: null });
+    } else {
+      this.openList(parentId, anchor, false);
+    }
+  }
+
+  // [claude comment] holding a dragged course over a pill opens its list - not a dragged folder, whose own list row would go
+  openListOnHold = (parentId, anchor) => () => {
+    if (this.state.draggedFolderId === null && !this.ifListOpen(anchor)) this.openList(parentId, anchor, true);
+  }
+
+  toggleExpanded = (folderId) =>
+    this.setState((state) => ({
+      expandedIds: state.expandedIds.includes(folderId) ? state.expandedIds.filter((id) => id !== folderId) : [...state.expandedIds, folderId]
+    }))
+
+  expandOnHold = (folderId) => () =>
+    this.setState((state) => (state.expandedIds.includes(folderId) ? null : { expandedIds: [...state.expandedIds, folderId] }))
+
+  // ___dropping
+  // [claude comment] folderId is 'unsorted' for "All"
+  ifDraggedFrom = (folderId) =>
+    this.props.ifDragging && this.props.draggedFromFolderId === (folderId === 'unsorted' ? null : folderId)
+
+  // [claude comment] the top quarter of a list row puts the dragged folder before it, the bottom quarter after it, the middle into it; a pill takes it only into its folder, "All" to the end of the top level
+  dropZoneOf = (event, folderId, ifRow) => {
+    if (folderId === 'unsorted' || !ifRow) return 'into';
+    const rect = event.currentTarget.getBoundingClientRect();
+    const y = (event.clientY - rect.top) / rect.height;
+    return y < 0.25 ? 'before' : (y > 0.75 ? 'after' : 'into');
+  }
+
+  // [claude comment] { parentId, beforeFolderId } for the dragged folder dropped there, or null where it can't go (or would stay where it is)
+  folderDropOf = (folderId, zone) => {
+    const folders = this.props.folders;
+    const dragged = folders.find((f) => f.id === this.state.draggedFolderId);
+    const target = folderId === 'unsorted' ? null : folders.find((f) => f.id === folderId);
+    let drop;
+    if (!target) {
+      drop = dragged.parentId ? { parentId: null, beforeFolderId: null } : null;
+    } else if (target.id === dragged.id || (zone !== 'into' && this.props.ifPinned(target))) {
+      drop = null;
+    } else if (zone === 'into') {
+      drop = dragged.parentId === target.id ? null : { parentId: target.id, beforeFolderId: null };
+    } else {
+      const parentId = target.parentId ? target.parentId : null;
+      const row = this.childrenOf(parentId).filter((f) => f.id !== dragged.id);
+      const next = row[row.indexOf(target) + 1];
+      drop = { parentId, beforeFolderId: zone === 'before' ? target.id : (next ? next.id : null) };
+    }
+    return drop && folderTree.ifCanPlace(folders, dragged.id, drop.parentId, this.props.ifPinned) ? drop : null;
+  }
+
+  dropClassOf = (dropKey, folderId) =>
+    this.state.dropKey !== dropKey ? '' :
+    this.state.draggedFolderId !== null ?
+      (this.folderDropOf(folderId, this.state.dropZone) ? { before: '-drop-before', into: '-drop-target', after: '-drop-after' }[this.state.dropZone] : '') :
+    (this.ifDraggedFrom(folderId) ? '-same-folder' : '-drop-target')
+
+  // [claude comment] onHold - called once the dragged thing has been held over it for half a second; folderId null for something that takes no drop
+  dropProps = (folderId, dropKey, ifRow, onHold) => ({
+    onDragOver: (event) => {
+      if (!this.ifDraggingAnything()) return;
+      if (folderId !== null) {
+        const zone = this.state.draggedFolderId !== null ? this.dropZoneOf(event, folderId, ifRow) : null;
+        if (zone !== this.state.dropZone) this.setState({ dropZone: zone });
+        // [claude comment] the folder the dragged course is already in takes no drop - its pill says so instead
+        if (this.state.draggedFolderId !== null ? this.folderDropOf(folderId, zone) : !this.ifDraggedFrom(folderId)) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+        }
+      }
+      if (this.state.dropKey !== dropKey) {
+        this.setState({ dropKey });
+        clearTimeout(this.holdTimeout);
+        if (onHold) this.holdTimeout = setTimeout(onHold, 500);
+      }
+    },
+    onDragLeave: () => {
+      if (this.state.dropKey === dropKey) this.setState({ dropKey: null });
+    },
+    onDrop: (event) => {
+      if (folderId === null) return;
+      event.preventDefault();
+      clearTimeout(this.holdTimeout);
+      const draggedFolderId = this.state.draggedFolderId;
+      const drop = draggedFolderId !== null ? this.folderDropOf(folderId, this.dropZoneOf(event, folderId, ifRow)) : null;
+      this.setState((state) => ({ dropKey: null, draggedFolderId: null, dropZone: null, menu: state.menu && state.menu.ifOpenedByDrag ? null : state.menu }));
+      if (draggedFolderId !== null) {
+        if (drop) this.props.onNestFolder(draggedFolderId, drop.parentId, drop.beforeFolderId);
+      } else if (!this.ifDraggedFrom(folderId)) {
+        this.props.onDrop(folderId === 'unsorted' ? null : folderId);
+      }
+    }
+  })
+
+  // [claude comment] a folder is dragged by its list row onto another row or a pill - the pinned folder stays where it is
+  dragProps = (folder) =>
+    !this.props.ifReadOnly && !this.props.ifPinned(folder) ? {
+      draggable: true,
+      onDragStart: (event) => {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', folder.name);
+        this.setState({ draggedFolderId: folder.id });
+      }
+    } : {}
+
+  renderSameFolderHint = (dropKey, folderId) =>
+    this.state.draggedFolderId === null && this.state.dropKey === dropKey && this.ifDraggedFrom(folderId) &&
+    <span className="same-folder-hint" role="status">Same folder course is already in</span>
+
+  renderCount = (count) =>
+    count !== null && <span className={`count ${this.props.ifCountsAreDue ? '-due' : ''}`}>{count}</span>
+
+  // ___menu
+  // [claude comment] the open folder's options come after the general ones
+  renderGeneralMenu = () => {
+    const folder = this.selectedFolder();
+    return <div className="path-menu" role="menu">
+      {
+        folder && this.state.menu.ifConfirmingDelete ?
+          this.renderFolderOptions(folder) :
+          <>
+            <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })}>New folder</button>
+            {this.props.renderGeneralMenuItems(this.closeMenu)}
+            {
+              folder &&
+              <>
+                <span className="separator"/>
+                <span className="menu-heading">{folder.name}</span>
+                {this.renderFolderOptions(folder)}
+              </>
+            }
+          </>
+      }
+    </div>;
+  }
+
+  renderFolderOptions = (folder) => {
+    const parent = folder.parentId ? this.props.folders.find((f) => f.id === folder.parentId) : null;
+    return <>
+      {
+        this.state.menu.ifConfirmingDelete ?
+          <>
+            <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : 'Its courses go to the folder "All".'}</span>
+            <button type="button" role="menuitem" className="danger-text" onClick={() => { this.setState({ menu: null }); this.props.onDeleteFolder(folder.id); }}>Delete folder</button>
+            <button type="button" role="menuitem" onClick={() => this.setState({ menu: null })}>Cancel</button>
+          </> :
+          <>
+            {this.props.renderFolderMenuItems(folder, this.closeMenu)}
+            {
+              !this.props.ifPinned(folder) &&
+              <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, newFolder: { parentId: folder.id, name: '' } })}>New folder inside</button>
+            }
+            {this.props.renderNewItemsInside(folder, this.closeMenu)}
+            <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename folder</button>
+            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState((state) => ({ menu: { ...state.menu, ifConfirmingDelete: true } }))}>Delete folder</button>
+          </>
+      }
+    </>;
+  }
+
+  renderMenuHolder = () =>
+    !this.props.ifReadOnly &&
+    <span className="menu-holder">
+      <button
+        type="button"
+        className="menu-button"
+        onClick={() => this.setState((state) => ({ menu: state.menu && state.menu.kind === 'general' ? null : { kind: 'general' } }))}
+        aria-label="Folder options"
+        aria-expanded={!!this.state.menu && this.state.menu.kind === 'general'}
+      >⋯</button>
+      {this.state.menu && this.state.menu.kind === 'general' && this.renderGeneralMenu()}
+    </span>
+
+  // ___list of the folders at a pill's level
+  renderListRow = (folder, depth, ifWithExpanders) => {
+    const selected = this.props.selected;
+    const ifHasChildren = this.childrenOf(folder.id).length > 0;
+    const ifExpanded = this.state.expandedIds.includes(folder.id);
+    const dropKey = `row-${folder.id}`;
+    return <div
+      key={folder.id}
+      className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''}`}
+      style={{ paddingLeft: depth * 18 }}
+    >
+      {
+        ifHasChildren ?
+          <button
+            type="button"
+            className={`expander ${ifExpanded ? '-expanded' : ''}`}
+            onClick={() => this.toggleExpanded(folder.id)}
+            aria-expanded={ifExpanded}
+            aria-label={`Folders in ${folder.name}`}
+          ><Icon name="expand_more"/></button> :
+          ifWithExpanders && <span className="expander"/>
+      }
+      <button
+        type="button"
+        role="option"
+        aria-selected={selected === folder.id}
+        className={`row-name ${this.dropClassOf(dropKey, folder.id)}`}
+        onClick={() => this.select(folder.id)}
+        {...this.dropProps(folder.id, dropKey, true, ifHasChildren && !ifExpanded ? this.expandOnHold(folder.id) : undefined)}
+        {...this.dragProps(folder)}
+      >
+        <span className="name">{folder.name}</span>
+        {this.props.renderMark(folder)}
+        {this.props.renderMarkAfter(folder)}
+        {this.renderSameFolderHint(dropKey, folder.id)}
+        {this.renderCount(this.props.countOf(folder.id))}
+      </button>
+    </div>;
+  }
+
+  // [claude comment] the folders in parentId, each followed by the folders nested in it while it is expanded; pinned folders after a line; ifWithExpanders - room for an expander on every row, as some folder in the list holds folders
+  renderListRows = (parentId, depth, ifWithExpanders) =>
+    this.childrenOf(parentId).flatMap((f, i, row) => [
+      depth === 0 && i > 0 && this.props.ifPinned(f) && !this.props.ifPinned(row[i - 1]) && <span key={`separator-${f.id}`} className="separator"/>,
+      this.renderListRow(f, depth, ifWithExpanders),
+      ...(this.state.expandedIds.includes(f.id) ? this.renderListRows(f.id, depth + 1, ifWithExpanders) : [])
+    ]).filter(Boolean)
+
+  renderListItem = (key, name, count, ifWithExpanders) =>
+    <div key={key} className={`list-row ${this.props.selected === key ? '-active' : ''}`}>
+      {ifWithExpanders && <span className="expander"/>}
+      <button
+        type="button"
+        role="option"
+        aria-selected={this.props.selected === key}
+        className={`row-name ${key === 'unsorted' ? this.dropClassOf('row-unsorted', 'unsorted') : ''}`}
+        onClick={() => this.select(key)}
+        {...(key === 'unsorted' ? this.dropProps('unsorted', 'row-unsorted', true) : {})}
+      >
+        <span className="name">{name}</span>
+        {key === 'unsorted' && this.renderSameFolderHint('row-unsorted', 'unsorted')}
+        {this.renderCount(count)}
+      </button>
+    </div>
+
+  // [claude comment] the top level also offers "All" and every course, after a line
+  renderList = () => {
+    const { parentId } = this.state.menu;
+    const ifShowingAll = parentId === null && this.ifShowingAll();
+    const ifShowingEverything = parentId === null && this.props.everythingCount !== undefined && !this.ifDraggingAnything();
+    const ifWithExpanders = this.childrenOf(parentId).some((f) => this.childrenOf(f.id).length > 0);
+    return <div className="path-menu folder-list" role="listbox">
+      {this.renderListRows(parentId, 0, ifWithExpanders)}
+      {(ifShowingAll || ifShowingEverything) && this.childrenOf(parentId).length > 0 && <span className="separator"/>}
+      {ifShowingAll && this.renderListItem('unsorted', this.props.allName, this.allCount(), ifWithExpanders)}
+      {ifShowingEverything && this.renderListItem('everything', 'Every course', null, ifWithExpanders)}
+    </div>;
+  }
+
+  // ___path
+  // [claude comment] a pill opens the list of the folders in parentId (null for the top level), anchored under it
+  renderPill = ({ anchor, parentId, folderId, ifActive, className, children }) => {
+    const dropKey = `pill-${anchor}`;
+    const ifOpen = this.ifListOpen(anchor);
+    return <span key={anchor} className="pill-holder">
+      <button
+        type="button"
+        className={`pill ${className ? className : ''} ${ifActive ? '-active' : ''} ${ifOpen ? '-open' : ''} ${folderId !== null ? this.dropClassOf(dropKey, folderId) : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={ifOpen}
+        onClick={() => this.toggleList(parentId, anchor)}
+        {...this.dropProps(folderId, dropKey, false, this.openListOnHold(parentId, anchor))}
+      >
+        {children}
+        <Icon name="expand_more" className="caret"/>
+        {folderId !== null && this.renderSameFolderHint(dropKey, folderId)}
+      </button>
+      {ifOpen && this.renderList()}
+    </span>;
+  }
+
+  renderFolderPill = (folder, ifActive) => {
+    if (this.state.folderRename && this.state.folderRename.folderId === folder.id) {
+      return <input
+        autoComplete="off"
+        key={folder.id}
+        id={`folder-rename-${folder.id}`}
+        className="folder-input"
+        value={this.state.folderRename.name}
+        onChange={(event) => this.setState({ folderRename: { folderId: folder.id, name: event.target.value } })}
+        onKeyDown={this.onEnterEscape(this.saveFolderRename, () => this.setState({ folderRename: null }))}
+        onBlur={this.saveFolderRename}
+        aria-label="Folder name"
+        autoFocus
+      />;
+    } else {
+      return this.renderPill({
+        anchor: folder.id,
+        parentId: folder.parentId ? folder.parentId : null,
+        folderId: folder.id,
+        ifActive,
+        children: <>
+          {folder.name}
+          {this.props.renderMark(folder)}
+          {this.props.renderMarkAfter(folder)}
+          {this.renderCount(this.props.countOf(folder.id))}
+        </>
+      });
+    }
+  }
+
+  // [claude comment] the folders down to folderId ("All" or every course for those), then a pill for the folders nested in it when it is the open one
+  renderPills = (folderId) => {
+    const ifOpenOne = folderId === this.props.selected;
+    const path = this.pathOf(folderId);
+    const nested = typeof folderId === 'number' && ifOpenOne && !this.state.newFolder ? this.childrenOf(folderId) : [];
+    const pills =
+      folderId === 'unsorted' ?
+        [this.renderPill({ anchor: 'unsorted', parentId: null, folderId: 'unsorted', ifActive: true, children: <>{this.props.allName}{this.renderCount(this.allCount())}</> })] :
+      folderId === 'everything' ?
+        [this.renderPill({ anchor: 'everything', parentId: null, folderId: null, ifActive: true, children: 'Every course' })] :
+        path.map((f, i) => this.renderFolderPill(f, ifOpenOne && i === path.length - 1));
+    if (nested.length > 0) {
+      pills.push(this.renderPill({ anchor: 'nested', parentId: folderId, folderId: null, className: '-nested', children: `${nested.length} ${nested.length === 1 ? 'folder' : 'folders'}` }));
+    }
+    return pills.map((pill, i) =>
+      <React.Fragment key={pill.key}>
+        {i > 0 && <span className="path-separator" aria-hidden="true">·</span>}
+        {pill}
+      </React.Fragment>
+    );
+  }
+
+  renderNewFolderInput = () =>
+    <input
+      autoComplete="off"
+      id="new-folder-name"
+      className="folder-input"
+      placeholder="Folder name"
+      value={this.state.newFolder.name}
+      onChange={(event) => this.setState({ newFolder: { parentId: this.state.newFolder.parentId, name: event.target.value } })}
+      onKeyDown={this.onEnterEscape(this.createFolder, () => this.setState({ newFolder: null }))}
+      onBlur={this.createFolder}
+      aria-label="New folder name"
+      autoFocus
+    />
+
+  // [claude comment] while a folder is being named, the path leads to the folder it goes into
+  render = () => {
+    const newFolder = this.state.newFolder;
+    return <div className={`${css.folderPath} ${this.ifDraggingAnything() ? '-dragging' : ''}`}>
+      <nav className="folder-path" aria-label="Folders">
+        {newFolder ? newFolder.parentId !== null && this.renderPills(newFolder.parentId) : this.renderPills(this.props.selected)}
+        {newFolder && newFolder.parentId !== null && <span className="path-separator" aria-hidden="true">·</span>}
+        {newFolder && this.renderNewFolderInput()}
+        {this.renderMenuHolder()}
+      </nav>
+    </div>;
+  }
+}
+
+export default FolderPath;

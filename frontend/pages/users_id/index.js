@@ -26,9 +26,7 @@ class Page_users_id extends React.Component {
     // [claude comment] { folderId, key } - the folder a Skills bar asked the courses to open
     folderToOpen: null,
     // [claude comment] the folder the courses show, which Progress counts - see Courses' onSelectedFolderChange
-    selectedFolder: null,
-    // [claude comment] opened by a folder's address (a shared link): someone else's courses then show that folder with a folder picker as its title, rather than the folder tabs
-    ifFolderLink: !!this.props.match.params.folderId
+    selectedFolder: null
   }
 
   componentDidMount = () => {
@@ -40,9 +38,6 @@ class Page_users_id extends React.Component {
     if (prevProps.match.params.id !== this.props.match.params.id || (!this.props.match.params.id && prevProps.match.params.folderId !== this.props.match.params.folderId)) {
       this.apiGetPage();
     }
-    if (prevProps.match.params.id !== this.props.match.params.id) this.setState({ ifFolderLink: !!this.props.match.params.folderId });
-    // [claude comment] e.g. the avatar in the header, a link to the plain /users/:id
-    if (prevProps.match.params.folderId && !this.props.match.params.folderId) this.setState({ ifFolderLink: false });
   }
 
   // [claude comment] /users/:id, /users/:id/folders/:folderId, or an old /folders/:folderId link - which gets the address of the folder once its user is known
@@ -94,7 +89,6 @@ class Page_users_id extends React.Component {
           isCurrentUser={this.ifCurrentUser()}
           onSelectFolder={this.ifCurrentUser() ? (folderId) => this.setState({ folderToOpen: { folderId, key: Date.now() } }) : undefined}
           selectedFolder={this.ifCurrentUser() ? this.state.selectedFolder : null}
-          onAvatarClick={() => this.setState({ ifFolderLink: false })}
         />
       </aside>
 
@@ -112,8 +106,6 @@ class Page_users_id extends React.Component {
           isCurrentUser={this.ifCurrentUser()}
           createdCourses={createdCourses}
           ifCreatedCoursesLoaded={ifCreatedCoursesLoaded}
-          ifFolderLink={this.state.ifFolderLink}
-          onLeaveFolderLink={() => this.setState({ ifFolderLink: false })}
         />
       </section>
 

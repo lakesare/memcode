@@ -24,7 +24,6 @@ class UserInfo extends React.Component {
     My: PropTypes.object.isRequired,
     // [claude comment] (folderId) => opens that folder in the courses - given on the user's own page, where the folders are
     onSelectFolder: PropTypes.func,
-    onAvatarClick: PropTypes.func,
     // [claude comment] the folder the courses show - 'everything', 'unsorted' (courses in no folder) or a folder id; null while unknown
     selectedFolder: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
   }
@@ -56,7 +55,7 @@ class UserInfo extends React.Component {
     <div className="user">
       <div className="user-details">
         <div className="username">{capitalize(user.username)}</div>
-        <Link className={`avatar ${this.state.ifAvatarShining ? '-shining' : ''}`} to={`/users/${user.id}`} onClick={() => { clickShine(this, 'ifAvatarShining'); if (this.props.onAvatarClick) this.props.onAvatarClick(); }}>
+        <Link className={`avatar ${this.state.ifAvatarShining ? '-shining' : ''}`} to={`/users/${user.id}`} onClick={() => clickShine(this, 'ifAvatarShining')}>
           <img src={getUserAvatar(user)} alt=""/>
         </Link>
         {this.props.isCurrentUser && <ProfileLinks/>}

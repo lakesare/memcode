@@ -10,10 +10,10 @@ import StandardTooltip from '~/components/StandardTooltip';
 import CreateCourseButton from '~/components/CreateCourseButton';
 import AnkiImportModal from '~/appComponents/AnkiImportModal';
 import FolderTabs from '~/components/FolderTabs';
-import folderTabsCss from '~/components/FolderTabs/index.scss';
 import folderTree from '~/components/FolderTabs/folderTree';
 import ImportCoursesModal from './components/ImportCoursesModal';
 import PublicFolderModal from './components/PublicFolderModal';
+import FolderPath from './components/FolderPath';
 import phoneMedia from '~/services/phoneMedia';
 import Icon from '~/components/Icon';
 import SignInButtons from '~/appComponents/SignInButtons';
@@ -89,9 +89,6 @@ class Courses extends React.Component {
     folderToOpen: PropTypes.object,
     // [claude comment] /folders/:id - the folder the page opens on
     initialFolderId: PropTypes.number,
-    ifFolderLink: PropTypes.bool,
-    // [claude comment] () => the page leaves the shared link's view for the folder tabs
-    onLeaveFolderLink: PropTypes.func,
     // [claude comment] on someone else's page: their public folders ({ id, name, parentId, ifPublic }) and which of their public courses are in which ([{ courseId, folderId }]) - null on the user's own page
     publicFolders: PropTypes.array,
     publicPlacements: PropTypes.array,
@@ -110,7 +107,7 @@ class Courses extends React.Component {
     folders: publicFoldersOf(this.props),
     // [claude comment] { [courseId]: folderId } - a course with none (or null) is in "All"
     placements: publicPlacementsOf(this.props),
-    // [claude comment] 'everything' (every course, by clicking the "Courses" heading), 'unsorted' (courses in no folder) or a folder id - starts on the leftmost folder
+    // [claude comment] 'everything' (every course), 'unsorted' (courses in no folder) or a folder id - starts on the first folder
     selectedFolder: initialSelectedFolderOf(this.props),
     draggedCourseId: null,
     // [claude comment] while "Bulk import courses" is open
@@ -401,10 +398,6 @@ class Courses extends React.Component {
   createCourseTogglerRef = React.createRef()
 
   // ___public folders
-  // [claude comment] whether the folder's link shows something: a public course in a public folder, in this folder or in one nested in it
-  ifHasSharedCourses = (folderId) =>
-    this.coursesInTree(this.getCourseDtos(), folderId).some((dto) => dto.course.if_public && this.publicFolderOf(this.folderIdOf(dto.course.id)))
-
   publicFolderOf = (folderId) => this.state.folders.find((f) => f.id === folderId && f.ifPublic)
 
   copyLink = (folderId) => {
@@ -499,7 +492,7 @@ class Courses extends React.Component {
     </div>;
   }
 
-  // [claude comment] under the tabs, for a public folder: on someone else's page what's in it and "Learn all"; on the user's own page how much of it others see
+  // [claude comment] under the folder path, for a public folder: on someone else's page what's in it and "Learn all"; on the user's own page how much of it others see
   renderFolderBar = (courseDtos) => {
     const folderId = this.state.selectedFolder;
     if (typeof folderId !== 'number' || !this.state.folders.some((f) => f.id === folderId)) return null;
@@ -584,94 +577,51 @@ class Courses extends React.Component {
     </CreateCourseButton>
 
   renderPublicMenuItems = (folder, close) =>
-    <>
-      <span className="separator"/>
-      <button type="button" role="menuitemcheckbox" aria-checked={!!folder.ifPublic} className="toggle" onClick={() => { if (!folder.ifPublic) close(); this.switchFolderPublic(folder); }}>
-        Public
-        <span className={`switch ${folder.ifPublic ? '-on' : ''}`}>{folder.ifPublic ? 'On' : 'Off'}</span>
-      </button>
-      {
-        this.ifHasSharedCourses(folder.id) &&
-        <button type="button" role="menuitem" onClick={() => this.copyLink(folder.id)}>
-          {this.state.linkCopiedFolderId === folder.id ? 'Link copied' : 'Copy link'}
-        </button>
-      }
-    </>
+    <button type="button" role="menuitemcheckbox" aria-checked={!!folder.ifPublic} className="toggle" onClick={() => { if (!folder.ifPublic) close(); this.switchFolderPublic(folder); }}>
+      Public
+      <span className={`switch ${folder.ifPublic ? '-on' : ''}`}>{folder.ifPublic ? 'On' : 'Off'}</span>
+    </button>
 
   renderMark = (folder) =>
     this.props.isCurrentUser && folder.ifPublic && <span className="public-mark" title="Public"><Icon name="public"/></span>
 
-  // [claude comment] the tab of the focused folder (or of the folder the focused course is in), or while it isn't shown (a folder it is in isn't open) the shown tab of the folder it is in - in the picker on a phone, which lists every folder, that folder itself
-  focusDotFolderId = () => {
-    const focusedId = this.focusedFolderIdOf(this.state.placements);
-    if (!focusedId || this.state.ifPhone) return focusedId;
-    const path = this.pathOf(focusedId);
-    const openIds = typeof this.state.selectedFolder === 'number' ? this.pathOf(this.state.selectedFolder).map((f) => f.id) : [];
-    const shownCount = path.findIndex((f, i) => i > 0 && !openIds.includes(path[i - 1].id));
-    const shown = path[shownCount === -1 ? path.length - 1 : shownCount - 1];
-    return shown ? shown.id : null;
-  }
-
+  // [claude comment] the focused folder, or the folder the focused course is in
   renderMarkAfter = (folder) =>
-    this.props.isCurrentUser && this.focusDotFolderId() === folder.id && <span className="focus-dot" aria-label="Focused"/>
+    this.props.isCurrentUser && this.focusedFolderIdOf(this.state.placements) === folder.id && <span className="focus-dot" aria-label="Focused"/>
 
-  // [claude comment] "All", then the folders down to the open one, as tabs - "All" or a folder above shows the folder tabs (the open folder of "All" being the first one)
-  renderFolderPath = (courseDtos, folderId) => {
-    const path = this.pathOf(folderId);
-    const leaveTo = (selectedFolder) => {
-      this.props.onLeaveFolderLink();
-      this.setState({ selectedFolder });
+  // [claude comment] on a phone the folder picker, on a computer the path to the open folder
+  renderFolders = (courseDtos) => {
+    const props = {
+      folders:                this.state.folders,
+      ifPinned:               ifBooksFolder,
+      selected:               this.state.selectedFolder,
+      onSelect:               (selectedFolder) => this.setState({ selectedFolder }),
+      countOf:                (folderId) => (this.props.isCurrentUser ? this.dueOf(this.coursesInTree(courseDtos, folderId)) : this.countOf(folderId, this.coursesInTree(courseDtos, folderId).length)),
+      allCount:               this.props.isCurrentUser ? this.dueOf(this.coursesIn(courseDtos, null)) : undefined,
+      ifCountsAreDue:         this.props.isCurrentUser,
+      ownCountOf:             (folderId) => this.countOf(`own:${folderId}`, this.coursesIn(courseDtos, folderId).length),
+      ifDragging:             !!this.state.draggedCourseId,
+      draggedFromFolderId:    this.state.draggedCourseId ? this.folderIdOf(this.state.draggedCourseId) : undefined,
+      onDrop:                 (folderId) => { if (this.state.draggedCourseId) { this.placeCourses([this.state.draggedCourseId], folderId); this.setState({ draggedCourseId: null }); } },
+      onCreateFolder:         this.createFolder,
+      onRenameFolder:         this.renameFolder,
+      onNestFolder:           this.nestFolder,
+      onDeleteFolder:         this.deleteFolder,
+      everythingCount:        this.countOf('everything', this.everyCourse(courseDtos).length),
+      renderGeneralMenuItems: this.renderGeneralMenuItems,
+      renderFolderMenuItems:  this.renderFolderMenuItems,
+      renderNewItemsInside:   this.renderNewItemsInside,
+      renderMark:             this.renderMark,
+      renderMarkAfter:        this.renderMarkAfter,
+      ifReadOnly:             !this.props.isCurrentUser,
+      allName:                this.props.isCurrentUser ? 'All' : 'Other courses'
     };
-    return <div className={folderTabsCss.folderTabs}>
-      <nav className="folder-tabs folder-path" aria-label="Folder path">
-        <button type="button" className="folder-tab" onClick={() => leaveTo(this.defaultFolderIdOf(this.state.folders))}>All</button>
-        {path.map((f) =>
-          <React.Fragment key={f.id}>
-            <span className="separator">·</span>
-            <button
-              type="button"
-              className={`folder-tab ${f.id === folderId ? '-active' : ''}`}
-              aria-current={f.id === folderId ? 'page' : undefined}
-              onClick={() => { if (f.id !== folderId) leaveTo(f.id); }}
-            >
-              {f.name}<span className="count">{this.coursesInTree(courseDtos, f.id).length}</span>
-            </button>
-          </React.Fragment>
-        )}
-      </nav>
-    </div>;
+    return this.state.ifPhone ?
+      <FolderTabs {...props} itemName="course" onMoveFolder={this.moveFolder}/> :
+      <FolderPath {...props}/>;
   }
 
-  renderFolders = (courseDtos) =>
-    <FolderTabs
-      folders={this.state.folders}
-      ifPinned={ifBooksFolder}
-      selected={this.state.selectedFolder}
-      onSelect={(selectedFolder) => this.setState({ selectedFolder })}
-      countOf={(folderId) => (this.props.isCurrentUser ? this.dueOf(this.coursesInTree(courseDtos, folderId)) : this.countOf(folderId, this.coursesInTree(courseDtos, folderId).length))}
-      allCount={this.props.isCurrentUser ? this.dueOf(this.coursesIn(courseDtos, null)) : undefined}
-      ifCountsAreDue={this.props.isCurrentUser}
-      ownCountOf={(folderId) => this.countOf(`own:${folderId}`, this.coursesIn(courseDtos, folderId).length)}
-      ifDragging={!!this.state.draggedCourseId}
-      draggedFromFolderId={this.state.draggedCourseId ? this.folderIdOf(this.state.draggedCourseId) : undefined}
-      onDrop={(folderId) => { if (this.state.draggedCourseId) { this.placeCourses([this.state.draggedCourseId], folderId); this.setState({ draggedCourseId: null }); } }}
-      itemName="course"
-      onCreateFolder={this.createFolder}
-      onRenameFolder={this.renameFolder}
-      onMoveFolder={this.moveFolder}
-      onNestFolder={this.nestFolder}
-      onDeleteFolder={this.deleteFolder}
-      everythingCount={this.countOf('everything', this.everyCourse(courseDtos).length)}
-      renderGeneralMenuItems={this.renderGeneralMenuItems}
-      renderFolderMenuItems={this.renderFolderMenuItems}
-      renderNewItemsInside={this.renderNewItemsInside}
-      renderMark={this.renderMark}
-      renderMarkAfter={this.renderMarkAfter}
-      ifReadOnly={!this.props.isCurrentUser}
-      allName={this.props.isCurrentUser ? 'All' : 'Other courses'}
-    />
-
-  // [claude comment] on the user's own page the tabs show how many flashcards are due for review in the folder - null (no number) when none are
+  // [claude comment] on the user's own page the folders show how many flashcards are due for review in the folder - null (no number) when none are
   dueOf = (courseDtos) => {
     const due = courseDtos.reduce((sum, dto) => sum + (dto.amountOfProblemsToReview ? dto.amountOfProblemsToReview : 0), 0);
     return due > 0 ? due : null;
@@ -722,7 +672,7 @@ class Courses extends React.Component {
         <section key={f.id} className="nested-folder">
           <h2>
             <button type="button" onClick={() => this.setState({ selectedFolder: f.id })}>
-              {f.name}<span className="count">{this.coursesInTree(courseDtos, f.id).length}</span>
+              {f.name}
             </button>
           </h2>
           <ListOfCourseCards className="list-of-courses" courseDtos={this.coursesInTree(courseDtos, f.id)} wrapCard={this.cardWrapper()}/>
@@ -764,24 +714,14 @@ class Courses extends React.Component {
         selected === 'everything' ? this.everyCourse(courseDtos) :
         this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
       const ifShowingFolders = (this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos);
-      // [claude comment] a folder opened by its address (a shared link): its name as the title and the path to it in place of the folder tabs, on every screen
-      const ifSharedFolder = !this.props.folderNotice && ifShowingFolders && this.props.ifFolderLink && typeof selected === 'number';
-      return <section className={`${css.main} ${this.state.ifPhone && ifShowingFolders && !ifSharedFolder ? '-with-picker' : ''}`}>
-        {
-          ifSharedFolder ?
-            <h1>{this.state.folders.find((f) => f.id === selected).name}</h1> :
-            <h1>
-              <button
-                type="button"
-                className={`every-course ${selected === 'everything' ? '-active' : ''}`}
-                onClick={() => this.setState({ selectedFolder: 'everything' })}
-                title="Show every course"
-              >Courses</button>
-              {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
-            </h1>
-        }
+      const selectedFolder = ifShowingFolders && typeof selected === 'number' ? this.state.folders.find((f) => f.id === selected) : null;
+      return <section className={`${css.main} ${this.state.ifPhone && ifShowingFolders ? '-with-picker' : ''}`}>
+        <h1>
+          <span className="title">{selectedFolder ? selectedFolder.name : 'Courses'}</span>
+          {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
+        </h1>
         {this.renderFolderNotice()}
-        {ifShowingFolders && (ifSharedFolder ? this.renderFolderPath(courseDtos, selected) : this.renderFolders(courseDtos))}
+        {ifShowingFolders && this.renderFolders(courseDtos)}
         {ifShowingFolders && this.renderFolderBar(courseDtos)}
         {
           courseDtos.length === 0 ?
@@ -794,7 +734,7 @@ class Courses extends React.Component {
               this.coursesInTree(courseDtos, selected).length > 0 ? null :
               !this.props.isCurrentUser ? <p className="empty">No public courses in this folder.</p> :
               <div className="no-courses">
-                <p className="empty">No courses in this folder yet.<br/>To move a course here, drag it to the tab "{this.state.folders.find((f) => f.id === selected).name}" above.</p>
+                <p className="empty">No courses in this folder yet.<br/>To move a course here, drag it onto "{this.state.folders.find((f) => f.id === selected).name}" above.</p>
                 <div className="buttons">
                   <CreateCourseButton folderId={selected}><button type="button" className="button create-course">Create a course</button></CreateCourseButton>
                 </div>
