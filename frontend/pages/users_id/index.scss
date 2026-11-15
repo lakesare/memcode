@@ -36,6 +36,7 @@
     }
 
     .books{
+      display: none;
       // [claude comment] the same look as the Settings · Offline · Theme row
       .book-stats{
         display: flex;
@@ -98,6 +99,7 @@
     }
 
     .skills{
+      display: none;
       h2{
         padding-bottom: 6px;
         font-size: 14px;
@@ -273,13 +275,13 @@
     }
   }
 
-  // [claude comment] wide enough for skills and progress next to each other under the courses
+  // [claude comment] the profile, the courses, progress and books each a full-width row
   @media(min-width: 561px) and (max-width: 760px){
     .container.page-layout{
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       column-gap: 14px;
     }
-    .aside .user, .created-courses, .aside .books, .aside .books-hint{ grid-column: 1 / -1; }
+    .aside .user, .created-courses, .aside .stats, .aside .books, .aside .books-hint{ grid-column: 1 / -1; }
   }
 }
