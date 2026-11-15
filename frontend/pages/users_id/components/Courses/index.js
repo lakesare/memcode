@@ -734,7 +734,7 @@ class Courses extends React.Component {
             <>
               {
                 this.ifOnlyWelcomeCourse(courseDtos) &&
-                this.renderGetStarted('The welcome course below is a quick tour of Memcode - or skip it and make your first course.')
+                this.renderGetStarted('Start with the welcome course to see how Memcode works, or make your own course right away.')
               }
               <ListOfCourseCards className="list-of-courses" courseDtos={visible} wrapCard={this.cardWrapper()}/>
             </>
