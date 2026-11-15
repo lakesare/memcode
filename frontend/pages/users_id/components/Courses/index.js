@@ -301,12 +301,6 @@ class Courses extends React.Component {
     api.post.CourseFolderApi.renameFolder(false, { folderId, name }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
-  // [claude comment] swaps the folder with its neighbour in its list
-  moveFolder = (folderId, direction) => {
-    this.setState((state) => ({ folders: folderTree.swapWithNeighbour(state.folders, folderId, direction, ifBooksFolder) }));
-    api.post.CourseFolderApi.moveFolder(false, { folderId, direction }).then(this.saveFoldersOffline, this.onChangeFailed);
-  }
-
   nestFolder = (folderId, parentId, beforeFolderId) => {
     this.setState((state) => ({ folders: folderTree.nestedInto(state.folders, folderId, parentId, beforeFolderId) }));
     api.post.CourseFolderApi.nestFolder(false, { folderId, parentId, beforeFolderId }).then(this.saveFoldersOffline, this.onChangeFailed);
@@ -538,7 +532,7 @@ class Courses extends React.Component {
     <>
       {
         this.state.folders.length > 0 &&
-        <button type="button" role="menuitem" onClick={() => { close(); this.setState({ ifImporting: true }); }}>Bulk import courses</button>
+        <button type="button" role="menuitem" className="bulk-import" onClick={() => { close(); this.setState({ ifImporting: true }); }}>Bulk import courses</button>
       }
       {
         this.props.createdCourses.some((dto) => !this.props.My.courses.some((myDto) => myDto.course.id === dto.course.id)) &&
@@ -599,17 +593,17 @@ class Courses extends React.Component {
       itemName="course"
       onCreateFolder={this.createFolder}
       onRenameFolder={this.renameFolder}
-      onMoveFolder={this.moveFolder}
       onNestFolder={this.nestFolder}
       onDeleteFolder={this.deleteFolder}
       everythingCount={this.countOf('everything', this.everyCourse(courseDtos).length)}
+      everythingName="All courses"
       renderGeneralMenuItems={this.renderGeneralMenuItems}
       renderFolderMenuItems={this.renderFolderMenuItems}
       renderNewItemsInside={this.renderNewItemsInside}
       renderMark={this.renderMark}
       renderMarkAfter={this.renderMarkAfter}
       ifReadOnly={!this.props.isCurrentUser}
-      allName={this.props.isCurrentUser ? 'All' : 'Other courses'}
+      allName={this.props.isCurrentUser ? 'Not in a folder' : 'Other courses'}
     />
 
   // [claude comment] on the user's own page the folders show how many flashcards are due for review in the folder - null (no number) when none are
@@ -704,7 +698,7 @@ class Courses extends React.Component {
       const visible =
         selected === 'everything' ? this.everyCourse(courseDtos) :
         this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
-      const ifShowingFolders = (this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos);
+      const ifShowingFolders = this.state.folders.length > 0 || (courseDtos.length > 0 && !this.ifOnlyWelcomeCourse(courseDtos));
       const selectedFolder = ifShowingFolders && typeof selected === 'number' ? this.state.folders.find((f) => f.id === selected) : null;
       return <section className={css.main}>
         <h1>
@@ -725,7 +719,7 @@ class Courses extends React.Component {
               this.coursesInTree(courseDtos, selected).length > 0 ? null :
               !this.props.isCurrentUser ? <p className="empty">No public courses in this folder.</p> :
               <div className="no-courses">
-                <p className="empty">No courses in this folder yet.<br/>To move a course here, drag it onto "{this.state.folders.find((f) => f.id === selected).name}" above.</p>
+                <p className="empty">No courses in this folder yet.</p>
                 <div className="buttons">
                   <CreateCourseButton folderId={selected}><button type="button" className="button create-course">Create a course</button></CreateCourseButton>
                 </div>

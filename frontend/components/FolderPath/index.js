@@ -30,8 +30,8 @@ class FolderPath extends React.Component {
     itemName: PropTypes.string.isRequired,
     onCreateFolder: PropTypes.func.isRequired,
     onRenameFolder: PropTypes.func.isRequired,
-    // [claude comment] (folderId, direction) => swaps the folder with the one above (-1) or below (1) it
-    onMoveFolder: PropTypes.func.isRequired,
+    // [claude comment] (folderId, direction) => swaps the folder with the one above (-1) or below (1) it - the menu offers it only when it's given
+    onMoveFolder: PropTypes.func,
     onDeleteFolder: PropTypes.func.isRequired,
     // [claude comment] (close) => menu items of the "⋯" menu after "New folder"; (folder, close) => the open folder's menu items before the common ones; (folder, close) => menu items right after "New folder inside"
     renderGeneralMenuItems: PropTypes.func.isRequired,
@@ -41,6 +41,8 @@ class FolderPath extends React.Component {
     renderMarkAfter: PropTypes.func.isRequired,
     // [claude comment] given when the top-level list offers every item (selected 'everything')
     everythingCount: PropTypes.number,
+    // [claude comment] the name of every item together, e.g. "All courses"
+    everythingName: PropTypes.string,
     // [claude comment] someone else's public folders - only opened, no menus
     ifReadOnly: PropTypes.bool.isRequired,
     // [claude comment] the name of the items in no folder
@@ -119,6 +121,8 @@ class FolderPath extends React.Component {
   pathOf = (folderId) => folderTree.pathOf(this.props.folders, folderId)
 
   selectedPathIds = () => this.pathOf(this.props.selected).map((f) => f.id)
+
+  everythingName = () => (this.props.everythingName ? this.props.everythingName : `Every ${this.props.itemName}`)
 
   selectedFolder = () =>
     typeof this.props.selected === 'number' ? this.props.folders.find((f) => f.id === this.props.selected) : null
@@ -308,7 +312,7 @@ class FolderPath extends React.Component {
       {
         this.state.menu.ifConfirmingDelete ?
           <>
-            <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : `Its ${this.props.itemName}s go to the folder "All".`}</span>
+            <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : `Its ${this.props.itemName}s go to "${this.props.allName}".`}</span>
             <button type="button" role="menuitem" className="danger-text" onClick={() => { this.setState({ menu: null }); this.props.onDeleteFolder(folder.id); }}>Delete folder</button>
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: null })}>Cancel</button>
           </> :
@@ -321,7 +325,7 @@ class FolderPath extends React.Component {
             {this.props.renderNewItemsInside(folder, this.closeMenu)}
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename folder</button>
             {
-              !this.props.ifPinned(folder) && movableFolders.length > 1 &&
+              this.props.onMoveFolder && !this.props.ifPinned(folder) && movableFolders.length > 1 &&
               <span className="move-row">
                 <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, -1)}>↑ move up</button>
                 <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, 1)}>move down ↓</button>
@@ -418,7 +422,7 @@ class FolderPath extends React.Component {
       {this.renderListRows(parentId, 0)}
       {(ifShowingAll || ifShowingEverything) && this.childrenOf(parentId).length > 0 && <span className="separator"/>}
       {ifShowingAll && this.renderListItem('unsorted', this.props.allName, this.allCount())}
-      {ifShowingEverything && this.renderListItem('everything', `Every ${this.props.itemName}`, null)}
+      {ifShowingEverything && this.renderListItem('everything', this.everythingName(), null)}
     </div>;
   }
 
@@ -483,7 +487,7 @@ class FolderPath extends React.Component {
       folderId === 'unsorted' ?
         [this.renderPill({ anchor: 'unsorted', parentId: null, folderId: 'unsorted', ifActive: true, children: <><span className="name">{this.props.allName}</span>{this.renderCount(this.allCount())}</> })] :
       folderId === 'everything' ?
-        [this.renderPill({ anchor: 'everything', parentId: null, folderId: null, ifActive: true, children: <span className="name">Every {this.props.itemName}</span> })] :
+        [this.renderPill({ anchor: 'everything', parentId: null, folderId: null, ifActive: true, children: <span className="name">{this.everythingName()}</span> })] :
         path.map((f, i) => this.renderFolderPill(f, ifOpenOne && i === path.length - 1));
     if (nested.length > 0) {
       pills.push(this.renderPill({ anchor: 'nested', parentId: folderId, folderId: null, className: '-nested', children: `${nested.length} ${nested.length === 1 ? 'folder' : 'folders'}` }));
@@ -510,12 +514,12 @@ class FolderPath extends React.Component {
       autoFocus
     />
 
-  // [claude comment] while a folder is being named, the path leads to the folder it goes into
+  // [claude comment] while a folder is being named, the path leads to the folder it goes into; without folders there is no path, only the "⋯"
   render = () => {
     const newFolder = this.state.newFolder;
     return <div className={`${css.folderPath} ${this.ifDraggingAnything() ? '-dragging' : ''}`}>
       <nav className="folder-path" aria-label="Folders">
-        {newFolder ? newFolder.parentId !== null && this.renderPills(newFolder.parentId) : this.renderPills(this.props.selected)}
+        {newFolder ? newFolder.parentId !== null && this.renderPills(newFolder.parentId) : this.props.folders.length > 0 && this.renderPills(this.props.selected)}
         {newFolder && newFolder.parentId !== null && <span className="path-separator" aria-hidden="true">·</span>}
         {newFolder && this.renderNewFolderInput()}
         {this.renderMenuHolder()}

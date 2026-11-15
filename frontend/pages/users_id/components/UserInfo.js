@@ -198,7 +198,7 @@ class UserInfo extends React.Component {
     const My = this.props.My;
     const selected = this.props.selectedFolder;
     const selectedFolder = My.courseFolders && typeof selected === 'number' ? My.courseFolders.find((f) => f.id === selected) : null;
-    const folderName = selectedFolder ? selectedFolder.name : (selected === 'unsorted' ? 'All' : null);
+    const folderName = selectedFolder ? selectedFolder.name : (selected === 'unsorted' && My.courseFolders && My.courseFolders.length > 0 ? 'Not in a folder' : null);
     if (!My.courses.some((dto) => dto.problems.length > 0)) return null;
     const dtos = this.selectedDtos();
     let nDue = 0, nLearned = 0, nNotLearned = 0;
