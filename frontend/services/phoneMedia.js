@@ -1,4 +1,4 @@
-// [claude comment] the screen width below which the folder tabs become a folder picker (FolderTabs) and nested folders show as sections (the user page)
+// [claude comment] the screen width below which the folder tabs of /books become the folder path (FolderTabs shows FolderPath)
 const query = '(max-width: 600px)';
 
 const ifPhone = () => window.matchMedia(query).matches;

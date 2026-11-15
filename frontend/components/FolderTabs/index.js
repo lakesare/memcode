@@ -1,10 +1,11 @@
 import folderTree from './folderTree';
 import phoneMedia from '~/services/phoneMedia';
 import Icon from '~/components/Icon';
+import FolderPath from '~/components/FolderPath';
 
 import css from './index.scss';
 
-// [claude comment] the rows of folder tabs of the user page and of /books: a top row with "All" and the "⋯" menu on the right, a row more for each open folder that holds folders; clicking the open folder's tab opens its menu; items are dropped onto the tabs while dragged
+// [claude comment] the rows of folder tabs of /books: a top row with "All" and the "⋯" menu on the right, a row more for each open folder that holds folders; clicking the open folder's tab opens its menu; items are dropped onto the tabs while dragged; on a phone the folder path (FolderPath) instead
 class FolderTabs extends React.Component {
   static propTypes = {
     folders: PropTypes.array.isRequired,
@@ -40,13 +41,13 @@ class FolderTabs extends React.Component {
     renderNewItemsInside: PropTypes.func,
     renderMark: PropTypes.func,
     renderMarkAfter: PropTypes.func,
-    // [claude comment] how many items there are in all - given when the picker on a phone offers to show every item (selected 'everything')
+    // [claude comment] how many items there are in all - given when the folder path on a phone offers to show every item (selected 'everything')
     everythingCount: PropTypes.number,
     // [claude comment] someone else's public folders - only opened, no menus
     ifReadOnly: PropTypes.bool,
     // [claude comment] the name of the tab of the items in no folder
     allName: PropTypes.string,
-    // [claude comment] the folder picker of a phone on every screen - for choosing a folder (in ImportCoursesModal)
+    // [claude comment] a folder picker - for choosing a folder (in ImportCoursesModal and TabEditCourseDetails)
     ifPicker: PropTypes.bool,
     // [claude comment] "All" is offered even while nothing is in no folder - for choosing where a course goes (TabEditCourseDetails)
     ifAllAlwaysShown: PropTypes.bool
@@ -76,7 +77,7 @@ class FolderTabs extends React.Component {
     // [claude comment] the folder whose tab is being dragged, and where over the tab under it: 'before', 'into' or 'after'
     draggedFolderId: null,
     dropZone: null,
-    // [claude comment] on a phone the tabs are a folder picker, with the open folder's options in the "⋯" menu
+    // [claude comment] on a phone the folder path in place of the tabs
     ifPhone: phoneMedia.ifPhone()
   }
 
@@ -245,28 +246,11 @@ class FolderTabs extends React.Component {
     <span className="same-folder-hint" role="status">Same folder {this.props.itemName} is already in</span>
 
   // ___menus
-  // [claude comment] on a phone the open folder's options come after the general ones
-  renderGeneralMenu = () => {
-    const folder = this.state.ifPhone ? this.selectedFolder() : null;
-    return <div className="folder-menu" role="menu">
-      {
-        folder && this.state.menu.ifConfirmingDelete ?
-          this.renderFolderOptions(folder) :
-          <>
-            <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })}>New folder</button>
-            {this.props.renderGeneralMenuItems(this.closeMenu)}
-            {
-              folder &&
-              <>
-                <span className="separator"/>
-                <span className="menu-heading">{folder.name}</span>
-                {this.renderFolderOptions(folder)}
-              </>
-            }
-          </>
-      }
-    </div>;
-  }
+  renderGeneralMenu = () =>
+    <div className="folder-menu" role="menu">
+      <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })}>New folder</button>
+      {this.props.renderGeneralMenuItems(this.closeMenu)}
+    </div>
 
   renderFolderMenu = (folder) =>
     <div className="folder-menu" role="menu">{this.renderFolderOptions(folder)}</div>
@@ -293,10 +277,10 @@ class FolderTabs extends React.Component {
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename folder</button>
             {
               // [claude comment] where folder tabs can be dragged, they are moved by dragging instead
-              !this.props.ifPinned(folder) && movableFolders.length > 1 && (this.state.ifPhone || !this.props.onNestFolder) &&
+              !this.props.ifPinned(folder) && movableFolders.length > 1 && !this.props.onNestFolder &&
               <span className="move-row">
-                <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, -1)}>{this.state.ifPhone ? '↑ move up' : '← move left'}</button>
-                <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, 1)}>{this.state.ifPhone ? 'move down ↓' : 'move right →'}</button>
+                <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, -1)}>← move left</button>
+                <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, 1)}>move right →</button>
               </span>
             }
             <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState((state) => ({ menu: { ...state.menu, ifConfirmingDelete: true } }))}>Delete folder</button>
@@ -391,7 +375,7 @@ class FolderTabs extends React.Component {
         </div>
       )
 
-  // ___picker (on a phone)
+  // ___picker
   selectedFolder = () =>
     typeof this.props.selected === 'number' ? this.props.folders.find((f) => f.id === this.props.selected) : null
 
@@ -483,7 +467,8 @@ class FolderTabs extends React.Component {
   }
 
   render = () => {
-    if (this.state.ifPhone || this.props.ifPicker) return this.renderPicker();
+    if (this.props.ifPicker) return this.renderPicker();
+    if (this.state.ifPhone) return <FolderPath {...this.props}/>;
     const selected = this.props.selected;
     const topRow = this.childrenOf(null);
     return <div className={css.folderTabs}>

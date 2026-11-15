@@ -14,13 +14,6 @@
     }
   }
 
-  // [claude comment] on a phone the folder picker under it names what is shown
-  &.-with-picker > h1{
-    &:not(:has(.offline-message)){ display: none; }
-    .title{ display: none; }
-    .offline-message{ margin-left: 0; }
-  }
-
   // [claude comment] someone else's page, opened by the link of a folder they keep private
   .folder-notice{
     display: flex;

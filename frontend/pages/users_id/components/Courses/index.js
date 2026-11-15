@@ -9,12 +9,10 @@ import Loading from '~/components/Loading';
 import StandardTooltip from '~/components/StandardTooltip';
 import CreateCourseButton from '~/components/CreateCourseButton';
 import AnkiImportModal from '~/appComponents/AnkiImportModal';
-import FolderTabs from '~/components/FolderTabs';
 import folderTree from '~/components/FolderTabs/folderTree';
+import FolderPath from '~/components/FolderPath';
 import ImportCoursesModal from './components/ImportCoursesModal';
 import PublicFolderModal from './components/PublicFolderModal';
-import FolderPath from './components/FolderPath';
-import phoneMedia from '~/services/phoneMedia';
 import Icon from '~/components/Icon';
 import SignInButtons from '~/appComponents/SignInButtons';
 
@@ -118,8 +116,6 @@ class Courses extends React.Component {
     ifShowingNotLearned: readIfShowingNotLearned(),
     // [claude comment] a folder change just failed because the server can't be reached - folders are read-only offline
     ifChangeFailedOffline: false,
-    // [claude comment] on a phone the folder picker is the heading, and the folders nested in the open one show as sections under its courses
-    ifPhone: phoneMedia.ifPhone(),
     speLearnFolder: {},
     speMakePublic: {},
     // [claude comment] courses made public from a folder's bar - public before the courses are loaded again
@@ -133,7 +129,6 @@ class Courses extends React.Component {
   componentDidMount = () => {
     // [claude comment] a card dropped into another folder leaves the page before its own dragend - this one still comes
     document.addEventListener('dragend', this.onCardDragEnd);
-    this.unsubscribePhoneMedia = phoneMedia.subscribe(() => this.setState({ ifPhone: phoneMedia.ifPhone() }));
     // [claude comment] someone else's folders come with the page, so the folder of a shared link is open from the start
     if (this.state.folders && this.props.onSelectedFolderChange) this.props.onSelectedFolderChange(this.state.selectedFolder);
     if (this.props.isCurrentUser) {
@@ -186,7 +181,6 @@ class Courses extends React.Component {
     clearTimeout(this.offlineMessageTimeout);
     clearTimeout(this.linkCopiedTimeout);
     document.removeEventListener('dragend', this.onCardDragEnd);
-    this.unsubscribePhoneMedia();
   }
 
   // [claude comment] placements is { [courseId]: folderId }; the open folder stays open if it still exists
@@ -307,7 +301,7 @@ class Courses extends React.Component {
     api.post.CourseFolderApi.renameFolder(false, { folderId, name }).then(this.saveFoldersOffline, this.onChangeFailed);
   }
 
-  // [claude comment] swaps the folder with its neighbour in its row of tabs
+  // [claude comment] swaps the folder with its neighbour in its list
   moveFolder = (folderId, direction) => {
     this.setState((state) => ({ folders: folderTree.swapWithNeighbour(state.folders, folderId, direction, ifBooksFolder) }));
     api.post.CourseFolderApi.moveFolder(false, { folderId, direction }).then(this.saveFoldersOffline, this.onChangeFailed);
@@ -589,37 +583,34 @@ class Courses extends React.Component {
   renderMarkAfter = (folder) =>
     this.props.isCurrentUser && this.focusedFolderIdOf(this.state.placements) === folder.id && <span className="focus-dot" aria-label="Focused"/>
 
-  // [claude comment] on a phone the folder picker, on a computer the path to the open folder
-  renderFolders = (courseDtos) => {
-    const props = {
-      folders:                this.state.folders,
-      ifPinned:               ifBooksFolder,
-      selected:               this.state.selectedFolder,
-      onSelect:               (selectedFolder) => this.setState({ selectedFolder }),
-      countOf:                (folderId) => (this.props.isCurrentUser ? this.dueOf(this.coursesInTree(courseDtos, folderId)) : this.countOf(folderId, this.coursesInTree(courseDtos, folderId).length)),
-      allCount:               this.props.isCurrentUser ? this.dueOf(this.coursesIn(courseDtos, null)) : undefined,
-      ifCountsAreDue:         this.props.isCurrentUser,
-      ownCountOf:             (folderId) => this.countOf(`own:${folderId}`, this.coursesIn(courseDtos, folderId).length),
-      ifDragging:             !!this.state.draggedCourseId,
-      draggedFromFolderId:    this.state.draggedCourseId ? this.folderIdOf(this.state.draggedCourseId) : undefined,
-      onDrop:                 (folderId) => { if (this.state.draggedCourseId) { this.placeCourses([this.state.draggedCourseId], folderId); this.setState({ draggedCourseId: null }); } },
-      onCreateFolder:         this.createFolder,
-      onRenameFolder:         this.renameFolder,
-      onNestFolder:           this.nestFolder,
-      onDeleteFolder:         this.deleteFolder,
-      everythingCount:        this.countOf('everything', this.everyCourse(courseDtos).length),
-      renderGeneralMenuItems: this.renderGeneralMenuItems,
-      renderFolderMenuItems:  this.renderFolderMenuItems,
-      renderNewItemsInside:   this.renderNewItemsInside,
-      renderMark:             this.renderMark,
-      renderMarkAfter:        this.renderMarkAfter,
-      ifReadOnly:             !this.props.isCurrentUser,
-      allName:                this.props.isCurrentUser ? 'All' : 'Other courses'
-    };
-    return this.state.ifPhone ?
-      <FolderTabs {...props} itemName="course" onMoveFolder={this.moveFolder}/> :
-      <FolderPath {...props}/>;
-  }
+  renderFolders = (courseDtos) =>
+    <FolderPath
+      folders={this.state.folders}
+      ifPinned={ifBooksFolder}
+      selected={this.state.selectedFolder}
+      onSelect={(selectedFolder) => this.setState({ selectedFolder })}
+      countOf={(folderId) => (this.props.isCurrentUser ? this.dueOf(this.coursesInTree(courseDtos, folderId)) : this.countOf(folderId, this.coursesInTree(courseDtos, folderId).length))}
+      allCount={this.props.isCurrentUser ? this.dueOf(this.coursesIn(courseDtos, null)) : undefined}
+      ifCountsAreDue={this.props.isCurrentUser}
+      ownCountOf={(folderId) => this.countOf(`own:${folderId}`, this.coursesIn(courseDtos, folderId).length)}
+      ifDragging={!!this.state.draggedCourseId}
+      draggedFromFolderId={this.state.draggedCourseId ? this.folderIdOf(this.state.draggedCourseId) : undefined}
+      onDrop={(folderId) => { if (this.state.draggedCourseId) { this.placeCourses([this.state.draggedCourseId], folderId); this.setState({ draggedCourseId: null }); } }}
+      itemName="course"
+      onCreateFolder={this.createFolder}
+      onRenameFolder={this.renameFolder}
+      onMoveFolder={this.moveFolder}
+      onNestFolder={this.nestFolder}
+      onDeleteFolder={this.deleteFolder}
+      everythingCount={this.countOf('everything', this.everyCourse(courseDtos).length)}
+      renderGeneralMenuItems={this.renderGeneralMenuItems}
+      renderFolderMenuItems={this.renderFolderMenuItems}
+      renderNewItemsInside={this.renderNewItemsInside}
+      renderMark={this.renderMark}
+      renderMarkAfter={this.renderMarkAfter}
+      ifReadOnly={!this.props.isCurrentUser}
+      allName={this.props.isCurrentUser ? 'All' : 'Other courses'}
+    />
 
   // [claude comment] on the user's own page the folders show how many flashcards are due for review in the folder - null (no number) when none are
   dueOf = (courseDtos) => {
@@ -715,9 +706,9 @@ class Courses extends React.Component {
         this.coursesIn(courseDtos, selected === 'unsorted' ? null : selected);
       const ifShowingFolders = (this.state.folders.length > 0 || courseDtos.length > 0) && !this.ifOnlyWelcomeCourse(courseDtos);
       const selectedFolder = ifShowingFolders && typeof selected === 'number' ? this.state.folders.find((f) => f.id === selected) : null;
-      return <section className={`${css.main} ${this.state.ifPhone && ifShowingFolders ? '-with-picker' : ''}`}>
+      return <section className={css.main}>
         <h1>
-          <span className="title">{selectedFolder ? selectedFolder.name : 'Courses'}</span>
+          {selectedFolder ? selectedFolder.name : 'Courses'}
           {this.state.ifChangeFailedOffline && <span className="offline-message">Folders can't be changed offline.</span>}
         </h1>
         {this.renderFolderNotice()}

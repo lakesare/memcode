@@ -1,9 +1,9 @@
 import folderTree from '~/components/FolderTabs/folderTree';
 import Icon from '~/components/Icon';
 
-import css from './FolderPath.scss';
+import css from './index.scss';
 
-// [claude comment] the folders of the user page on a computer: the path to the open folder as a row of pills, each pill opening a list of the folders at its level, and the "⋯" menu (with the open folder's options) on the right; courses are dropped onto the pills and list rows while dragged
+// [claude comment] the folders of the user page, and of /books on a phone: the path to the open folder as a row of pills, each pill opening a list of the folders at its level, and the "⋯" menu (with the open folder's options) on the right; items are dropped onto the pills and list rows while dragged
 class FolderPath extends React.Component {
   static propTypes = {
     folders: PropTypes.array.isRequired,
@@ -12,22 +12,26 @@ class FolderPath extends React.Component {
     // [claude comment] 'everything', 'unsorted' (no folder, "All") or a folder id
     selected: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     onSelect: PropTypes.func.isRequired,
-    // [claude comment] (folderId) => the number a folder shows, for the courses in it and in the folders nested in it; ownCountOf(folderId) - only those in the folder itself (null for "All")
+    // [claude comment] (folderId) => the number a folder shows, for the items in it and in the folders nested in it; ownCountOf(folderId) - only those in the folder itself (null for "All")
     countOf: PropTypes.func.isRequired,
     // [claude comment] the number of "All", when it isn't ownCountOf(null) - null for none
     allCount: PropTypes.number,
     // [claude comment] the numbers are flashcards due for review, shown in the review colour
     ifCountsAreDue: PropTypes.bool,
     ownCountOf: PropTypes.func.isRequired,
-    // [claude comment] while a course is dragged: the folder it is in (null for "All"); undefined when nothing is dragged
+    // [claude comment] while an item is dragged: the folder it is in (null for "All"); undefined when nothing is dragged
     draggedFromFolderId: PropTypes.number,
     ifDragging: PropTypes.bool.isRequired,
-    // [claude comment] (folderId) => the dragged course was dropped onto that folder (null for "All")
+    // [claude comment] (folderId) => the dragged item was dropped onto that folder (null for "All")
     onDrop: PropTypes.func.isRequired,
     // [claude comment] (folderId, parentId, beforeFolderId) => a folder's list row was dropped: into another folder (the middle of its row or its pill), next to one (the top or bottom edge of its row), or onto "All" (parentId null, the top level)
     onNestFolder: PropTypes.func.isRequired,
+    // [claude comment] what is in the folders, for texts: 'course' or 'book'
+    itemName: PropTypes.string.isRequired,
     onCreateFolder: PropTypes.func.isRequired,
     onRenameFolder: PropTypes.func.isRequired,
+    // [claude comment] (folderId, direction) => swaps the folder with the one above (-1) or below (1) it
+    onMoveFolder: PropTypes.func.isRequired,
     onDeleteFolder: PropTypes.func.isRequired,
     // [claude comment] (close) => menu items of the "⋯" menu after "New folder"; (folder, close) => the open folder's menu items before the common ones; (folder, close) => menu items right after "New folder inside"
     renderGeneralMenuItems: PropTypes.func.isRequired,
@@ -35,11 +39,11 @@ class FolderPath extends React.Component {
     renderNewItemsInside: PropTypes.func.isRequired,
     renderMark: PropTypes.func.isRequired,
     renderMarkAfter: PropTypes.func.isRequired,
-    // [claude comment] given when the top-level list offers every course (selected 'everything')
+    // [claude comment] given when the top-level list offers every item (selected 'everything')
     everythingCount: PropTypes.number,
     // [claude comment] someone else's public folders - only opened, no menus
     ifReadOnly: PropTypes.bool.isRequired,
-    // [claude comment] the name of the courses in no folder
+    // [claude comment] the name of the items in no folder
     allName: PropTypes.string.isRequired
   }
 
@@ -96,7 +100,7 @@ class FolderPath extends React.Component {
 
   ifDraggingAnything = () => this.props.ifDragging || this.state.draggedFolderId !== null
 
-  // [claude comment] "All" emptied while open (its last course moved into a folder) - the first folder opens instead
+  // [claude comment] "All" emptied while open (its last item moved into a folder) - the first folder opens instead
   avoidEmptySelection = () => {
     if (this.props.selected === 'unsorted' && !this.ifShowingAll()) {
       const first = this.childrenOf(null)[0];
@@ -165,7 +169,7 @@ class FolderPath extends React.Component {
     }
   }
 
-  // [claude comment] holding a dragged course over a pill opens its list - not a dragged folder, whose own list row would go
+  // [claude comment] holding a dragged item over a pill opens its list - not a dragged folder, whose own list row would go
   openListOnHold = (parentId, anchor) => () => {
     if (this.state.draggedFolderId === null && !this.ifListOpen(anchor)) this.openList(parentId, anchor, true);
   }
@@ -225,7 +229,7 @@ class FolderPath extends React.Component {
       if (folderId !== null) {
         const zone = this.state.draggedFolderId !== null ? this.dropZoneOf(event, folderId, ifRow) : null;
         if (zone !== this.state.dropZone) this.setState({ dropZone: zone });
-        // [claude comment] the folder the dragged course is already in takes no drop - its pill says so instead
+        // [claude comment] the folder the dragged item is already in takes no drop - its pill says so instead
         if (this.state.draggedFolderId !== null ? this.folderDropOf(folderId, zone) : !this.ifDraggedFrom(folderId)) {
           event.preventDefault();
           event.dataTransfer.dropEffect = 'move';
@@ -268,7 +272,7 @@ class FolderPath extends React.Component {
 
   renderSameFolderHint = (dropKey, folderId) =>
     this.state.draggedFolderId === null && this.state.dropKey === dropKey && this.ifDraggedFrom(folderId) &&
-    <span className="same-folder-hint" role="status">Same folder course is already in</span>
+    <span className="same-folder-hint" role="status">Same folder {this.props.itemName} is already in</span>
 
   renderCount = (count) =>
     count !== null && <span className={`count ${this.props.ifCountsAreDue ? '-due' : ''}`}>{count}</span>
@@ -299,11 +303,12 @@ class FolderPath extends React.Component {
 
   renderFolderOptions = (folder) => {
     const parent = folder.parentId ? this.props.folders.find((f) => f.id === folder.parentId) : null;
+    const movableFolders = this.childrenOf(parent ? parent.id : null).filter((f) => !this.props.ifPinned(f));
     return <>
       {
         this.state.menu.ifConfirmingDelete ?
           <>
-            <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : 'Its courses go to the folder "All".'}</span>
+            <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : `Its ${this.props.itemName}s go to the folder "All".`}</span>
             <button type="button" role="menuitem" className="danger-text" onClick={() => { this.setState({ menu: null }); this.props.onDeleteFolder(folder.id); }}>Delete folder</button>
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: null })}>Cancel</button>
           </> :
@@ -315,6 +320,13 @@ class FolderPath extends React.Component {
             }
             {this.props.renderNewItemsInside(folder, this.closeMenu)}
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename folder</button>
+            {
+              !this.props.ifPinned(folder) && movableFolders.length > 1 &&
+              <span className="move-row">
+                <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, -1)}>↑ move up</button>
+                <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, 1)}>move down ↓</button>
+              </span>
+            }
             <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState((state) => ({ menu: { ...state.menu, ifConfirmingDelete: true } }))}>Delete folder</button>
           </>
       }
@@ -335,7 +347,7 @@ class FolderPath extends React.Component {
     </span>
 
   // ___list of the folders at a pill's level
-  renderListRow = (folder, depth, ifWithExpanders) => {
+  renderListRow = (folder, depth) => {
     const selected = this.props.selected;
     const ifHasChildren = this.childrenOf(folder.id).length > 0;
     const ifExpanded = this.state.expandedIds.includes(folder.id);
@@ -343,18 +355,17 @@ class FolderPath extends React.Component {
     return <div
       key={folder.id}
       className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''}`}
-      style={{ paddingLeft: depth * 18 }}
+      style={{ paddingLeft: depth * 24 }}
     >
       {
-        ifHasChildren ?
-          <button
-            type="button"
-            className={`expander ${ifExpanded ? '-expanded' : ''}`}
-            onClick={() => this.toggleExpanded(folder.id)}
-            aria-expanded={ifExpanded}
-            aria-label={`Folders in ${folder.name}`}
-          ><Icon name="expand_more"/></button> :
-          ifWithExpanders && <span className="expander"/>
+        ifHasChildren &&
+        <button
+          type="button"
+          className={`expander ${ifExpanded ? '-expanded' : ''}`}
+          onClick={() => this.toggleExpanded(folder.id)}
+          aria-expanded={ifExpanded}
+          aria-label={`Folders in ${folder.name}`}
+        ><Icon name="expand_more"/></button>
       }
       <button
         type="button"
@@ -374,17 +385,16 @@ class FolderPath extends React.Component {
     </div>;
   }
 
-  // [claude comment] the folders in parentId, each followed by the folders nested in it while it is expanded; pinned folders after a line; ifWithExpanders - room for an expander on every row, as some folder in the list holds folders
-  renderListRows = (parentId, depth, ifWithExpanders) =>
+  // [claude comment] the folders in parentId, each followed by the folders nested in it while it is expanded; pinned folders after a line
+  renderListRows = (parentId, depth) =>
     this.childrenOf(parentId).flatMap((f, i, row) => [
       depth === 0 && i > 0 && this.props.ifPinned(f) && !this.props.ifPinned(row[i - 1]) && <span key={`separator-${f.id}`} className="separator"/>,
-      this.renderListRow(f, depth, ifWithExpanders),
-      ...(this.state.expandedIds.includes(f.id) ? this.renderListRows(f.id, depth + 1, ifWithExpanders) : [])
+      this.renderListRow(f, depth),
+      ...(this.state.expandedIds.includes(f.id) ? this.renderListRows(f.id, depth + 1) : [])
     ]).filter(Boolean)
 
-  renderListItem = (key, name, count, ifWithExpanders) =>
+  renderListItem = (key, name, count) =>
     <div key={key} className={`list-row ${this.props.selected === key ? '-active' : ''}`}>
-      {ifWithExpanders && <span className="expander"/>}
       <button
         type="button"
         role="option"
@@ -399,17 +409,16 @@ class FolderPath extends React.Component {
       </button>
     </div>
 
-  // [claude comment] the top level also offers "All" and every course, after a line
+  // [claude comment] the top level also offers "All" and every item, after a line
   renderList = () => {
     const { parentId } = this.state.menu;
     const ifShowingAll = parentId === null && this.ifShowingAll();
     const ifShowingEverything = parentId === null && this.props.everythingCount !== undefined && !this.ifDraggingAnything();
-    const ifWithExpanders = this.childrenOf(parentId).some((f) => this.childrenOf(f.id).length > 0);
     return <div className="path-menu folder-list" role="listbox">
-      {this.renderListRows(parentId, 0, ifWithExpanders)}
+      {this.renderListRows(parentId, 0)}
       {(ifShowingAll || ifShowingEverything) && this.childrenOf(parentId).length > 0 && <span className="separator"/>}
-      {ifShowingAll && this.renderListItem('unsorted', this.props.allName, this.allCount(), ifWithExpanders)}
-      {ifShowingEverything && this.renderListItem('everything', 'Every course', null, ifWithExpanders)}
+      {ifShowingAll && this.renderListItem('unsorted', this.props.allName, this.allCount())}
+      {ifShowingEverything && this.renderListItem('everything', `Every ${this.props.itemName}`, null)}
     </div>;
   }
 
@@ -456,7 +465,7 @@ class FolderPath extends React.Component {
         folderId: folder.id,
         ifActive,
         children: <>
-          {folder.name}
+          <span className="name">{folder.name}</span>
           {this.props.renderMark(folder)}
           {this.props.renderMarkAfter(folder)}
           {this.renderCount(this.props.countOf(folder.id))}
@@ -465,16 +474,16 @@ class FolderPath extends React.Component {
     }
   }
 
-  // [claude comment] the folders down to folderId ("All" or every course for those), then a pill for the folders nested in it when it is the open one
+  // [claude comment] the folders down to folderId ("All" or every item for those), then a pill for the folders nested in it when it is the open one
   renderPills = (folderId) => {
     const ifOpenOne = folderId === this.props.selected;
     const path = this.pathOf(folderId);
     const nested = typeof folderId === 'number' && ifOpenOne && !this.state.newFolder ? this.childrenOf(folderId) : [];
     const pills =
       folderId === 'unsorted' ?
-        [this.renderPill({ anchor: 'unsorted', parentId: null, folderId: 'unsorted', ifActive: true, children: <>{this.props.allName}{this.renderCount(this.allCount())}</> })] :
+        [this.renderPill({ anchor: 'unsorted', parentId: null, folderId: 'unsorted', ifActive: true, children: <><span className="name">{this.props.allName}</span>{this.renderCount(this.allCount())}</> })] :
       folderId === 'everything' ?
-        [this.renderPill({ anchor: 'everything', parentId: null, folderId: null, ifActive: true, children: 'Every course' })] :
+        [this.renderPill({ anchor: 'everything', parentId: null, folderId: null, ifActive: true, children: <span className="name">Every {this.props.itemName}</span> })] :
         path.map((f, i) => this.renderFolderPill(f, ifOpenOne && i === path.length - 1));
     if (nested.length > 0) {
       pills.push(this.renderPill({ anchor: 'nested', parentId: folderId, folderId: null, className: '-nested', children: `${nested.length} ${nested.length === 1 ? 'folder' : 'folders'}` }));

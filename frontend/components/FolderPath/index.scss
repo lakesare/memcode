@@ -64,6 +64,10 @@
   .pill-holder:has(> .pill.-nested), .path-separator:has(+ .pill-holder > .pill.-nested){ display: none; }
 
   .pill-holder, .menu-holder{ position: relative; }
+  .pill-holder{
+    min-width: 0;
+    max-width: 100%;
+  }
   .menu-holder{ margin-left: auto; }
 
   .pill{
@@ -82,6 +86,11 @@
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
+    .name{
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     &:hover{ background: rgba(255, 255, 255, 0.1); }
     &.-open{ background: rgba(255, 255, 255, 0.14); }
     &.-active{ background: rgba(255, 255, 255, 0.22); }
@@ -180,10 +189,19 @@
         }
       }
     }
+    .move-row{
+      display: flex;
+      gap: 2px;
+      button{
+        flex: 1;
+        text-align: left;
+        & + button{ text-align: right; }
+      }
+    }
   }
   .pill-holder .path-menu{ right: auto; left: 0; }
 
-  // [claude comment] the folders a pill opens: a row per folder, the nested ones indented under an expander
+  // [claude comment] the folders a pill opens: a row per folder, the nested ones indented under it; a row starts with its expander when it holds folders
   .folder-list{
     min-width: 260px;
     max-width: 460px;
@@ -199,14 +217,16 @@
       &.-active{ background: rgba(255, 255, 255, 0.14); }
       &.-on-path > .row-name .name{ font-weight: 600; }
       button:hover{ background: transparent; }
+      // [claude comment] its arrow starts where the name of a row without one does - the arrow sits 4.5px inside its icon box
       .expander{
         display: flex;
         flex: none;
         align-items: center;
         justify-content: center;
-        width: 26px;
+        width: 24px;
         min-height: 0;
         height: 30px;
+        margin-left: 5px;
         padding: 0;
         color: rgba(255, 255, 255, 0.5);
         i{
@@ -217,7 +237,7 @@
         &.-expanded i{ transform: none; }
       }
       button.expander:hover{ color: #fff; }
-      .expander + .row-name{ padding-left: 4px; }
+      .expander + .row-name{ padding-left: 3px; }
       .row-name{
         position: relative;
         display: flex;
@@ -270,5 +290,24 @@
     font-family: inherit;
     font-size: 14px;
     &:focus{ outline: none; border-color: #fff; }
+  }
+
+  // [claude comment] on a phone a list opens under the whole row and as wide as it, and its rows are taller for fingers
+  @media(max-width: 600px){
+    margin-bottom: 22px;
+    .folder-path{ position: relative; }
+    .pill-holder{ position: static; }
+    .pill{ max-width: 100%; }
+    .pill-holder .path-menu{
+      left: 0;
+      right: 0;
+      max-width: none;
+    }
+    .folder-list .list-row .row-name{ min-height: 42px; }
+    .folder-list .list-row .expander{
+      width: 34px;
+      height: 42px;
+      margin-left: 0;
+    }
   }
 }
