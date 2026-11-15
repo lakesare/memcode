@@ -1,0 +1,41 @@
+:local(.lockedNotice){
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 560px;
+  padding: 16px 18px;
+  border: 1px solid rgba(170, 160, 247, 0.25);
+  border-radius: 10px;
+  background: rgba(170, 160, 247, 0.07);
+  .notice-icon{
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(170, 160, 247, 0.15);
+    color: rgb(170, 160, 247);
+    i{ font-size: 17px; }
+  }
+  .notice-text{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 1px;
+  }
+  .notice-title{
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .notice-description{
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 13px;
+    line-height: 1.5;
+    a{
+      color: rgb(170, 160, 247);
+      &:hover{ text-decoration: underline; }
+    }
+  }
+}

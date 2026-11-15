@@ -49,7 +49,7 @@ class CourseMeta extends React.Component {
         <i className={folderLinks.length > 0 ? 'fa fa-folder' : 'fa fa-user'}/>
         <span className="content">
           {folderLinks.length > 0 && this.renderFolderPath(folderLinks)}
-          <Link className="author" to={`/users/${author.id}`}>by {author.username}</Link>
+          by <Link className="author" to={`/users/${author.id}`}>{author.username}</Link>
         </span>
       </div>
       <div className="row">

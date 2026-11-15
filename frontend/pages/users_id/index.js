@@ -83,14 +83,13 @@ class Page_users_id extends React.Component {
   }
 
   // [claude comment] on the viewer's own page the username and avatar come from the login, which saving the profile settings updates - the page's server copy can be older (the service worker serves it from its cache first)
-  renderPage = ({ user: pageUser, createdCourses, skills, stats, nOfBooks, bookStats, publicFolders, publicPlacements, folderNotice }, ifCreatedCoursesLoaded = true) => {
+  renderPage = ({ user: pageUser, createdCourses, skills, nOfBooks, bookStats, publicFolders, publicPlacements, folderNotice }, ifCreatedCoursesLoaded = true) => {
     const user = this.ifCurrentUser() ? { ...pageUser, ...this.props.currentUser } : pageUser;
     return <div className="container page-layout">
       <aside className="aside">
         <UserInfo
           user={user}
           skills={skills}
-          stats={stats}
           nOfBooks={nOfBooks}
           bookStats={bookStats}
           isCurrentUser={this.ifCurrentUser()}
@@ -128,7 +127,7 @@ class Page_users_id extends React.Component {
     return <Main className={css.main}>
       {
         payload && this.pageUserId() !== null ? this.renderPage(payload) :
-        this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, stats: null, nOfBooks: null, bookStats: null }, false) :
+        this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, nOfBooks: null, bookStats: null }, false) :
         <Loading spe={this.state.speGetPage}/>
       }
     </Main>;

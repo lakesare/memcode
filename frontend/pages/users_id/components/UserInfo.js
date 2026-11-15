@@ -13,9 +13,8 @@ Chart.register(ArcElement, Tooltip);
 class UserInfo extends React.Component {
   static propTypes = {
     user: PropTypes.object.isRequired,
-    // [claude comment] skills and stats come with the page from the server - null while it loads
+    // [claude comment] skills come with the page from the server - null while it loads
     skills: PropTypes.array,
-    stats: PropTypes.object,
     // [claude comment] how many books the user has on /books - null while unknown (and on other users' pages)
     nOfBooks: PropTypes.number,
     // [claude comment] { nOfBookmarks, nOfFlashcards } - on the user's own page once there are books
@@ -59,7 +58,7 @@ class UserInfo extends React.Component {
           <img src={getUserAvatar(user)} alt=""/>
         </Link>
         {this.props.isCurrentUser && <ProfileLinks/>}
-        {user.id === 1 && <a className="tower-link" href="/tower">Tower defense</a>}
+        {this.props.isCurrentUser && user.id === 1 && <a className="tower-link" href="/tower">Tower defense</a>}
       </div>
     </div>
 
@@ -114,45 +113,6 @@ class UserInfo extends React.Component {
           </section>
         </div>
       )}
-    </div>;
-  }
-
-  renderStats = (stats) => {
-    const greenLong = '#09cc54';
-    const greenMiddle = '#6fca92';
-    const greenShort = '#9cc4ab';
-
-    const toPercent = (easinessFor) =>
-      stats.nOfProblemsLearned === 0 ?
-        0 :
-        Math.round((stats.easiness[easinessFor] / stats.nOfProblemsLearned) * 100, 2);
-
-    return <div className="stats">
-      <h1>Progress</h1>
-      <div className="flashcards-learned"><span className="n">{stats.nOfProblemsLearned}</span> flashcards learned</div>
-
-      <div className="pie_and_legend">
-        {this.renderPie(
-          ['Long-term', 'Middle-term', 'Fresh'],
-          [stats.easiness.longTerm, stats.easiness.middleTerm, stats.easiness.shortTerm],
-          [greenLong, greenMiddle, greenShort]
-        )}
-
-        <ul className="memory-levels">
-          <li>
-            <div className="square" style={{ background: greenLong }}/>
-            <span className="percent">{toPercent('longTerm')}%</span> long-term
-          </li>
-          <li>
-            <div className="square" style={{ background: greenMiddle }}/>
-            <span className="percent">{toPercent('middleTerm')}%</span> middle-term
-          </li>
-          <li>
-            <div className="square" style={{ background: greenShort }}/>
-            <span className="percent">{toPercent('shortTerm')}%</span> fresh
-          </li>
-        </ul>
-      </div>
     </div>;
   }
 
@@ -253,11 +213,7 @@ class UserInfo extends React.Component {
     const skills = ownSkills ? ownSkills : this.props.skills;
     return <div className="wrapper">
       {this.renderUser(this.props.user)}
-      {
-        this.props.isCurrentUser ?
-          (this.props.My.coursesAlreadyFetched && this.renderOwnProgress()) :
-          (this.props.stats && this.props.stats.nOfProblemsLearned > 0 && this.renderStats(this.props.stats))
-      }
+      {this.props.isCurrentUser && this.props.My.coursesAlreadyFetched && this.renderOwnProgress()}
       {skills && skills.length > 0 && this.renderSkills(skills)}
       {this.props.isCurrentUser && this.props.nOfBooks > 0 && this.props.bookStats && this.renderBooks()}
       {

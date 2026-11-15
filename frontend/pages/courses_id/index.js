@@ -11,7 +11,9 @@ import Roles from '~/services/Roles';
 import MyModel from '~/models/MyModel';
 
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
+import { Link } from 'react-router';
 import Main from '~/appComponents/Main';
+import LockedNotice from '~/appComponents/LockedNotice';
 import Loading from '~/components/Loading';
 import Problem from '~/components/Problem';
 import CourseActions from '~/components/CourseActions';
@@ -351,7 +353,30 @@ class Page_courses_id extends React.Component {
       }</Loading>
     </div>
 
-  render = () =>
+  // [claude comment] 'private' or 'missing' when the course can't be shown to the viewer - from the reasons mustBeAbleToReadCourse (backend/services/auth.js) gives
+  courseNotice = () => {
+    const spe = this.state.speGetProblems;
+    if (spe.status !== 'failure') {
+      return null;
+    } else if (spe.error === 'Course not found') {
+      return 'missing';
+    } else if (spe.error === 'Authentication required' || spe.error === 'You do not have permission to access this course') {
+      return 'private';
+    } else {
+      return null;
+    }
+  }
+
+  renderCourseNotice = (notice) =>
+    <div className={`container ${css.notice}`}>
+      <LockedNotice title={notice === 'private' ? 'This course is private' : 'This course doesn\'t exist anymore'}>
+        {notice === 'private' ? 'Its author keeps it to themselves for now.' : 'It may have been deleted.'}
+        {notice === 'private' && !this.props.currentUser && ' If it\'s yours, sign in to see it.'}
+        {' '}<Link to="/courses">Browse public courses →</Link>
+      </LockedNotice>
+    </div>
+
+  renderCourse = () =>
     <Main dontLinkToLearnOrReview={this.props.courseId}>
       <CourseActions
         courseId={this.props.courseId}
@@ -370,6 +395,15 @@ class Page_courses_id extends React.Component {
           this.renderShowProblems()
       }</Loading>
     </Main>
+
+  render = () => {
+    const notice = this.courseNotice();
+    if (notice) {
+      return <Main>{this.renderCourseNotice(notice)}</Main>;
+    } else {
+      return this.renderCourse();
+    }
+  }
 }
 
 export default withRouter(connect(

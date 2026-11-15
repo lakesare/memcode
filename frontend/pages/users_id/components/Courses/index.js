@@ -14,6 +14,7 @@ import FolderPath from '~/components/FolderPath';
 import ImportCoursesModal from './components/ImportCoursesModal';
 import PublicFolderModal from './components/PublicFolderModal';
 import Icon from '~/components/Icon';
+import LockedNotice from '~/appComponents/LockedNotice';
 import SignInButtons from '~/appComponents/SignInButtons';
 
 import css from './index.scss';
@@ -671,15 +672,9 @@ class Courses extends React.Component {
 
   renderFolderNotice = () =>
     this.props.folderNotice &&
-    <div className="folder-notice" role="status">
-      <span className="notice-icon"><Icon name="lock"/></span>
-      <span className="notice-text">
-        <span className="notice-title">{this.props.folderNotice === 'private' ? 'This folder is private' : 'This folder doesn\'t exist anymore'}</span>
-        <span className="notice-description">
-          {this.props.folderNotice === 'private' ? `${this.props.username} keeps it to themselves for now.` : 'It may have been deleted or moved.'} Here are their public courses.
-        </span>
-      </span>
-    </div>
+    <LockedNotice title={this.props.folderNotice === 'private' ? 'This folder is private' : 'This folder doesn\'t exist anymore'}>
+      {this.props.folderNotice === 'private' ? `${this.props.username} keeps it to themselves for now.` : 'It may have been deleted or moved.'} Here are their public courses.
+    </LockedNotice>
 
   ifOnlyWelcomeCourse = (courseDtos) =>
     this.props.isCurrentUser && courseDtos.length === 1 && courseDtos[0].course.id === welcomeCourseId

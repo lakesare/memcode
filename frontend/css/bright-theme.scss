@@ -371,6 +371,15 @@ body.-bright-theme{
     color: white;
   }
 
+  // [claude comment] the lock notice of a private folder or course (LockedNotice)
+  .locked-notice{
+    border-color: rgba(65, 52, 44, 0.15);
+    background: rgb(234, 225, 220);
+    .notice-icon{ background: rgba(65, 52, 44, 0.1); color: rgb(65, 52, 44); }
+    .notice-description{ color: rgb(118, 100, 86); }
+    .notice-description a{ color: rgb(65, 52, 44); }
+  }
+
   // [claude comment] the greys of the user page's courses (users_id Courses), as in its aside
   .folder-bar{
     .folder-stats, .public-note, .my-courses-link, .copy-link{ color: rgb(118, 100, 86); }
@@ -380,12 +389,6 @@ body.-bright-theme{
   }
   .page-layout .created-courses{
     .empty, h1 .offline-message{ color: rgb(118, 100, 86); }
-    .folder-notice{
-      border-color: rgba(65, 52, 44, 0.15);
-      background: rgb(234, 225, 220);
-      .notice-icon{ background: rgba(65, 52, 44, 0.1); color: rgb(65, 52, 44); }
-      .notice-description{ color: rgb(118, 100, 86); }
-    }
   }
 
   .folder-bar .learning-all{

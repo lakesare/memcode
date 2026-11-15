@@ -344,3 +344,10 @@
     }
   }
 }
+
+// [claude comment] in place of the course, when it is private or deleted
+:local(.notice){
+  padding-top: 80px;
+  padding-bottom: 80px;
+  .locked-notice{ margin: 0 auto; }
+}
