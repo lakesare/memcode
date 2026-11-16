@@ -8,6 +8,7 @@ import BookmarksModal from './BookmarksModal';
 import PdfFlashcardList from '~/components/PdfFlashcards/PdfFlashcardList';
 import BookNameFormatModal from './BookNameFormatModal';
 import FolderTabs from '~/components/FolderTabs';
+import SettingsDuck from '~/ducks/SettingsDuck';
 import folderTree from '~/components/FolderTabs/folderTree';
 
 import css from './index.scss';
@@ -24,7 +25,9 @@ class Page_pdfs extends React.Component {
   static propTypes = {
     history: PropTypes.object.isRequired,
     location: PropTypes.object.isRequired,
-    nOfQueuedChanges: PropTypes.number.isRequired
+    nOfQueuedChanges: PropTypes.number.isRequired,
+    Settings: PropTypes.object.isRequired,
+    SettingsActions: PropTypes.object.isRequired
   }
 
   state = {
@@ -33,7 +36,7 @@ class Page_pdfs extends React.Component {
     status: 'loading',
     pdfs: [],
     folders: [],
-    // [claude comment] 'everything' (every book, by clicking the "Books" heading), 'unsorted' (books in no folder) or a folder id - kept in the address as ?folder=everything / all / <id>, else starts on the leftmost folder
+    // [claude comment] 'everything' (every book, by clicking the "Books" heading), 'unsorted' (books in no folder) or a folder id - kept in the address as ?folder=everything / all / <id>, else starts on the focused folder, or the leftmost one
     selectedFolder: folderInSearch(this.props.location.search),
     // [claude comment] the book just come back from with the reader's "back" - its folder is opened and the book briefly highlighted
     highlightedPdfId: null,
@@ -107,8 +110,9 @@ class Page_pdfs extends React.Component {
         return [pdfs, folders];
       })
       .then(([pdfs, folders]) => this.setState((state) => {
-        // [claude comment] the library opens on the leftmost folder
-        const defaultFolder = folders.find((f) => !f.parentId);
+        // [claude comment] the library opens on the focused folder, or the leftmost one
+        const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedBookFolderId);
+        const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId);
         const ifSelectedExists = state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder);
         const fromBook = this.fromBookId ? pdfs.find((p) => p.id === this.fromBookId) : null;
         this.fromBookId = null;
@@ -435,7 +439,17 @@ class Page_pdfs extends React.Component {
         this.state.pdfs.length > 0 &&
         <button type="button" role="menuitem" onClick={() => { close(); this.setState({ ifRenamingBooks: true }); }}>Rename all books</button>
       }
+      renderFolderMenuItems={this.renderFocusMenuItem}
+      renderMarkAfter={(folder) => this.props.Settings.focusedBookFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}
     />;
+  }
+
+  renderFocusMenuItem = (folder) => {
+    const ifFocused = this.props.Settings.focusedBookFolderId === folder.id;
+    return <button type="button" role="menuitemcheckbox" aria-checked={ifFocused} className="toggle" onClick={() => this.props.SettingsActions.updateSetting('focusedBookFolderId', ifFocused ? null : folder.id)}>
+      Focus
+      <span className={`focus-switch-dot ${ifFocused ? '-on' : ''}`} aria-hidden="true"/>
+    </button>;
   }
 
   copySourceUrl = (pdf) => {
@@ -649,5 +663,6 @@ class Page_pdfs extends React.Component {
 }
 
 export default withRouter(connect(
-  (state) => ({ nOfQueuedChanges: state.global.Offline.nOfQueuedChanges })
+  (state) => ({ nOfQueuedChanges: state.global.Offline.nOfQueuedChanges, Settings: state.global.Settings }),
+  (dispatch) => ({ SettingsActions: SettingsDuck.getActions(dispatch) })
 )(Page_pdfs));

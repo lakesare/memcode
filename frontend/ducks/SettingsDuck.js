@@ -55,6 +55,11 @@ const initialState = {
     const parsed = parseInt(localStorage.getItem('focusedFolderId'), 10);
     return isNaN(parsed) ? null : parsed;
   })(),
+  // [claude comment] the folder /books opens on - set with "Focus" in its folders menu
+  focusedBookFolderId: (() => {
+    const parsed = parseInt(localStorage.getItem('focusedBookFolderId'), 10);
+    return isNaN(parsed) ? null : parsed;
+  })(),
   // [claude comment] the one course reviews and the header's course list are narrowed to - set with "Focus" in the course's menu; replaces focusedFolderId while set
   focusedCourseId: (() => {
     const parsed = parseInt(localStorage.getItem('focusedCourseId'), 10);
