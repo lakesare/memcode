@@ -35,14 +35,34 @@ const countryNameOf = (code) => {
   }
 };
 
-const actionText = (action, courseTitleOf) => {
+const flashcards = (n) => `${n} flashcard${n === 1 ? '' : 's'}`;
+
+const actionText = (action, courseTitleOf, folderNameOfId) => {
   const course = action.courseId ? <Link to={untracked(`/courses/${action.courseId}`)}>{courseTitleOf(action.courseId)}</Link> : null;
+  const data = action.data ? action.data : {};
+  const folder = data.folderId ? `"${folderNameOfId(data.folderId)}"` : null;
   if (action.kind === 'signed up') {
     return 'signed up';
   } else if (action.kind === 'started learning') {
     return <>started learning {course}</>;
   } else if (action.kind === 'created a course') {
     return <>created {course}</>;
+  } else if (action.kind === 'copied a course') {
+    return <>copied a course into {course}</>;
+  } else if (action.kind === 'learned') {
+    return <>learned {flashcards(action.n)} in {course}</>;
+  } else if (action.kind === 'searched') {
+    return <>searched "{data.query}": {data.nOfCourses} course{data.nOfCourses === 1 ? '' : 's'}{data.nOfFolders ? `, ${data.nOfFolders} folder${data.nOfFolders === 1 ? '' : 's'}` : ''}</>;
+  } else if (action.kind === 'changed setting') {
+    return data.key === 'theme' ? `switched to the ${data.value} theme` : `changed setting ${data.key} to ${JSON.stringify(data.value)}`;
+  } else if (action.kind === 'opened notifications') {
+    return `opened notifications (${data.nNew} new)`;
+  } else if (action.kind === 'copied folder link') {
+    return `copied the link to folder ${folder}`;
+  } else if (action.kind === 'made folder public') {
+    return `made folder ${folder} public`;
+  } else if (action.kind === 'imported anki deck') {
+    return <>imported {flashcards(data.nOfFlashcards)} from Anki into {data.ifNewCourse ? 'new course ' : ''}{course}</>;
   } else if (action.kind === 'test drive learning') {
     return <>test drive: learned {action.n} flashcard{action.n === 1 ? '' : 's'}</>;
   } else if (action.kind === 'test drive') {
@@ -76,6 +96,7 @@ class Page_admin_analytics extends React.Component {
     ifOnlyInteracted: true,
     speGetVisits: {},
     speGetAnalytics: {},
+    speGetOldUsers: {},
     seenUntil: null
   }
 
@@ -86,6 +107,8 @@ class Page_admin_analytics extends React.Component {
   load = () => {
     if (this.state.tab === 'timeline') {
       api.get.AdminApi.getVisits((spe) => this.setState({ speGetVisits: spe }), { days: this.state.days });
+    } else if (this.state.tab === 'old users') {
+      api.get.AdminApi.getOldUsers((spe) => this.setState({ speGetOldUsers: spe }), { days: this.state.days });
     } else {
       api.get.AdminApi.getAnalytics((spe) => this.setState({ speGetAnalytics: spe }), { days: this.state.days });
     }
@@ -110,6 +133,11 @@ class Page_admin_analytics extends React.Component {
     const courseIdOf = (page) => {
       const match = page && page.path.match(/^\/courses\/(\d+)/);
       return match ? parseInt(match[1]) : null;
+    };
+
+    const folderNameOfId = (id) => {
+      const folder = folders.find((f) => f.id === id);
+      return folder ? folder.name : `folder ${id}`;
     };
 
     const folderNameOf = (page) => {
@@ -174,7 +202,7 @@ class Page_admin_analytics extends React.Component {
                     <td className="item page"><Link to={untracked(item.page.path)}>{item.page.path}</Link></td>
                     <td className="item page-title">{pageTitleOf(item.page)}</td>
                   </> :
-                  <td colSpan={2} className={`item action -${item.action.kind.replace(/ /g, '-')}`}>{actionText(item.action, courseTitleOf)}</td>}
+                  <td colSpan={2} className={`item action -${item.action.kind.replace(/ /g, '-')}`}>{actionText(item.action, courseTitleOf, folderNameOfId)}</td>}
               </tr>
             )}</React.Fragment>;
           })}
@@ -183,6 +211,46 @@ class Page_admin_analytics extends React.Component {
       <p className="data-credit">Countries: <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
     </>;
   }
+  renderOldUsers = ({ users, courses, folders }) => {
+    const courseTitleOf = (id) => {
+      const course = courses.find((c) => c.id === id);
+      return course ? course.title : `course ${id}`;
+    };
+    const folderNameOfId = (id) => {
+      const folder = folders.find((f) => f.id === id);
+      return folder ? folder.name : `folder ${id}`;
+    };
+    const renderRows = (title, rows) => <>
+      <tr className="group"><td colSpan={9}><h2>{title} ({rows.length})</h2></td></tr>
+      {rows.map((user) =>
+        <tr key={user.id}>
+          <td className="who"><Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link></td>
+          <td className="date">{formatDay(user.createdAt)} {new Date(user.createdAt).getFullYear()}</td>
+          <td className="date">{formatDay(user.lastSeenAt)} {formatTime(user.lastSeenAt)}</td>
+          <td className="n">{user.nOfActiveDays || ''}</td>
+          <td className="n">{user.nReviewed || ''}</td>
+          <td className="n">{user.nLearned || ''}</td>
+          <td className="n">{user.nMade || ''}</td>
+          <td className="n">{user.nOfCoursesCreated || ''}</td>
+          <td className="actions">
+            {user.events.map((event, i) =>
+              <div key={i} className={`action -${event.kind.replace(/ /g, '-')}`}>{actionText(event, courseTitleOf, folderNameOfId)}</div>
+            )}
+          </td>
+        </tr>
+      )}
+    </>;
+    return <table className="old-users">
+      <thead>
+        <tr><th>Who</th><th>Signed up</th><th>Last seen</th><th className="n">Active days</th><th className="n">Reviewed</th><th className="n">Learned</th><th className="n">Made</th><th className="n">Courses</th><th>Did</th></tr>
+      </thead>
+      <tbody>
+        {renderRows('Active in these days', users.filter((user) => user.ifActive))}
+        {renderRows('Stopped: active in the 30 days before, not since', users.filter((user) => !user.ifActive))}
+      </tbody>
+    </table>;
+  }
+
   renderFunnel = (funnel) =>
     <section>
       <h2>People who signed up in these days</h2>
@@ -256,7 +324,7 @@ class Page_admin_analytics extends React.Component {
     <PageAdmin title="Analytics">
       <div className={css.adminAnalyticsPage}>
         <div className="tabs">
-          {[['timeline', 'Timeline'], ['summaries', 'Summaries']].map(([tab, name]) =>
+          {[['timeline', 'Timeline'], ['old users', 'Old users'], ['summaries', 'Summaries']].map(([tab, name]) =>
             <button key={tab} type="button" className={this.state.tab === tab ? '-active' : ''} onClick={() => this.selectTab(tab)}>{name}</button>
           )}
         </div>
@@ -267,6 +335,8 @@ class Page_admin_analytics extends React.Component {
         </div>
         {this.state.tab === 'timeline' &&
           <Loading spe={this.state.speGetVisits}>{this.renderTimeline}</Loading>}
+        {this.state.tab === 'old users' &&
+          <Loading spe={this.state.speGetOldUsers}>{this.renderOldUsers}</Loading>}
         {this.state.tab === 'summaries' &&
         <Loading spe={this.state.speGetAnalytics}>{({ perDay, sources, referrers, landingPages, funnel }) =>
           <>

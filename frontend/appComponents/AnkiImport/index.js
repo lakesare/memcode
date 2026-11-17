@@ -2,6 +2,7 @@ import api from '~/api';
 import FileDropArea from '~/components/FileDropArea';
 import ProgressBar from '~/components/ProgressBar';
 import pluralize from '~/services/pluralize';
+import analytics from '~/services/analytics';
 import ankiNoteToProblem, { imageNamesIn } from '~/services/anki/ankiNoteToProblem';
 
 import css from './index.scss';
@@ -118,6 +119,7 @@ class AnkiImport extends React.Component {
         createdProblemIds.push(...response.createdProblemIds);
       }
       this.setProgress('Adding flashcards', problems.length, problems.length);
+      analytics.event('imported anki deck', { courseId, nOfFlashcards: createdProblemIds.length, ifNewCourse: !this.props.courseId });
 
       await this.props.onImported({ courseId, createdProblemIds });
     } catch (error) {

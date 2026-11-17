@@ -6,6 +6,7 @@ import getReaderActivity from './getReaderActivity.js';
 import getAnalytics from './getAnalytics.js';
 import getVisits from './getVisits.js';
 import markVisitsSeen from './markVisitsSeen.js';
+import getOldUsers from './getOldUsers.js';
 
 export default {
   deleteUser,
@@ -15,5 +16,6 @@ export default {
   getReaderActivity,
   getAnalytics,
   getVisits,
-  markVisitsSeen
+  markVisitsSeen,
+  getOldUsers
 };

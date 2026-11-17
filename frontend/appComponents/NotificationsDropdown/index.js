@@ -3,6 +3,7 @@ import Loading from '~/components/Loading';
 import disableOnSpeRequest from '~/services/disableOnSpeRequest';
 
 import NotificationsDuck from '~/ducks/NotificationsDuck';
+import analytics from '~/services/analytics';
 
 import NotificationLi from './components/NotificationLi';
 
@@ -123,6 +124,7 @@ class NotificationsDropdown extends React.Component {
         trigger: 'click',
         arrow: false,
         onShow: () => {
+          analytics.event('opened notifications', { nNew: NotificationsDuck.selectors.deriveAmountOfNewNotifications(this.props.notifications) });
           if (NotificationsDuck.selectors.deriveAmountOfNewNotifications(this.props.notifications) > 0) {
             // Update Redux state immediately for instant UI feedback
             this.props.NotificationsActions.setDidSeeNotifications(true);

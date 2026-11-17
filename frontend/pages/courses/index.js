@@ -1,4 +1,5 @@
 import api from '~/api';
+import analytics from '~/services/analytics';
 import React from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
@@ -84,6 +85,10 @@ class Page_courses extends React.Component {
     );
   }
 
+  componentWillUnmount = () => {
+    clearTimeout(this.searchedTimeout);
+  }
+
   componentDidUpdate = (prevProps) => {
     if (
       getCategoryId(prevProps) !== getCategoryId(this.props) ||
@@ -113,6 +118,7 @@ class Page_courses extends React.Component {
     this.apiGetFolders(searchString);
     api.get.CourseApi.getPublicCourses(
       (spe) => {
+        if (spe.status === 'success') this.trackSearch(searchString, spe.payload.nOfAllCourses);
         // if there are already some courses
         if (this.state.speGetCourses.payload) {
           if (spe.status === 'success') {
@@ -141,6 +147,17 @@ class Page_courses extends React.Component {
         searchString
       }
     );
+  }
+
+  // [claude comment] recorded once the search string stays the same for 2 seconds, so typing doesn't record every prefix; once per search string, so paging through results doesn't record it again
+  trackSearch = (searchString, nOfCourses) => {
+    clearTimeout(this.searchedTimeout);
+    if (!searchString.trim() || searchString === this.trackedSearchString) return;
+    this.searchedTimeout = setTimeout(() => {
+      if (this.state.searchString !== searchString) return;
+      this.trackedSearchString = searchString;
+      analytics.event('searched', { query: searchString.trim().slice(0, 200), nOfCourses, nOfFolders: this.state.folderCards.length });
+    }, 2000);
   }
 
   apiGetFolders = (searchString) => {

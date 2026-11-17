@@ -2,6 +2,7 @@ import api from '~/api';
 import MyModel from '~/models/MyModel';
 import MyDuck from '~/ducks/MyDuck';
 import SettingsDuck from '~/ducks/SettingsDuck';
+import analytics from '~/services/analytics';
 
 import { Link } from 'react-router';
 import ListOfCourseCards from '~/appComponents/ListOfCourseCards';
@@ -314,6 +315,7 @@ class Courses extends React.Component {
       return { folders: state.folders.map((f) => (ids.includes(f.id) ? { ...f, ifPublic } : f)) };
     });
     api.post.CourseFolderApi.setFolderPublic(false, { folderId, ifPublic }).then(this.saveFoldersOffline, this.onChangeFailed);
+    if (ifPublic) analytics.event('made folder public', { folderId });
   }
 
   // [claude comment] a folder with private courses asks first whether to make them public too
@@ -377,6 +379,7 @@ class Courses extends React.Component {
 
   copyLink = (folderId) => {
     navigator.clipboard.writeText(`${window.location.origin}${this.urlOfFolder(folderId)}`).then(() => {
+      analytics.event('copied folder link', { folderId });
       this.setState({ linkCopiedFolderId: folderId });
       clearTimeout(this.linkCopiedTimeout);
       this.linkCopiedTimeout = setTimeout(() => this.setState({ linkCopiedFolderId: null }), 2000);

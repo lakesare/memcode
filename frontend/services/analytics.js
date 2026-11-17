@@ -116,7 +116,12 @@ const testDriveLearned = (courseId, nLearned) => {
   if (!ifNotTracked()) post('trackTestDriveLearning', { visitorId: visitorId(), courseId, nLearned }).catch(() => {});
 };
 
+// ___events
+const event = (kind, data = {}) => {
+  if (!ifNotTracked()) post('trackEvent', { visitorId: visitorId(), kind, data }).catch(() => {});
+};
+
 window.addEventListener('pagehide', testDriveFlush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') testDriveFlush(); });
 
-export default { pageView, testDriveLearned, testDriveStarted, testDriveAnswered, testDriveFinished, testDriveFlush, testDriveSnapshot };
+export default { pageView, event, testDriveLearned, testDriveStarted, testDriveAnswered, testDriveFinished, testDriveFlush, testDriveSnapshot };

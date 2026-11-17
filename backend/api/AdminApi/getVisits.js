@@ -101,11 +101,15 @@ const getVisits = async (request, response) => {
     UNION ALL
     SELECT user_id, 'started learning', course_id, 1, started_learning_at FROM course_user_is_learning WHERE user_id = ANY(:userIds) AND started_learning_at > now() - make_interval(days => :days::int + 1)
     UNION ALL
-    SELECT user_id, 'created a course', id, 1, created_at FROM course WHERE user_id = ANY(:userIds) AND created_at > now() - make_interval(days => :days::int + 1)
+    SELECT user_id, CASE WHEN duplicated_from_course_id IS NULL THEN 'created a course' ELSE 'copied a course' END, id, 1, created_at FROM course WHERE user_id = ANY(:userIds) AND created_at > now() - make_interval(days => :days::int + 1)
     UNION ALL
     SELECT course.user_id, 'made flashcards', course.id, count(*), min(problem.created_at) FROM problem JOIN course ON course.id = problem.course_id
     WHERE course.user_id = ANY(:userIds) AND problem.created_at > now() - make_interval(days => :days::int + 1)
     GROUP BY course.user_id, course.id, date_trunc('hour', problem.created_at)
+    UNION ALL
+    SELECT cuil.user_id, 'learned', cuil.course_id, count(*), min(puil.created_at) FROM problem_user_is_learning puil JOIN course_user_is_learning cuil ON cuil.id = puil.course_user_is_learning_id
+    WHERE cuil.user_id = ANY(:userIds) AND NOT puil.if_ignored AND puil.created_at > now() - make_interval(days => :days::int + 1)
+    GROUP BY cuil.user_id, cuil.course_id, date_trunc('hour', puil.created_at)
     UNION ALL
     SELECT user_id, 'reviewed', NULL, count(*), min(reviewed_at) FROM stats_problem_review
     WHERE user_id = ANY(:userIds) AND reviewed_at > now() - make_interval(days => :days::int + 1)
@@ -134,9 +138,13 @@ const getVisits = async (request, response) => {
   learnings.forEach((learning) => {
     personOfVisitor[learning.visitorId].actions.push({ kind: 'test drive learning', courseId: learning.courseId, n: learning.nLearned, at: learning.startedAt });
   });
+  const events = visitorIds.length === 0 ? [] : await knex('event').whereIn('visitorId', visitorIds).where('createdAt', '>', knex.raw('now() - make_interval(days => ?::int + 1)', [days]));
+  events.forEach((event) => {
+    personOfVisitor[event.visitorId].actions.push({ kind: event.kind, courseId: event.data.courseId ? event.data.courseId : null, data: event.data, at: event.createdAt });
+  });
   persons.forEach((person) => person.actions.sort((a, b) => new Date(a.at) - new Date(b.at)));
 
-  const courseIds = new Set([...actions.map((action) => action.course_id), ...testDrives.map((testDrive) => testDrive.courseId), ...learnings.map((learning) => learning.courseId)].filter(Boolean));
+  const courseIds = new Set([...actions.map((action) => action.course_id), ...testDrives.map((testDrive) => testDrive.courseId), ...learnings.map((learning) => learning.courseId), ...events.map((event) => event.data.courseId)].filter(Boolean));
   persons.forEach((person) => person.pages.forEach((page) => {
     const match = page.path.match(/^\/courses\/(\d+)/);
     if (match) courseIds.add(parseInt(match[1]));
@@ -147,6 +155,7 @@ const getVisits = async (request, response) => {
     const match = page.path.match(/^\/users\/\d+\/folders\/(\d+)/);
     if (match) folderIds.add(parseInt(match[1]));
   }));
+  events.forEach((event) => { if (event.data.folderId) folderIds.add(event.data.folderId); });
   const folders = folderIds.size === 0 ? [] : await knex('courseFolder').whereIn('id', [...folderIds]).select('id', 'name');
 
   const ifDataCentreIp = await dataCentreIps.checker();

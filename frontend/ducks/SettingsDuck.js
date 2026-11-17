@@ -1,3 +1,5 @@
+import analytics from '~/services/analytics';
+
 const namespace = 'global.settings';
 
 const UPDATE_SETTING = `${namespace}.UPDATE_SETTING`;
@@ -92,6 +94,8 @@ const getActions = (dispatch) => ({
 
     // Dispatch Redux action
     dispatch({ type: UPDATE_SETTING, payload: { key, value } });
+
+    if (!key.startsWith('focused')) analytics.event('changed setting', { key, value: typeof value === 'string' ? value.slice(0, 200) : value });
   },
 
   // Convenience methods for common operations

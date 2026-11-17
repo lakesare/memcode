@@ -7,7 +7,7 @@ import { uploadPdf, forgetPdfBytes, addLink, putPdfBytes } from '~/services/pdf/
 import BookmarksModal from './BookmarksModal';
 import PdfFlashcardList from '~/components/PdfFlashcards/PdfFlashcardList';
 import BookNameFormatModal from './BookNameFormatModal';
-import FolderTabs from '~/components/FolderTabs';
+import FolderPath from '~/components/FolderPath';
 import SettingsDuck from '~/ducks/SettingsDuck';
 import folderTree from '~/components/FolderTabs/folderTree';
 
@@ -18,7 +18,7 @@ const ifPinned = () => false;
 
 const folderInSearch = (search) => {
   const folder = new URLSearchParams(search).get('folder');
-  return folder === 'all' ? 'unsorted' : folder === 'everything' ? folder : (Number(folder) ? Number(folder) : null);
+  return folder === 'all' || folder === 'everything' ? 'everything' : (Number(folder) ? Number(folder) : null);
 };
 
 class Page_pdfs extends React.Component {
@@ -36,7 +36,7 @@ class Page_pdfs extends React.Component {
     status: 'loading',
     pdfs: [],
     folders: [],
-    // [claude comment] 'everything' (every book, by clicking the "Books" heading), 'unsorted' (books in no folder) or a folder id - kept in the address as ?folder=everything / all / <id>, else starts on the focused folder, or the leftmost one
+    // [claude comment] 'everything' ("All" - the books in no folder, then a section for each folder; also by clicking the "Books" heading) or a folder id - kept in the address as ?folder=all / <id>, else starts on the focused folder, or the leftmost one
     selectedFolder: folderInSearch(this.props.location.search),
     // [claude comment] the book just come back from with the reader's "back" - its folder is opened and the book briefly highlighted
     highlightedPdfId: null,
@@ -75,7 +75,7 @@ class Page_pdfs extends React.Component {
   componentDidUpdate = (prevProps, prevState) => {
     if (this.state.selectedFolder !== null && this.state.selectedFolder !== folderInSearch(this.props.location.search)) {
       const params = new URLSearchParams(this.props.location.search);
-      params.set('folder', this.state.selectedFolder === 'unsorted' ? 'all' : this.state.selectedFolder);
+      params.set('folder', this.state.selectedFolder === 'everything' ? 'all' : this.state.selectedFolder);
       this.props.history.replace(`${this.props.location.pathname}?${params}`);
     }
     // [claude comment] what was done offline has reached the server - the list is read again, with the ids and titles the server gave to books added offline
@@ -113,20 +113,20 @@ class Page_pdfs extends React.Component {
         // [claude comment] the library opens on the focused folder, or the leftmost one
         const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedBookFolderId);
         const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId);
-        const ifSelectedExists = state.selectedFolder === 'unsorted' || state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder);
+        const ifSelectedExists = state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder);
         const fromBook = this.fromBookId ? pdfs.find((p) => p.id === this.fromBookId) : null;
         this.fromBookId = null;
         if (fromBook) {
           return {
             status: 'success', pdfs, folders, highlightedPdfId: fromBook.id,
-            selectedFolder: fromBook.folderId && folders.some((f) => f.id === fromBook.folderId) ? fromBook.folderId : 'unsorted'
+            selectedFolder: fromBook.folderId && folders.some((f) => f.id === fromBook.folderId) ? fromBook.folderId : 'everything'
           };
         } else {
           return {
             status: 'success',
             pdfs,
             folders,
-            selectedFolder: ifSelectedExists ? state.selectedFolder : (defaultFolder ? defaultFolder.id : 'unsorted')
+            selectedFolder: ifSelectedExists ? state.selectedFolder : (defaultFolder ? defaultFolder.id : 'everything')
           };
         }
       }))
@@ -175,9 +175,9 @@ class Page_pdfs extends React.Component {
         }
       });
       if (pdf.ifQueued) {
-        // [claude comment] the waiting link is in "All", opened once the list has it - "All" isn't there before
+        // [claude comment] the waiting link is in no folder, so "All" opens once the list has it
         await this.load();
-        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: 'unsorted' });
+        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: 'everything' });
         return;
       } else {
         // [claude comment] the server puts a link into "All" - it goes into the open folder, as an uploaded book does
@@ -317,7 +317,7 @@ class Page_pdfs extends React.Component {
       return {
         folders,
         pdfs: state.pdfs.map((p) => (p.folderId === folderId ? { ...p, folderId: parentId } : p)),
-        selectedFolder: parentId ? parentId : 'unsorted'
+        selectedFolder: parentId ? parentId : 'everything'
       };
     });
     offlineApi.PdfApi.deleteFolder(false, { folderId }).catch(this.load);
@@ -356,15 +356,9 @@ class Page_pdfs extends React.Component {
   pdfsInTree = (folderId) =>
     folderTree.treeOf(this.state.folders, folderId, ifPinned).flatMap(this.pdfsIn)
 
-  // [claude comment] the books shown: of the open folder, or every book folder by folder ("All" last)
-  visiblePdfs = () => {
-    const selected = this.state.selectedFolder;
-    if (selected === 'everything') {
-      return this.childrenOf(null).flatMap((f) => this.pdfsInTree(f.id)).concat(this.pdfsIn(null));
-    } else {
-      return this.pdfsIn(selected === 'unsorted' ? null : selected);
-    }
-  }
+  // [claude comment] the books of the open folder itself (null for "All" - the books in no folder), the ones that can be reordered
+  visiblePdfs = () =>
+    this.pdfsIn(this.state.selectedFolder === 'everything' ? null : this.state.selectedFolder)
 
   // [claude comment] the folder's own books, then a section for each folder nested in it that has books
   renderSections = (folderId) =>
@@ -374,7 +368,7 @@ class Page_pdfs extends React.Component {
         <section key={f.id} className="nested-folder">
           <h2>
             <button type="button" onClick={() => this.setState({ selectedFolder: f.id })}>
-              {f.name}<span className="count">{this.pdfsInTree(f.id).length}</span>
+              {f.name}
             </button>
           </h2>
           <ul className="pdfs">{this.pdfsInTree(f.id).map(this.renderPdf)}</ul>
@@ -382,10 +376,10 @@ class Page_pdfs extends React.Component {
       )}
     </>
 
-  // [claude comment] books are reordered within one folder, so not where every book is shown
+  // [claude comment] books are reordered within one folder - the open one's own books, not those in the sections of the folders nested in it
   rowDropProps = (pdf) => ({
     onDragOver: (event) => {
-      if (!this.state.draggedPdfId || this.state.draggedPdfId === pdf.id || this.state.selectedFolder === 'everything') return;
+      if (!this.state.draggedPdfId || this.state.draggedPdfId === pdf.id || !this.visiblePdfs().some((p) => p.id === pdf.id)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = 'move';
       const rect = event.currentTarget.getBoundingClientRect();
@@ -418,7 +412,7 @@ class Page_pdfs extends React.Component {
 
   renderFolders = () => {
     const dragged = this.state.draggedPdfId ? this.state.pdfs.find((p) => p.id === this.state.draggedPdfId) : null;
-    return <FolderTabs
+    return <FolderPath
       folders={this.state.folders}
       ifPinned={ifPinned}
       selected={this.state.selectedFolder}
@@ -429,7 +423,8 @@ class Page_pdfs extends React.Component {
       draggedFromFolderId={dragged ? this.folderIdOf(dragged) : undefined}
       onDrop={(folderId) => { if (dragged) { this.setState({ draggedPdfId: null, dropRow: null }); this.movePdf(dragged.id, folderId); } }}
       itemName="book"
-      everythingCount={this.state.pdfs.length}
+      rootName="All"
+      allName="Not in a folder"
       onCreateFolder={this.createFolder}
       onRenameFolder={this.renameFolder}
       onMoveFolder={this.moveFolder}
@@ -440,7 +435,10 @@ class Page_pdfs extends React.Component {
         <button type="button" role="menuitem" onClick={() => { close(); this.setState({ ifRenamingBooks: true }); }}>Rename all books</button>
       }
       renderFolderMenuItems={this.renderFocusMenuItem}
+      renderNewItemsInside={() => null}
+      renderMark={() => null}
       renderMarkAfter={(folder) => this.props.Settings.focusedBookFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}
+      ifReadOnly={false}
     />;
   }
 
@@ -615,10 +613,10 @@ class Page_pdfs extends React.Component {
           this.state.status === 'loading' ? <p className="empty">Loading…</p> :
           this.state.status === 'failure' ? <p className="error">Couldn't load your books - check your connection.</p> :
           this.state.pdfs.length === 0 ? <p className="empty">No books yet. Add a PDF, an EPUB or a link to an article to start reading.</p> :
+          selected === 'everything' ? this.renderSections(null) :
           typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.pdfsInTree(selected).length > 0 ? this.renderSections(selected) :
           pdfs.length === 0 ?
             (
-              selected === 'unsorted' ? <p className="empty">Every book is in a folder.</p> :
               this.pdfsInTree(selected).length > 0 ? null :
               <p className="empty">No books in this folder yet.</p>
             ) :

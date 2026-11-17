@@ -83,4 +83,16 @@ const trackTestDriveLearning = async (request, response) => {
   response.success({});
 };
 
-export default { trackPageView, trackInteraction, trackSimulatedReview, trackTestDriveLearning };
+const eventKinds = ['searched', 'changed setting', 'opened notifications', 'copied folder link', 'made folder public', 'imported anki deck'];
+
+// body: { visitorId, kind, data }
+const trackEvent = async (request, response) => {
+  const visitorId = textOrNull(request.body['visitorId'], 64);
+  const kind = request.body['kind'];
+  const data = request.body['data'] && typeof request.body['data'] === 'object' ? request.body['data'] : {};
+  if (!visitorId || !eventKinds.includes(kind) || JSON.stringify(data).length > 1000 || ifBot(request.headers['user-agent'])) return response.success({});
+  await knex('event').insert({ visitorId, userId: request.currentUser ? request.currentUser.id : null, kind, data });
+  response.success({});
+};
+
+export default { trackPageView, trackInteraction, trackSimulatedReview, trackTestDriveLearning, trackEvent };
