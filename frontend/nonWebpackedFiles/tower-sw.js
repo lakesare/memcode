@@ -1,6 +1,6 @@
 const CACHE = 'tower-v1';
 const PAGE = '/tower/';
-const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Instrument+Sans:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Roboto:wght@300;400;500&family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap';
+const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap';
 
 const cacheFonts = async (cache) => {
   const cssResponse = await fetch(FONTS_CSS);
