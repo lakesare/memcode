@@ -497,9 +497,9 @@ function rangeBox(t, add) {
   }
 }
 
+function spent(t) { return t.upObj ? t.upObj.cost : t.cost; }
 function sellValue(t) {
-  const paid = t.upObj ? t.upObj.cost : t.cost;
-  return t.kills > 0 || t.earned > 0 ? Math.trunc(paid * 0.75) : paid;
+  return t.kills > 0 || t.earned > 0 ? Math.trunc(spent(t) * 0.75) : spent(t);
 }
 function sellTower(t) {
   if (S.state === 3) return;
@@ -1313,7 +1313,7 @@ function buildView(key) {
       <div class="head"><canvas></canvas><div><h3>${t.name}</h3><p class="sub">${t.type === 7 ? 'Wall' : 'Level ' + t.level + ' of ' + maxLv}</p></div></div>
       ${nx ? `<p class="status" data-r="status"></p><div class="bar" data-r="barwrap" hidden><i data-r="bar"></i></div>` : (t.type === 7 ? '' : '<p class="status good">Fully upgraded.</p>')}
       <div class="row top">${nx ? `<button class="primary" type="button" data-act="upgrade" data-r="upgrade">Upgrade</button>` : '<span></span>'}<button type="button" data-act="sell" data-r="sell">Sell</button></div>
-      ${kvHTML(t.type === 7 ? statRows(7) : statRows(t.type, t, t.upObj || nx).concat([[t.type === 8 ? 'Gold paid' : 'Kills', '<span data-r="tally"></span>']]))}`;
+      ${kvHTML((t.type === 7 ? statRows(7) : statRows(t.type, t, t.upObj || nx).concat([[t.type === 8 ? 'Earned' : 'Kills', '<span data-r="tally"></span>']])).concat([['Spent', spent(t)]]))}`;
     drawIcon(popEl.querySelector('.head canvas'), t.type);
   } else if (kind === 'creep') {
     const cr = UI.sel.cr, k = KINDS[cr.kind];
