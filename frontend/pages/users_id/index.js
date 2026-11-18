@@ -120,7 +120,7 @@ class Page_users_id extends React.Component {
     const payload = this.payload();
     return <Main className={css.main}>
       {
-        payload && this.pageUserId() !== null ? this.renderPage(payload) :
+        payload && this.pageUserId() !== null && payload.user.id === this.pageUserId() ? this.renderPage(payload) :
         this.ifCurrentUser() ? this.renderPage({ user: this.props.currentUser, createdCourses: [], skills: null, nOfBooks: null, bookStats: null }, false) :
         <Loading spe={this.state.speGetPage}/>
       }

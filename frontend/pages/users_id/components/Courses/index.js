@@ -157,7 +157,6 @@ class Courses extends React.Component {
       this.props.onSelectedFolderChange(this.state.folders ? this.state.selectedFolder : null);
     }
     if (this.props.isCurrentUser && !prevProps.isCurrentUser) this.load();
-    if (!this.props.isCurrentUser && (prevProps.isCurrentUser || prevProps.userId !== this.props.userId)) this.loadPublicFolders();
     const folderToOpen = this.props.folderToOpen;
     if (folderToOpen && folderToOpen !== prevProps.folderToOpen && this.state.folders && this.state.folders.some((f) => f.id === folderToOpen.folderId)) {
       // [claude comment] clicking the bar of the folder already open goes back to the folder the page opens on
