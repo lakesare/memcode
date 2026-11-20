@@ -246,7 +246,7 @@ function buildWaves() {
       default: w = { count: 10, bounty: b, size: 120, health: hb * 2, speed: 1, flying: true, immune: false, spawn: 1, delay: 20 };
     }
     w.level = i + 1;
-    if (i > 49) { hb *= 1.09; w.health = hb; }
+    if (i > 49) { hb *= 1.08; w.health = hb; }
     if (k === 7) { if (i < 50) hb *= mult; k = 0; b += 1; }
     if (w.spawn > 1 && i === 6) w.spawn = 2;
     if (j === 8) {
