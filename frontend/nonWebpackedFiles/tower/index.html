@@ -46,6 +46,7 @@ body{background:radial-gradient(1200px 700px at 30% -10%,#1c1638 0%,rgba(28,22,5
 .stat span{display:block;font:500 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
 .stat b{display:block;font:700 20px/1.15 var(--ui);font-variant-numeric:tabular-nums;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat.gold b{color:var(--lantern)}
+.stat.wave b{color:var(--wisp);text-shadow:0 0 12px var(--wisp-glow)}
 .stat.lives b.low{color:var(--toad)}
 .controls{display:grid;grid-template-columns:1fr 1.5fr .6fr;gap:8px}
 #bCall{display:flex;align-items:center;justify-content:center;gap:8px}
@@ -150,7 +151,7 @@ h2{font:400 19px/1.1 var(--display);margin:0 0 8px;color:var(--pale);letter-spac
     <section class="stats" aria-label="Status">
       <div class="stat lives"><span>Lives</span><b id="hLives">20</b></div>
       <div class="stat gold"><span>Gold</span><b id="hGold">80</b></div>
-      <div class="stat"><span>Score</span><b id="hScore">0</b></div>
+      <div class="stat wave" title="Current wave"><span>Wave</span><b id="hLevel">0</b></div>
       <div class="stat" title="Best wave reached"><span>Best</span><b id="hBest">—</b></div>
     </section>
 
@@ -359,13 +360,13 @@ function followRoute(mc, cost, start, lr) {
 }
 
 let S;
-let best = { wave: 0, score: 0 };
+let best = { wave: 0 };
 try { const raw = localStorage.getItem('moonpath.best'); if (raw) best = Object.assign(best, JSON.parse(raw)); } catch (e) {}
 function saveBest() { try { localStorage.setItem('moonpath.best', JSON.stringify(best)); } catch (e) {} }
 
 function newGame() {
   S = {
-    state: 0, gold: 80, lives: 20, level: 0, score: 0, kills: 0,
+    state: 0, gold: 80, lives: 20, level: 0, kills: 0,
     timeToLevel: 1, tick: 0, tTick: 0, finished: false, result: null,
     cost: new Uint8Array(N), barrier: new Uint8Array(N), creepCount: new Int16Array(N),
     towerAt: new Array(N).fill(null), rangeTowers: Array.from({ length: N }, () => []),
@@ -388,7 +389,7 @@ function saveGame() {
   if (!S) return;
   try {
     const data = {
-      v: 1, state: S.state, gold: S.gold, lives: S.lives, level: S.level, score: S.score, kills: S.kills,
+      v: 1, state: S.state, gold: S.gold, lives: S.lives, level: S.level, kills: S.kills,
       timeToLevel: S.timeToLevel, tick: S.tick, tTick: S.tTick, finished: S.finished, result: S.result, nextId: S.nextId,
       towers: S.towers.map(t => ({ id: t.id, type: t.type, level: t.level, r: t.r, c: t.c, angle: t.angle, shotTick: t.shotTick, tIdx: t.tIdx, kills: t.kills, earned: t.earned, upTicks: t.upTicks, upTotal: t.upTotal, up: !!t.upObj })),
       creeps: S.creeps.filter(cr => !cr.removed).map(cr => Object.assign({}, cr, { lastHit: cr.lastHit ? cr.lastHit.id : 0 })),
@@ -404,7 +405,7 @@ function loadGame() {
   if (!data || data.v !== 1) return false;
   newGame();
   Object.assign(S, {
-    state: data.state === 1 ? 2 : data.state, gold: data.gold, lives: data.lives, level: data.level, score: data.score, kills: data.kills,
+    state: data.state === 1 ? 2 : data.state, gold: data.gold, lives: data.lives, level: data.level, kills: data.kills,
     timeToLevel: data.timeToLevel, tick: data.tick, tTick: data.tTick, finished: data.finished, result: data.result, nextId: data.nextId
   });
   const towersById = new Map();
@@ -609,7 +610,7 @@ function creepTick(cr) {
   if (cr.health <= 0) killCreep(cr);
 }
 function killCreep(cr) {
-  S.gold += cr.bounty; S.score += cr.bounty; S.kills++;
+  S.gold += cr.bounty; S.kills++;
   if (cr.lastHit) cr.lastHit.kills++;
   if (cr.bounty > 0) S.fx.push({ kind: 'text', x: cr.x, y: cr.y - 8, text: '+' + cr.bounty, life: 0, max: 30 });
   S.fx.push({ kind: 'ring', x: cr.x, y: cr.y, r0: 2, r1: 9 * cr.size / 100, life: 0, max: 10, color: KINDS[cr.kind].color, lw: 1.2 });
@@ -779,7 +780,7 @@ function finish() {
   const cleared = S.lives > 0;
   S.result = { cleared, won: cleared || S.level > 50, wave: S.level };
   UI.build = 0; UI.ghost = null;
-  if (S.level > best.wave || S.score > best.score) { best.wave = Math.max(best.wave, S.level); best.score = Math.max(best.score, S.score); saveBest(); }
+  if (S.level > best.wave) { best.wave = S.level; saveBest(); }
 }
 
 function step() {
@@ -1200,7 +1201,7 @@ function render() {
 }
 
 const $ = id => document.getElementById(id);
-const hud = { wave: $('hWave'), lives: $('hLives'), gold: $('hGold'), next: $('hNext'), score: $('hScore'), best: $('hBest') };
+const hud = { wave: $('hWave'), level: $('hLevel'), lives: $('hLives'), gold: $('hGold'), next: $('hNext'), best: $('hBest') };
 const bMain = $('bMain'), bCall = $('bCall'), bSpeed = $('bSpeed'), bNew = $('bNew');
 const overlay = $('overlay'), ovTitle = $('ovTitle'), ovText = $('ovText'), ovBtn = $('ovBtn'), ovClose = $('ovClose');
 const paletteEl = $('palette'), popEl = $('pop'), wavesEl = $('waves');
@@ -1469,10 +1470,10 @@ window.addEventListener('scroll', () => { if (tipWave || tipTower) hideTip(); },
 
 function updateHUD() {
   setT(hud.wave, `${S.level} / ${LAST}`);
+  setT(hud.level, S.level);
   if (progressFill._v !== S.level) { progressFill._v = S.level; progressFill.style.width = (S.level / LAST * 100) + '%'; progressEl.setAttribute('aria-valuenow', S.level); }
   setT(hud.lives, S.lives); hud.lives.classList.toggle('low', S.lives <= 5);
   setT(hud.gold, Math.trunc(S.gold));
-  setT(hud.score, S.score);
   setT(hud.best, best.wave ? best.wave : '—');
   let next = '';
   if (S.state !== 0 && S.state !== 3 && !S.finished) { const frames = (S.timeToLevel - 1) * 24 + (25 - S.tick); next = Math.max(0, Math.ceil(frames / FPS)) + 's'; }
@@ -1491,9 +1492,9 @@ function updateHUD() {
   if (UI.confirmNew) showOverlay('New game?', 'The current game will be lost.', 'New game');
   else if (S.state === 3) {
     const r = S.result;
-    if (r.cleared) showOverlay('All waves held', `Every one of the ${LAST} waves turned back. Score ${S.score}.`, 'Play again');
-    else if (r.won) showOverlay('Mission complete', `You held until wave ${r.wave}, past the wave-50 mark. Score ${S.score}.`, 'Play again');
-    else showOverlay('Overrun', `The garden fell at wave ${r.wave}. Hold past wave 50 to complete the mission. Score ${S.score}.`, 'Try again');
+    if (r.cleared) showOverlay('All waves held', `Every one of the ${LAST} waves turned back.`, 'Play again');
+    else if (r.won) showOverlay('Mission complete', `You held until wave ${r.wave}, past the wave-50 mark.`, 'Play again');
+    else showOverlay('Overrun', `The garden fell at wave ${r.wave}. Hold past wave 50 to complete the mission.`, 'Try again');
   } else if (!overlay.hidden) overlay.hidden = true;
   if (ovClose.hidden === UI.confirmNew) ovClose.hidden = !UI.confirmNew;
 }
