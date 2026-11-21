@@ -7,7 +7,7 @@ const fileUrl = (pdfId) => `/api/pdfs/${pdfId}/file`;
 let pdfjsPromise = null;
 const getPdfjs = () => {
   if (!pdfjsPromise) {
-    pdfjsPromise = import('pdfjs-dist').then((pdfjs) => {
+    pdfjsPromise = import('pdfjs-dist/legacy/build/pdf.mjs').then((pdfjs) => {
       pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
       return pdfjs;
     });
