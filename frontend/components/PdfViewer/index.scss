@@ -191,11 +191,43 @@
         cursor: pointer;
         pointer-events: auto;
       }
+      .error-text{
+        display: none;
+        box-sizing: border-box;
+        max-width: calc(100% - 32px);
+        max-height: 40%;
+        margin: 0;
+        padding: 10px 12px;
+        overflow: auto;
+        border-radius: 8px;
+        background: #f3f4f6;
+        color: #3a3c41;
+        font-size: 12px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+        user-select: text;
+        -webkit-user-select: text;
+        pointer-events: auto;
+      }
+      .copy-error{
+        display: none;
+        padding: 6px 12px;
+        border: 1px solid #c9cbd1;
+        border-radius: 8px;
+        background: #fff;
+        color: #3a3c41;
+        font-size: 13px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
     }
     &.-rendered .page-placeholder{ display: none; }
     &.-failed .page-placeholder{
+      z-index: 1;
       .spinner{ display: none; }
       .retry{ display: block; }
+      .error-text:not(:empty), .error-text:not(:empty) + .copy-error{ display: block; }
     }
 
     .canvas-holder{

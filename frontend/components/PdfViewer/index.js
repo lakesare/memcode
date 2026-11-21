@@ -75,6 +75,8 @@ class PdfPage extends React.PureComponent {
         <span className="spinner"/>
         <span className="text">p. {this.props.pageNumber}</span>
         <button type="button" className="retry" data-retry-page={this.props.pageNumber} onPointerDown={(event) => event.stopPropagation()}>Couldn't show this page · Retry</button>
+        <pre className="error-text" onPointerDown={(event) => event.stopPropagation()}/>
+        <button type="button" className="copy-error" data-copy-error onPointerDown={(event) => event.stopPropagation()}>Copy error</button>
       </div>
       {/* [claude comment] the full page, shifted left by the trimmed margin - strokes and their coordinates are always relative to it */}
       <div className="sheet" style={{ left: this.props.sheetLeft, width: this.props.sheetWidth }}>
@@ -233,6 +235,7 @@ class PdfViewer extends React.Component {
   pages = {}
   rendering = null
   renderAttempts = {}
+  renderErrors = {}
   blankRedraws = {}
 
   componentDidMount = () => {
@@ -484,7 +487,13 @@ class PdfViewer extends React.Component {
       this.pageEl.classList.remove('-rendered');
       if (this.pageEl.querySelector('.canvas-holder').firstChild) this.pageEl.querySelector('.canvas-holder').replaceChildren();
     }
-    if (this.pageEl) this.pageEl.classList.toggle('-failed', (this.renderAttempts[page] || 0) >= MAX_RENDER_ATTEMPTS && !entry);
+    if (this.pageEl) {
+      const ifFailed = (this.renderAttempts[page] || 0) >= MAX_RENDER_ATTEMPTS && !entry;
+      this.pageEl.classList.toggle('-failed', ifFailed);
+      const errorText = ifFailed ? this.renderErrors[page] : '';
+      const errorEl = this.pageEl.querySelector('.error-text');
+      if (errorEl.textContent !== errorText) errorEl.textContent = errorText;
+    }
 
     if (this.rendering) return;
     const keptByDistance = [...kept].sort((a, b) => Math.abs(a - page) - Math.abs(b - page));
@@ -531,12 +540,14 @@ class PdfViewer extends React.Component {
       if (this.pages[pageNumber]) forgetImage(this.pages[pageNumber]);
       this.pages[pageNumber] = { img, url, key };
       delete this.renderAttempts[pageNumber];
+      delete this.renderErrors[pageNumber];
       // [claude comment] a page drawn ahead of time gives back its decoded scan right away - toBlob above already read the finished drawing
       if (!this.wantedPages().includes(pageNumber)) page.cleanup();
     } catch (error) {
       if (!job.cancelled && !(error && error.name === 'RenderingCancelledException')) {
         console.error(`Page ${pageNumber}:`, error);
         this.renderAttempts[pageNumber] = (this.renderAttempts[pageNumber] || 0) + 1;
+        this.renderErrors[pageNumber] = errorTextOf(error);
       }
     } finally {
       if (canvas) freeCanvas(canvas);
@@ -573,6 +584,21 @@ class PdfViewer extends React.Component {
   retryPage = () => {
     delete this.renderAttempts[this.state.page];
     this.showAndSchedule();
+  }
+
+  copyError = (button) => {
+    navigator.clipboard.writeText(this.renderErrors[this.state.page] || '').then(
+      () => { button.textContent = 'Copied'; },
+      () => { button.textContent = "Couldn't copy, please screenshot the error"; }
+    );
+  }
+
+  onPagesClick = (event) => {
+    if (event.target.closest('[data-retry-page]')) {
+      this.retryPage();
+    } else if (event.target.closest('[data-copy-error]')) {
+      this.copyError(event.target.closest('[data-copy-error]'));
+    }
   }
 
   registerPage = (pageNumber, el) => {
@@ -1027,7 +1053,7 @@ class PdfViewer extends React.Component {
           onPointerMove={this.onPointerMove}
           onPointerUp={this.onPointerUp}
           onPointerCancel={this.onPointerUp}
-          onClick={(event) => event.target.closest('[data-retry-page]') && this.retryPage()}
+          onClick={this.onPagesClick}
           onContextMenu={(event) => event.preventDefault()}
         >
           {
@@ -1079,6 +1105,12 @@ const isBlank = (canvas) => {
     if (data[i] < 200 || data[i + 1] < 200 || data[i + 2] < 200) return false;
   }
   return true;
+};
+
+const errorTextOf = (error) => {
+  const stack = error && error.stack ? String(error.stack) : '';
+  const message = stack.startsWith(String(error)) ? stack : [String(error), stack].filter(Boolean).join('\n');
+  return `${message}\n\n${navigator.userAgent}`;
 };
 
 const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
