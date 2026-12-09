@@ -10,6 +10,7 @@ import authenticate from '#~/middlewares/authenticate.js';
 import mustOwnPdf from '#~/api/PdfApi/mustOwnPdf.js';
 import articleToEpub from '#~/services/articleToEpub.js';
 import bookCluesOf from '#~/services/bookClues.js';
+import { remapBookMarks, ifValidRemap } from '#~/services/remapBookMarks.js';
 
 const router = express.Router();
 
@@ -105,6 +106,73 @@ router.post('/from-link', authenticate, express.json(), catchAsync(async (reques
     }
   }
 }));
+
+// [claude comment] a new version of a book's file, sent by a script that edits a book and pushes it again (there's no button for it) - multipart: file, and remap (json, see remapBookMarks) to move the epub's marks to the new text; the book keeps its id, marks and flashcards, and file_version tells devices to fetch the new file
+router.post(
+  '/:id/replace',
+  authenticate,
+  catchAsync(async (request, response, next) => {
+    request.pdf = await mustOwnPdf(request.params.id, request.currentUser);
+    next();
+  }),
+  uploadPdfToAwsS3.single('file'),
+  catchAsync(async (request, response) => {
+    const pdf = request.pdf;
+    let remap = null;
+    try {
+      remap = request.body['remap'] ? JSON.parse(request.body['remap']) : null;
+    } catch {
+      remap = { chapters: null };
+    }
+    if (!request.file) {
+      response.status(400).json('Please choose a PDF or EPUB file');
+    } else if (remap && !ifValidRemap(remap)) {
+      await awsS3.send(new DeleteObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: request.file.key }));
+      response.status(400).json('remap must be { chapters: { [oldChapter]: { c, same: [[oldStart, newStart, length]] } } }');
+    } else {
+      const head = await awsS3.send(new HeadObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: request.file.key }));
+      const summary = { moved: 0, split: 0, deleted: 0 };
+      try {
+        const updated = await knex.transaction(async (trx) => {
+          const changes = { s3Key: request.file.key, sizeBytes: head.ContentLength, fileVersion: pdf.fileVersion + 1 };
+          if (remap) {
+            const result = remapBookMarks(remap, {
+              pdf,
+              highlights: await trx('pdfHighlight').where({ pdfId: pdf.id }),
+              bookmarks:  await trx('pdfBookmark').where({ pdfId: pdf.id }),
+              flashcards: await trx('pdfFlashcard').where({ pdfId: pdf.id })
+            });
+            for (const { id, anchor } of result.highlightUpdates) {
+              await trx('pdfHighlight').where({ id, pdfId: pdf.id }).update({ anchor: JSON.stringify(anchor) });
+            }
+            if (result.highlightInserts.length) {
+              await trx('pdfHighlight').insert(result.highlightInserts.map((highlight) => ({ ...highlight, points: JSON.stringify(highlight.points), anchor: JSON.stringify(highlight.anchor) })));
+            }
+            if (result.highlightDeletes.length) await trx('pdfHighlight').where({ pdfId: pdf.id }).whereIn('id', result.highlightDeletes).del();
+            for (const { id, anchor } of result.bookmarkUpdates) {
+              await trx('pdfBookmark').where({ id, pdfId: pdf.id }).update({ anchor: JSON.stringify(anchor) });
+            }
+            for (const { id, anchor } of result.flashcardUpdates) {
+              await trx('pdfFlashcard').where({ id, pdfId: pdf.id }).update({ anchor: JSON.stringify(anchor) });
+            }
+            if (result.pdfChanges.currentAnchor) changes.currentAnchor = JSON.stringify(result.pdfChanges.currentAnchor);
+            changes.pageColors = JSON.stringify(result.pdfChanges.pageColors);
+            summary.moved = result.highlightUpdates.length + result.bookmarkUpdates.length + result.flashcardUpdates.length;
+            summary.split = result.highlightInserts.length;
+            summary.deleted = result.highlightDeletes.length;
+          }
+          return (await trx('pdf').where({ id: pdf.id }).update(changes).returning('*'))[0];
+        });
+        if (pdf.s3Key && pdf.s3Key !== request.file.key) await awsS3.send(new DeleteObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: pdf.s3Key }));
+        const { clues, ...shown } = updated;
+        response.status(200).json({ pdf: shown, marks: summary });
+      } catch (error) {
+        await awsS3.send(new DeleteObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: request.file.key })).catch(() => {});
+        throw error;
+      }
+    }
+  })
+);
 
 router.get('/:id/file', authenticate, catchAsync(async (request, response) => {
   const pdf = await mustOwnPdf(request.params.id, request.currentUser);

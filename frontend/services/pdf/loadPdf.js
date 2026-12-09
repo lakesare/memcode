@@ -1,4 +1,4 @@
-import { openEpub, layOutEpub, forgetEpubLayouts, epubTitleOf } from '~/services/epub/loadEpub';
+import { openEpub, layOutEpub, forgetEpubLayouts, epubTitleOf, layoutKeyOf } from '~/services/epub/loadEpub';
 
 const CACHE_NAME = 'pdfs_v1';
 
@@ -23,14 +23,14 @@ const openCache = async () => {
   }
 };
 
-// [claude comment] books are big and never change, so after the first download they're read from the Cache API (tablet + flaky wifi)
-const downloadPdfBytes = async (pdfId, expectedSize, onProgress) => {
+// [claude comment] books are big and rarely change, so after the first download they're read from the Cache API (tablet + flaky wifi) - a book whose file was replaced (fileVersion > 0) is only read from there if it's that version
+const downloadPdfBytes = async (pdfId, expectedSize, onProgress, fileVersion = 0) => {
   const cache = await openCache();
   const cached = cache ? await cache.match(fileUrl(pdfId)) : null;
   if (cached) {
     const cachedBytes = new Uint8Array(await cached.arrayBuffer());
     // [claude comment] a copy cut short (the browser quit while saving it) renders later pages without their scans, so it's downloaded again
-    if (!expectedSize || cachedBytes.length === expectedSize) {
+    if ((!expectedSize || cachedBytes.length === expectedSize) && (!fileVersion || cached.headers.get('X-File-Version') === String(fileVersion))) {
       return cachedBytes;
     } else {
       console.warn(`Cached pdf has ${cachedBytes.length} bytes instead of ${expectedSize}, downloading it again`);
@@ -39,7 +39,8 @@ const downloadPdfBytes = async (pdfId, expectedSize, onProgress) => {
   }
 
   const response = await fetch(fileUrl(pdfId), {
-    headers: { Authorization: `Bearer ${localStorage.getItem('jwt')}` }
+    headers: { Authorization: `Bearer ${localStorage.getItem('jwt')}` },
+    ...(fileVersion ? { cache: 'reload' } : {})
   });
   if (!response.ok) {
     throw new Error(`Couldn't download the pdf (${response.status})`);
@@ -61,7 +62,7 @@ const downloadPdfBytes = async (pdfId, expectedSize, onProgress) => {
   chunks.forEach((chunk) => { bytes.set(chunk, offset); offset += chunk.length; });
 
   if (cache && (!expectedSize || bytes.length === expectedSize)) {
-    cache.put(fileUrl(pdfId), new Response(bytes.slice(), { headers: { 'Content-Type': 'application/pdf' } })).catch(() => {});
+    cache.put(fileUrl(pdfId), new Response(bytes.slice(), { headers: { 'Content-Type': 'application/pdf', 'X-File-Version': String(fileVersion) } })).catch(() => {});
   }
   return bytes;
 };
@@ -87,10 +88,10 @@ const forgetPdfBytes = async (pdf) => {
 // onProgress(loaded, total, phase) - phase is 'download', then 'layout' (chapters laid out) for epubs, which are laid out at epubDims ({ pageWidth, pageHeight })
 const loadPdf = async (pdf, onProgress, epubDims) => {
   if (ifEpub(pdf)) {
-    const bytes = await downloadPdfBytes(pdf.id, pdf.sizeBytes, (loaded, total) => onProgress && onProgress(loaded, total, 'download'));
-    return layOutEpub(await openEpub(bytes), epubDims, (done, total) => onProgress && onProgress(done, total, 'layout'), pdf.id);
+    const bytes = await downloadPdfBytes(pdf.id, pdf.sizeBytes, (loaded, total) => onProgress && onProgress(loaded, total, 'download'), pdf.fileVersion);
+    return layOutEpub(await openEpub(bytes), epubDims, (done, total) => onProgress && onProgress(done, total, 'layout'), layoutKeyOf(pdf));
   }
-  const [pdfjs, bytes] = await Promise.all([getPdfjs(), downloadPdfBytes(pdf.id, pdf.sizeBytes, (loaded, total) => onProgress && onProgress(loaded, total, 'download'))]);
+  const [pdfjs, bytes] = await Promise.all([getPdfjs(), downloadPdfBytes(pdf.id, pdf.sizeBytes, (loaded, total) => onProgress && onProgress(loaded, total, 'download'), pdf.fileVersion)]);
   const loadingTask = pdfjs.getDocument({ data: bytes, ...DOCUMENT_OPTIONS });
   const pdfDocument = await loadingTask.promise;
 

@@ -320,6 +320,8 @@ CREATE INDEX pdf_flashcard_pdf_id ON pdf_flashcard (pdf_id);
 ALTER TABLE pdf ADD COLUMN position DOUBLE PRECISION NOT NULL DEFAULT extract(epoch from now());
 -- [claude comment] folders on /books can be nested, like the course folders - the folder this one is in (null for a top-level folder); nested folders show as a second row of tabs
 ALTER TABLE pdf_folder ADD COLUMN parent_id INTEGER REFERENCES pdf_folder (id) ON DELETE SET NULL;
+-- [claude comment] how many times the book's file was replaced by a new version (PdfFileApi's /:id/replace), so devices fetch the new file and lay it out again
+ALTER TABLE pdf ADD COLUMN file_version INTEGER NOT NULL DEFAULT 0;
 
 -- [claude comment] folders for the courses on a user's own page, and which folder each of the user's courses is in (no row, or a null folder, for "All")
 CREATE TABLE course_folder (

@@ -1,5 +1,5 @@
 import offlineApi from '~/services/offline/offlineApi';
-import { layOutEpub, LEGACY_DIMS } from '~/services/epub/loadEpub';
+import { layOutEpub, layoutKeyOf, LEGACY_DIMS } from '~/services/epub/loadEpub';
 import {
   indexOf, positionAt, positionOfPage, positionKeyOf, pageOfPosition,
   highlightAnchorOf, highlightPiecesOf, bookmarkAnchorOf, bookmarkInLayoutOf, pageColorsInLayoutOf
@@ -40,7 +40,7 @@ const ifNeedsAnchors = (pdf, highlights, bookmarks) =>
 
 // [claude comment] marks made while epubs had one fixed page size are tied to the text once: the book is laid out at that old size, every mark found in it, and the result saved
 const anchorOldMarks = async (book, pdf, highlights, bookmarks, onProgress) => {
-  const legacy = await layOutEpub(book, LEGACY_DIMS, onProgress, pdf.id);
+  const legacy = await layOutEpub(book, LEGACY_DIMS, onProgress, layoutKeyOf(pdf));
   const index = indexOf(legacy.epub);
   const anchoredHighlights = highlights.map((h) => (h.anchor ? h : { ...h, anchor: highlightAnchorOf(index, h) }));
   const anchoredBookmarks = bookmarks.map((b) => (b.anchor ? b : { ...b, anchor: bookmarkAnchorOf(index, b, anchoredHighlights) }));

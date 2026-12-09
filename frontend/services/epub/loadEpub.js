@@ -455,6 +455,9 @@ const forgetEpubLayouts = async (cacheKey) => {
   }
 };
 
+// [claude comment] layouts are kept per version of the book's file, and a book never replaced keeps its old key - forgetEpubLayouts(pdf.id) still forgets all of them
+const layoutKeyOf = (pdf) => (pdf.fileVersion ? `${pdf.id}/v${pdf.fileVersion}` : pdf.id);
+
 const openEpub = (bytes) => createEpubBook(bytes);
 
 // [claude comment] returns the same shape as loadPdf - an object that answers numPages/getPage like a pdf.js document, each page drawn from the laid-out epub - plus `epub`: the book, its page size and every page's words, for tying marks to the text
@@ -560,4 +563,4 @@ const epubTitleOf = async (file) => {
   return title && title.textContent.trim() ? title.textContent.trim() : null;
 };
 
-export { openEpub, layOutEpub, forgetEpubLayouts, epubTitleOf, LEGACY_DIMS };
+export { openEpub, layOutEpub, forgetEpubLayouts, epubTitleOf, layoutKeyOf, LEGACY_DIMS };

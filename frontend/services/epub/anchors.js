@@ -1,6 +1,6 @@
 import { READ_MARK_COLOR } from '~/services/pdf/geometry';
 
-// [claude comment] an epub's marks are stored against its text, not its pages, so they survive another screen or text size - a position is { c, o } (chapter, character offset in the chapter's text), a range { c, s, e }; anchors: line highlight { type: 'line', c, s, e }, read bar { type: 'read', c, s, e }, freehand stroke { type: 'free', c, o, points: [[dx, dy]], width } (CSS px from the word at o), bookmark { c, s, e, ifStretched }; the reader keeps working in page coordinates and this converts between the two for one layout
+// [claude comment] an epub's marks are stored against its text, not its pages, so they survive another screen or text size - a position is { c, o } (chapter, character offset in the chapter's text), a range { c, s, e }; anchors: line highlight { type: 'line', c, s, e }, read bar { type: 'read', c, s, e, cutStart?, cutEnd? }, freehand stroke { type: 'free', c, o, points: [[dx, dy]], width } (CSS px from the word at o), bookmark { c, s, e, ifStretched }; the reader keeps working in page coordinates and this converts between the two for one layout
 
 // [claude comment] every word of the book in reading order, per chapter: { page, s, e, x, width, top, bottom } in CSS px of the page
 const indexOf = (epub) => {
@@ -154,13 +154,15 @@ const highlightPiecesOf = (index, highlight) => {
   }
   const rects = rectsOf(index, anchor);
   if (anchor.type === 'read') {
-    const pages = [...new Set(rects.map((rect) => rect.page))];
+    // [claude comment] cutStart/cutEnd (set when the book's file was replaced, see remapBookMarks): the line the bar starts or ends on has changed text, so it isn't shown as read
+    const lines = rects.slice(anchor.cutStart ? 1 : 0, anchor.cutEnd ? -1 : rects.length);
+    const pages = [...new Set(lines.map((rect) => rect.page))];
     return pages.map((page, i) => {
-      const onPage = rects.filter((rect) => rect.page === page);
+      const onPage = lines.filter((rect) => rect.page === page);
       const pageWords = index.byPage[page];
       // [claude comment] a bar that goes on from the page before, or starts at the page's first word, starts at the top of the page - and the same for the bottom
-      const ifFromTop = i > 0 || (pageWords.length > 0 && anchor.s <= pageWords[0].s);
-      const ifToBottom = i < pages.length - 1 || (pageWords.length > 0 && anchor.e >= pageWords[pageWords.length - 1].e);
+      const ifFromTop = i > 0 || (!anchor.cutStart && pageWords.length > 0 && anchor.s <= pageWords[0].s);
+      const ifToBottom = i < pages.length - 1 || (!anchor.cutEnd && pageWords.length > 0 && anchor.e >= pageWords[pageWords.length - 1].e);
       return {
         ...highlight, key: `${highlight.id}:${page}`, page, width: 0,
         points: [[0, ifFromTop ? 0 : onPage[0].top / index.height], [0, ifToBottom ? 1 : onPage[onPage.length - 1].bottom / index.height]]
