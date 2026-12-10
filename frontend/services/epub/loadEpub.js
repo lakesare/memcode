@@ -7,8 +7,10 @@ const clamp = (min, value, max) => Math.max(min, Math.min(max, value));
 
 const geometryOf = ({ pageWidth, pageHeight }) => {
   const marginX = clamp(18, Math.round(pageWidth * 0.0786), 44);
-  const marginTop = clamp(24, Math.round(pageHeight * 0.063), 50);
-  const marginBottom = clamp(26, Math.round(pageHeight * 0.068), 54);
+  // [claude comment] no margin above and below the text - except at LEGACY_DIMS, where old marks are converted and must find the layout they were made on
+  const ifLegacy = pageWidth === LEGACY_DIMS.pageWidth && pageHeight === LEGACY_DIMS.pageHeight;
+  const marginTop = ifLegacy ? clamp(24, Math.round(pageHeight * 0.063), 50) : 0;
+  const marginBottom = ifLegacy ? clamp(26, Math.round(pageHeight * 0.068), 54) : 0;
   const columnWidth = pageWidth - 2 * marginX;
   const columnHeight = pageHeight - marginTop - marginBottom;
   const columnGap = 2 * marginX + 40;
@@ -421,7 +423,7 @@ const loadImage = (url) => new Promise((resolve, reject) => {
 });
 
 const LAYOUT_CACHE = 'epub_layouts_v1';
-const LAYOUT_VERSION = 3;
+const LAYOUT_VERSION = 4;
 
 // [claude comment] measuring a book takes seconds, so each device keeps its measurements per page size - Chrome and Firefox lay text out slightly differently, so the browser engine is part of the key
 const layoutUrlOf = (cacheKey, geometry) => `/epub-layouts/${cacheKey}/${LAYOUT_VERSION}/${geometry.key}/${/firefox/i.test(navigator.userAgent) ? 'gecko' : 'blink'}`;
