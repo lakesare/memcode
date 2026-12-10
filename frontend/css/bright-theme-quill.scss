@@ -60,6 +60,9 @@ body.-bright-editor-theme{
       border-width: 3px !important;
       font-size: 16.5px;
       color: rgb(58, 47, 39);
+      ::selection{
+        background: rgba(118, 100, 86, 0.2);
+      }
       mark.answer{
         border-width: 3px;
       }
