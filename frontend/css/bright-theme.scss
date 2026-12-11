@@ -1211,6 +1211,18 @@ body.-bright-theme [data-tippy-root] > .tippy-box[data-theme~='formula-editor']{
       color: rgb(58, 47, 39);
       &::placeholder{ color: rgba(118, 100, 86, 0.5); }
     }
+    .symbols{
+      border-bottom-color: rgba(65, 52, 44, 0.08);
+      button.symbol{
+        color: rgb(58, 47, 39);
+        &:hover{ background: rgba(118, 100, 86, 0.08); }
+        &.-highlighted{
+          background: rgba(118, 100, 86, 0.16);
+          box-shadow: inset 0 0 0 1px rgba(118, 100, 86, 0.45);
+        }
+      }
+      .ai-title{ color: rgb(150, 132, 118); }
+    }
     .preview .placeholder{ color: rgba(118, 100, 86, 0.5); }
     .error{ color: rgb(190, 45, 45); }
     footer{

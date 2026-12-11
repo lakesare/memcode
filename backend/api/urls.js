@@ -2,6 +2,7 @@ import router from '#~/router.js';
 import catchAsync from '#~/services/catchAsync.js';
 
 import TtsApi                   from '#~/api/TtsApi/index.js';
+import FormulaApi               from '#~/api/FormulaApi/index.js';
 import UserApi                  from '#~/api/UserApi/index.js';
 import AuthApi                  from '#~/api/AuthApi/index.js';
 import PageApi                  from '#~/api/PageApi/index.js';
@@ -19,7 +20,7 @@ import ProblemUserIsLearningApi from '#~/api/ProblemUserIsLearningApi/index.js';
 const apis = {
   TtsApi, UserApi, AuthApi, PageApi, AdminApi, AnalyticsApi, CourseApi, ProblemApi,
   NotificationApi, CourseCategoryApi, CourseUserIsLearningApi,
-  ProblemUserIsLearningApi, PdfApi, CourseFolderApi
+  ProblemUserIsLearningApi, PdfApi, CourseFolderApi, FormulaApi
 };
 
 const callApiMethod = (ifGet) =>

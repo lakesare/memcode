@@ -1,17 +1,50 @@
 import Quill from 'quill';
 import { tippy } from '@tippyjs/react';
 
+import api from '~/api';
 import FormulaBlot from './blots/FormulaBlot';
 import { stripMathDelimiters, formulaToHtml } from './latex';
 
 const Delta = Quill.import('delta');
 
+let mathSymbolsPromise = null;
+const loadMathSymbols = () => {
+  if (!mathSymbolsPromise) mathSymbolsPromise = import('./mathSymbols/index').then((module) => module.default);
+  return mathSymbolsPromise;
+};
+
+const aiSuggestionsByQuery = new Map();
+
+const recentSymbolsKey = 'formulaEditor.recentSymbols';
+
+const readRecentSymbols = () => {
+  try {
+    const recent = JSON.parse(localStorage.getItem(recentSymbolsKey));
+    return Array.isArray(recent) ? recent : [];
+  } catch {
+    return [];
+  }
+};
+
+const rememberSymbol = (char) => {
+  try {
+    localStorage.setItem(recentSymbolsKey, JSON.stringify([char, ...readRecentSymbols().filter((recent) => recent !== char)].slice(0, 20)));
+  } catch {
+    return;
+  }
+};
+
+const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const ifLatexLike = (query) => /[\\^_{}]/.test(query);
+
 const popoverHtml = `
-  <textarea class="latex" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="LaTeX formula" placeholder="LaTeX, e.g. \\frac{a}{b}"></textarea>
+  <textarea class="latex" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Symbol search or LaTeX formula" placeholder="Search a symbol (big delta, &lt;=), or LaTeX"></textarea>
+  <div class="symbols"></div>
   <div class="preview"></div>
   <div class="error"></div>
   <footer>
-    <span class="hint"><kbd>Enter</kbd> save <kbd>Esc</kbd> cancel</span>
+    <span class="hint"><kbd>↓</kbd> pick symbol <kbd>Enter</kbd> save <kbd>Esc</kbd> cancel</span>
     <button type="button" class="delete" tabindex="-1" title="Delete formula"><i class="fa fa-trash-o"></i></button>
     <button type="button" class="done" tabindex="-1">Done</button>
   </footer>
@@ -73,14 +106,21 @@ class moduleFormulaEditor {
     this.popover.className = blot ? 'formula-editor' : 'formula-editor -new';
     this.popover.innerHTML = popoverHtml;
     this.textarea = this.popover.querySelector('textarea');
+    this.symbols  = this.popover.querySelector('.symbols');
     this.preview  = this.popover.querySelector('.preview');
     this.error    = this.popover.querySelector('.error');
     this.textarea.value = latex;
+    this.symbolItems = [];
+    this.highlighted = null;
+    this.ai = null;
+    this.ifSearchingSymbols = !blot;
 
     this.textarea.addEventListener('input', this.onInput);
     this.popover.addEventListener('keydown', this.onKeyDown);
     this.popover.querySelector('.done').addEventListener('click', () => this.close({ save: true }));
     this.popover.querySelector('.delete').addEventListener('click', this.deleteFormula);
+    this.symbols.addEventListener('mousedown', (event) => event.preventDefault());
+    this.symbols.addEventListener('click', this.onSymbolClick);
     document.addEventListener('pointerdown', this.onPointerDownOutside, true);
 
     if (blot) {
@@ -110,6 +150,12 @@ class moduleFormulaEditor {
     this.textarea.setSelectionRange(latex.length, latex.length);
     this.autosize();
     this.renderPreview({ errorDelay: 0 });
+
+    const popover = this.popover;
+    loadMathSymbols().then((mathSymbols) => {
+      this.mathSymbols = mathSymbols;
+      if (this.editing && this.popover === popover) this.renderSymbols();
+    });
   }
 
   anchorRect = () => {
@@ -135,6 +181,133 @@ class moduleFormulaEditor {
   onInput = () => {
     this.autosize();
     this.renderPreview({ errorDelay: 700 });
+    this.ifSearchingSymbols = true;
+    this.highlighted = null;
+    this.renderSymbols();
+    clearTimeout(this.aiTimeout);
+    const query = this.textarea.value.trim();
+    if (query.length >= 3 && !ifLatexLike(query)) this.aiTimeout = setTimeout(() => this.askAi(query), 600);
+  }
+
+  defaultSymbols = () => {
+    const recent = readRecentSymbols().map((char) => ({ char }));
+    const common = this.mathSymbols.commonSymbols.filter((symbol) => !recent.some((item) => item.char === symbol.char));
+    return [...recent, ...common].slice(0, 30);
+  }
+
+  renderSymbols = () => {
+    if (!this.mathSymbols || !this.ifSearchingSymbols) return;
+    const query = this.textarea.value.trim();
+    const local = (query === '' ? this.defaultSymbols() : this.mathSymbols.searchSymbols(query)).map(({ char }) => ({ char }));
+    const ai = this.ai && this.ai.query === query ? this.ai : null;
+    const aiItems = ai ? ai.symbols.filter((symbol) => !local.some((item) => item.char === symbol.char)).map(({ char }) => ({ char })) : [];
+    this.symbolItems = [...local, ...aiItems];
+    if (this.highlighted !== null && this.highlighted >= this.symbolItems.length) this.highlighted = null;
+
+    const button = (item, index) =>
+      `<button type="button" tabindex="-1" class="symbol${index === this.highlighted ? ' -highlighted' : ''}" data-index="${index}">${escapeHtml(item.char)}</button>`;
+    const aiStatus = !ai ? '' :
+      ai.status === 'loading' ? 'Asking AI…' :
+      ai.status === 'failure' ? 'AI suggestions failed' :
+      aiItems.length === 0 ? '' : 'Suggested by AI';
+    this.symbols.innerHTML = this.symbolItems.length === 0 && !aiStatus ? '' : [
+      local.length > 0 ? `<div class="grid">${local.map((item, index) => button(item, index)).join('')}</div>` : '',
+      aiStatus ? `<div class="ai-title">${aiStatus}</div>` : '',
+      aiItems.length > 0 ? `<div class="grid">${aiItems.map((item, index) => button(item, local.length + index)).join('')}</div>` : ''
+    ].join('');
+    this.tippy.popperInstance?.update();
+  }
+
+  askAi = (query) => {
+    const popover = this.popover;
+    const show = (ai) => {
+      if (this.editing && this.popover === popover && this.textarea.value.trim() === query) {
+        this.ai = ai;
+        this.renderSymbols();
+      }
+    };
+    if (aiSuggestionsByQuery.has(query)) {
+      show({ query, status: 'success', symbols: aiSuggestionsByQuery.get(query) });
+    } else {
+      show({ query, status: 'loading', symbols: [] });
+      api.post.FormulaApi.suggestSymbols(false, { query })
+        .then(({ symbols }) => {
+          aiSuggestionsByQuery.set(query, symbols);
+          show({ query, status: 'success', symbols });
+        })
+        .catch(() => show({ query, status: 'failure', symbols: [] }));
+    }
+  }
+
+  symbolButtons = () => [...this.symbols.querySelectorAll('.symbol')]
+
+
+  highlight = (index) => {
+    this.highlighted = index;
+    this.symbolButtons().forEach((button) => {
+      const ifHighlighted = Number(button.dataset.index) === index;
+      button.classList.toggle('-highlighted', ifHighlighted);
+      if (ifHighlighted) button.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  onSymbolClick = (event) => {
+    const button = event.target.closest('.symbol');
+    if (button) this.pickSymbol(this.symbolItems[Number(button.dataset.index)].char);
+  }
+
+
+  verticalNeighbour = (index, direction) => {
+    const rects = this.symbolButtons().map((button) => button.getBoundingClientRect());
+    const current = rects[index];
+    const centerX = (rect) => rect.left + rect.width / 2;
+    const candidates = rects
+      .map((rect, i) => ({ rect, i }))
+      .filter(({ rect }) => (direction === 'down' ? rect.top > current.top + 1 : rect.top < current.top - 1));
+    if (candidates.length === 0) return null;
+    const rowTop = direction === 'down' ? Math.min(...candidates.map(({ rect }) => rect.top)) : Math.max(...candidates.map(({ rect }) => rect.top));
+    const row = candidates.filter(({ rect }) => Math.abs(rect.top - rowTop) < 1);
+    return row.reduce((best, item) => (Math.abs(centerX(item.rect) - centerX(current)) < Math.abs(centerX(best.rect) - centerX(current)) ? item : best)).i;
+  }
+
+  onSymbolKey = (event) => {
+    const n = this.symbolItems.length;
+    const index = this.highlighted;
+    if (n === 0) {
+      return false;
+    } else if (index === null) {
+      if (event.key !== 'ArrowDown' || this.textarea.value.slice(this.textarea.selectionEnd).includes('\n')) return false;
+      this.highlight(0);
+    } else if (event.key === 'Enter' && !event.shiftKey) {
+      this.pickSymbol(this.symbolItems[index].char);
+    } else if (event.key === 'ArrowRight') {
+      this.highlight(Math.min(index + 1, n - 1));
+    } else if (event.key === 'ArrowLeft') {
+      this.highlight(Math.max(index - 1, 0));
+    } else if (event.key === 'ArrowDown') {
+      const below = this.verticalNeighbour(index, 'down');
+      if (below !== null) this.highlight(below);
+    } else if (event.key === 'ArrowUp') {
+      this.highlight(this.verticalNeighbour(index, 'up'));
+    } else if (event.key === 'Escape') {
+      this.highlight(null);
+    } else {
+      return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  }
+
+  pickSymbol = (char) => {
+    const { blot, range } = this.editing;
+    this.teardown();
+    rememberSymbol(char);
+    if (blot && !this.quill.root.contains(blot.domNode)) return;
+    const index = blot ? this.quill.getIndex(blot) : range.index;
+    const formats = blot ? (this.quill.getContents(index, 1).ops[0].attributes || {}) : this.formatsAround(range);
+    this.quill.updateContents(new Delta().retain(index).delete(blot ? 1 : range.length).insert(char, formats), Quill.sources.USER);
+    this.quill.setSelection(index + char.length, 0, Quill.sources.SILENT);
   }
 
   autosize = () => {
@@ -171,7 +344,9 @@ class moduleFormulaEditor {
     if (event.isComposing || event.keyCode === 229) return;
     const shortKey = event.metaKey || event.ctrlKey;
 
-    if (event.key === 'Enter' && (!event.shiftKey || shortKey)) {
+    if (this.onSymbolKey(event)) {
+      return;
+    } else if (event.key === 'Enter' && (!event.shiftKey || shortKey)) {
       this.closeOnKey(event, { save: true });
     } else if (event.key === 'Tab') {
       this.closeOnKey(event, { save: true });
@@ -213,6 +388,7 @@ class moduleFormulaEditor {
 
   teardown = () => {
     clearTimeout(this.errorTimeout);
+    clearTimeout(this.aiTimeout);
     document.removeEventListener('pointerdown', this.onPointerDownOutside, true);
     this.tippy.destroy();
     if (this.editing.blot) this.editing.blot.domNode.classList.remove('-editing');
@@ -257,11 +433,15 @@ class moduleFormulaEditor {
     }
   }
 
-  replaceWithFormula = (range, latex) => {
+  formatsAround = (range) => {
     const formatsFrom = range.length > 0 ? range.index : range.index - 1;
     const [op] = formatsFrom >= 0 ? this.quill.getContents(formatsFrom, 1).ops : [];
     const { code, ...formats } = (op && op.insert !== '\n' && op.attributes) ? op.attributes : {};
-    this.quill.updateContents(new Delta().retain(range.index).delete(range.length).insert({ formula: latex }, formats), Quill.sources.USER);
+    return formats;
+  }
+
+  replaceWithFormula = (range, latex) => {
+    this.quill.updateContents(new Delta().retain(range.index).delete(range.length).insert({ formula: latex }, this.formatsAround(range)), Quill.sources.USER);
     return { index: range.index + 1, length: 0 };
   }
 }
