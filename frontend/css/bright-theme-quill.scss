@@ -63,6 +63,9 @@ body.-bright-editor-theme{
       ::selection{
         background: rgba(118, 100, 86, 0.2);
       }
+      img::selection{
+        background: rgba(118, 100, 86, 0.45);
+      }
       mark.answer{
         border-width: 3px;
       }
