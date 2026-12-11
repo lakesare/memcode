@@ -20,6 +20,28 @@ const pngOf = async (src) => {
   return new Promise((resolve, reject) => canvas.toBlob((png) => (png ? resolve(png) : reject(new Error("Couldn't make a png"))), 'image/png'));
 };
 
+const pngsBySrc = new Map();
+
+const preparePng = (src) => {
+  if (!pngsBySrc.has(src)) {
+    const png = { blob: null };
+    png.promise = pngOf(src).then((blob) => {
+      png.blob = blob;
+      return blob;
+    });
+    png.promise.catch(() => pngsBySrc.delete(src));
+    pngsBySrc.set(src, png);
+  }
+  return pngsBySrc.get(src);
+};
+
+const writePng = (data) => navigator.clipboard.write([new ClipboardItem({ 'image/png': data })]);
+
+const onSelectionChange = () => {
+  const image = imageOfSelection(document.getSelection());
+  if (image) preparePng(image.src);
+};
+
 const onCopy = (event) => {
   const image = imageOfSelection(document.getSelection());
   if (!image || !event.clipboardData || !navigator.clipboard?.write || !window.ClipboardItem) return;
@@ -27,7 +49,12 @@ const onCopy = (event) => {
   event.stopPropagation();
   event.clipboardData.setData('text/html', image.outerHTML);
   event.clipboardData.setData('text/plain', image.src);
-  navigator.clipboard.write([new ClipboardItem({ 'image/png': pngOf(image.src) })]).catch((error) => console.log(error));
+  const png = preparePng(image.src);
+  const afterThisEvent = () => new Promise((resolve) => setTimeout(resolve));
+  writePng(png.blob ? png.blob : png.promise)
+    .catch(() => png.promise.then((blob) => afterThisEvent().then(() => writePng(blob))))
+    .catch((error) => console.log(error));
 };
 
+document.addEventListener('selectionchange', onSelectionChange);
 document.addEventListener('copy', onCopy, true);
