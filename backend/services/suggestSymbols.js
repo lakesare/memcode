@@ -46,7 +46,8 @@ const suggestSymbols = async (query) => {
   });
   const answer = JSON.parse(result.output_text || '{}');
   const symbols = [];
-  (answer.symbols || []).forEach(({ char, name }) => {
+  (answer.symbols || []).forEach(({ char: charWithVariation, name }) => {
+    const char = (charWithVariation || '').replace(/[\uFE0E\uFE0F]/g, '');
     if (char && name && ifSymbol(char) && !symbols.some((symbol) => symbol.char === char)) symbols.push({ char, name });
   });
   return symbols.slice(0, N_OF_SUGGESTIONS);
