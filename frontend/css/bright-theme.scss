@@ -1214,11 +1214,19 @@ body.-bright-theme [data-tippy-root] > .tippy-box[data-theme~='formula-editor']{
         &.-active{ border-bottom-color: rgb(118, 100, 86); }
       }
     }
-    textarea.latex, input.search{
+    textarea.latex, .search-row{
       background: rgb(248, 245, 242);
+    }
+    textarea.latex, input.search{
       color: rgb(58, 47, 39);
       &::placeholder{ color: rgb(140, 122, 108); }
     }
+    .search-row button.ask-ai, form.write-latex button{
+      background: rgba(118, 100, 86, 0.16);
+      color: rgb(58, 47, 39);
+      &:hover{ background: rgba(118, 100, 86, 0.26); }
+    }
+    .search-row button.ask-ai:disabled{ background: rgba(118, 100, 86, 0.16); }
     form.write-latex{
       border-top-color: rgba(65, 52, 44, 0.1);
       input.description{
@@ -1227,11 +1235,6 @@ body.-bright-theme [data-tippy-root] > .tippy-box[data-theme~='formula-editor']{
         color: rgb(58, 47, 39);
         &:focus{ border-color: rgba(118, 100, 86, 0.7); }
         &::placeholder{ color: rgb(140, 122, 108); }
-      }
-      button{
-        background: rgba(118, 100, 86, 0.16);
-        color: rgb(58, 47, 39);
-        &:hover{ background: rgba(118, 100, 86, 0.26); }
       }
     }
     .symbols{

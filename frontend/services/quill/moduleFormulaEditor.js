@@ -64,7 +64,10 @@ const popoverHtml = `
     <button type="button" class="tab" data-tab="latex" tabindex="-1">LaTeX</button>
   </nav>
   <section class="symbol-tab">
-    <input class="search" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Search a symbol" placeholder="Search: big delta, for all, &lt;=">
+    <div class="search-row">
+      <input class="search" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Search a symbol" placeholder="Search: big delta, for all, &lt;=">
+      <button type="button" class="ask-ai" tabindex="-1" disabled>Ask AI</button>
+    </div>
     <div class="symbols"></div>
   </section>
   <section class="latex-tab">
@@ -145,6 +148,7 @@ class moduleFormulaEditor {
     this.error       = this.popover.querySelector('.error');
     this.description = this.popover.querySelector('input.description');
     this.writeButton = this.popover.querySelector('.write-latex button');
+    this.askAiButton = this.popover.querySelector('button.ask-ai');
     this.hint        = this.popover.querySelector('.hint');
     this.textarea.value = latex;
     this.search.value = blot ? '' : latex;
@@ -160,6 +164,8 @@ class moduleFormulaEditor {
     this.popover.querySelector('.tabs').addEventListener('mousedown', (event) => event.preventDefault());
     this.popover.querySelector('.tabs').addEventListener('click', this.onTabClick);
     this.popover.querySelector('.write-latex').addEventListener('submit', this.writeLatex);
+    this.askAiButton.addEventListener('mousedown', (event) => event.preventDefault());
+    this.askAiButton.addEventListener('click', () => this.askAi(this.search.value.trim()));
     this.popover.querySelector('.done').addEventListener('click', () => this.close({ save: true }));
     this.popover.querySelector('.delete').addEventListener('click', this.deleteFormula);
     this.symbols.addEventListener('mousedown', (event) => event.preventDefault());
@@ -248,9 +254,6 @@ class moduleFormulaEditor {
   onSearchInput = () => {
     this.highlighted = 0;
     this.renderSymbols();
-    clearTimeout(this.aiTimeout);
-    const query = this.search.value.trim();
-    if (query.length >= 3) this.aiTimeout = setTimeout(() => this.askAi(query), 600);
   }
 
   onLatexInput = () => {
@@ -269,6 +272,7 @@ class moduleFormulaEditor {
     const query = this.search.value.trim();
     const local = (query === '' ? this.defaultSymbols() : this.mathSymbols.searchSymbols(query)).map(({ char }) => ({ char, name: this.mathSymbols.nameOf(char) }));
     const ai = this.ai && this.ai.query === query ? this.ai : null;
+    this.askAiButton.disabled = query === '' || (!!ai && ai.status === 'loading');
     const aiItems = ai ? ai.symbols.filter((symbol) => !local.some((item) => item.char === symbol.char)).map(({ char, name }) => ({ char, name: this.mathSymbols.nameOf(char) || name })) : [];
     this.symbolItems = [...local, ...aiItems];
     if (this.symbolItems.length === 0) {
@@ -304,6 +308,7 @@ class moduleFormulaEditor {
   }
 
   askAi = (query) => {
+    if (query === '') return;
     const popover = this.popover;
     const show = (ai) => {
       if (this.editing && this.popover === popover && this.search.value.trim() === query) {
@@ -493,7 +498,6 @@ class moduleFormulaEditor {
 
   teardown = () => {
     clearTimeout(this.errorTimeout);
-    clearTimeout(this.aiTimeout);
     this.destroySymbolTips();
     document.removeEventListener('pointerdown', this.onPointerDownOutside, true);
     this.tippy.destroy();
