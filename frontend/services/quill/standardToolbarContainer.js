@@ -6,9 +6,9 @@ const standardToolbarContainer = [
   // [{ 'size': ['small', false, 'large', 'huge'] }],
   // [{ 'color': [] }, { 'background': [] }],
 
-  ['clean'],
   // katex support, imported using cdn
-  ['formula']
+  ['formula'],
+  ['clean']
 ];
 
 export default standardToolbarContainer;

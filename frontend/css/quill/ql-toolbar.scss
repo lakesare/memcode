@@ -19,6 +19,9 @@
     &:last-child{
       margin-right: 0;
     }
+    &:has(.ql-clean){
+      float: right;
+    }
   }
 
   // Only show Italitc and Unerline buttons on mobiles.
