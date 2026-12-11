@@ -142,6 +142,9 @@ class FolderPath extends React.Component {
     if (this.state.menu) this.setState({ menu: null });
   }
 
+  // [claude comment] called through a ref - /books offers "New folder" in its own menu
+  startNewFolder = () => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })
+
   childrenOf = (parentId) => folderTree.childrenOf(this.props.folders, parentId, this.props.ifPinned)
 
   allCount = () => (this.props.allCount !== undefined ? this.props.allCount : this.props.ownCountOf(null))
@@ -468,11 +471,9 @@ class FolderPath extends React.Component {
       this.renderListRow(f, depth),
       ...(this.ifExpanded(f.id) && !(this.ifSidebar() && this.props.ifSeparate(f)) ? this.renderListRows(f.id, depth + 1) : [])
     ];
-    const ifAddingHere = this.ifSidebar() && parentId === null && !this.props.ifReadOnly && !(this.state.newFolder && this.state.newFolder.parentId === null);
     const rows = [
       ...main.flatMap(rowsOf),
       ...(ifUnsortedHere ? [this.renderListItem(unsortedKey, this.props.allName, parentId === null ? this.allCount() : this.props.ownCountOf(parentId), depth)] : []),
-      ...(ifAddingHere ? [<button key="add-folder" type="button" className="add-folder" onClick={() => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })}><Icon name="add"/>New folder</button>] : []),
       ...((main.length > 0 || ifUnsortedHere) && apart.length > 0 ? [<span key="separator-apart" className="separator"/>] : []),
       ...apart.flatMap(rowsOf)
     ];

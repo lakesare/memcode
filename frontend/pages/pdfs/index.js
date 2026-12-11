@@ -65,6 +65,7 @@ class Page_pdfs extends React.Component {
     ifRenamingBooks: false,
     // [claude comment] on a narrow screen the folders unfold under the heading
     ifFoldersOpen: false,
+    ifPageMenuOpen: false,
     ifWideScreen: window.matchMedia(wideScreenQuery).matches
   }
 
@@ -117,7 +118,15 @@ class Page_pdfs extends React.Component {
 
   onDocumentPointerDown = (event) => {
     if (this.state.menu && !event.target.closest('.book-menu, .menu-button')) this.setState({ menu: null });
+    if (this.state.ifPageMenuOpen && !event.target.closest('.page-menu-holder')) this.setState({ ifPageMenuOpen: false });
   }
+
+  // [claude comment] the name field opens in the folder list - on a narrow screen the list unfolds first
+  startNewFolder = () =>
+    this.setState(
+      (state) => ({ ifPageMenuOpen: false, ifFoldersOpen: state.ifWideScreen ? state.ifFoldersOpen : true }),
+      () => this.folderPath && this.folderPath.startNewFolder()
+    )
 
   load = () =>
     Promise.all([readerCache.getMyPdfs(), readerCache.getMyFolders()])
@@ -441,6 +450,7 @@ class Page_pdfs extends React.Component {
   renderFolders = (layout) => {
     const dragged = this.state.draggedPdfId ? this.state.pdfs.find((p) => p.id === this.state.draggedPdfId) : null;
     return <FolderPath
+      ref={(folderPath) => { this.folderPath = folderPath; }}
       layout={layout}
       folders={this.state.folders}
       ifPinned={ifPinned}
@@ -653,34 +663,48 @@ class Page_pdfs extends React.Component {
     const ifSidebar = this.state.ifWideScreen;
     return <Main className={css.main}>
       <div className={`container pdfs-page ${ifSidebar ? '-with-sidebar' : ''}`}>
+        <div className="top">
+          {
+            ifSidebar ?
+              <h1>{this.headingOf(selected)}{this.renderHeadingFocusDot()}</h1> :
+              <h1>
+                <button
+                  type="button"
+                  className={`folder-switch ${this.state.ifFoldersOpen ? '-open' : ''}`}
+                  onClick={() => this.setState((state) => ({ ifFoldersOpen: !state.ifFoldersOpen }))}
+                  aria-expanded={this.state.ifFoldersOpen}
+                >
+                  {this.headingOf(selected)}
+                  {this.renderHeadingFocusDot()}
+                  <Icon name="expand_more" className="caret"/>
+                </button>
+              </h1>
+          }
+          <div className="top-actions">
+            <button type="button" className="add-link" onClick={() => this.setState((state) => ({ linkDraft: state.linkDraft === null ? '' : null }))}>+ Add via url</button>
+            <label className={`upload ${upload ? '-busy' : ''}`}>
+              <input id="pdf-upload" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub" multiple onChange={this.onFileChosen} disabled={!!upload}/>
+              {upload ? `Uploading… ${Math.round(100 * upload.loaded / (upload.total || 1))}%` : '+ Add book'}
+            </label>
+            <span className="page-menu-holder">
+              <button
+                type="button"
+                className="page-menu-button"
+                onClick={() => this.setState((state) => ({ ifPageMenuOpen: !state.ifPageMenuOpen }))}
+                aria-label="More"
+                aria-expanded={this.state.ifPageMenuOpen}
+              ><Icon name="dots"/></button>
+              {
+                this.state.ifPageMenuOpen &&
+                <div className="page-menu" role="menu">
+                  <button type="button" role="menuitem" onClick={this.startNewFolder}>New folder</button>
+                </div>
+              }
+            </span>
+          </div>
+        </div>
         {ifSidebar && <div className="folders-column">{this.state.status === 'success' && this.renderFolders('sidebar')}</div>}
         <div className="books-column">
-          <div className="top">
-            {
-              ifSidebar ?
-                <h1>{this.headingOf(selected)}{this.renderHeadingFocusDot()}</h1> :
-                <h1>
-                  <button
-                    type="button"
-                    className={`folder-switch ${this.state.ifFoldersOpen ? '-open' : ''}`}
-                    onClick={() => this.setState((state) => ({ ifFoldersOpen: !state.ifFoldersOpen }))}
-                    aria-expanded={this.state.ifFoldersOpen}
-                  >
-                    {this.headingOf(selected)}
-                    {this.renderHeadingFocusDot()}
-                    <Icon name="expand_more" className="caret"/>
-                  </button>
-                </h1>
-            }
-            <div className="top-actions">
-              <button type="button" className="add-link" onClick={() => this.setState((state) => ({ linkDraft: state.linkDraft === null ? '' : null }))}>+ Add via url</button>
-              <label className={`upload ${upload ? '-busy' : ''}`}>
-                <input id="pdf-upload" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub" multiple onChange={this.onFileChosen} disabled={!!upload}/>
-                {upload ? `Uploading… ${Math.round(100 * upload.loaded / (upload.total || 1))}%` : '+ Add book'}
-              </label>
-            </div>
-          </div>
-
           {this.state.status === 'success' && !ifSidebar && this.state.ifFoldersOpen && <div className="folders-drawer">{this.renderFolders('sidebar')}</div>}
 
           {this.renderLinkForm()}

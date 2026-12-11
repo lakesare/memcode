@@ -12,23 +12,24 @@
       background: rgba(255, 255, 255, 0.04);
     }
 
+    // [claude comment] the heading row spans the page, the folders and the books start together under it
     &.-with-sidebar{
-      display: flex;
-      align-items: flex-start;
-      gap: 48px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      grid-template-areas: "top top" "folders books";
+      column-gap: 48px;
+      align-items: start;
       max-width: 1250px;
-      .books-column{
-        flex: 1;
-        min-width: 0;
-      }
-      // [claude comment] the folder names line up with the header's logo, their highlight sticks out to the left
+      .top{ grid-area: top; }
+      .books-column{ grid-area: books; }
+      // [claude comment] the folder names line up with the header's logo and the heading, their highlight sticks out to the left
       .folders-column{
+        grid-area: folders;
         position: sticky;
         top: 24px;
-        flex: none;
         width: 230px;
         margin-left: -10px;
-        padding-top: 4px;
+        padding-top: 6px;
       }
     }
 
@@ -112,6 +113,53 @@
           font-weight: 700;
           cursor: pointer;
           &:hover{ background: rgba(255, 255, 255, 0.18); }
+        }
+        .page-menu-holder{
+          position: relative;
+          .page-menu-button{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            cursor: pointer;
+            i{ font-size: 20px; }
+            &:hover, &[aria-expanded="true"]{ background: rgba(255, 255, 255, 0.18); }
+          }
+          .page-menu{
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            min-width: 180px;
+            padding: 4px;
+            border-radius: 10px;
+            background: #1f2340;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            button{
+              height: 38px;
+              padding: 0 12px;
+              border: none;
+              border-radius: 7px;
+              background: transparent;
+              color: #fff;
+              font-family: inherit;
+              font-size: 14px;
+              font-weight: 300;
+              text-align: left;
+              white-space: nowrap;
+              cursor: pointer;
+              transition: background 120ms;
+              &:hover{ background: rgba(255, 255, 255, 0.1); }
+            }
+          }
         }
         .upload{
           background: #fff;

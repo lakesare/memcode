@@ -415,23 +415,6 @@
           .row-action{ width: 32px; height: 32px; }
         }
       }
-      .add-folder{
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 30px;
-        margin-top: 2px;
-        padding: 0 10px;
-        border-radius: 6px;
-        color: rgba(255, 255, 255, 0.4);
-        font-size: 13px;
-        text-align: left;
-        i{ font-size: 16px; }
-        &:hover{
-          background: rgba(255, 255, 255, 0.06);
-          color: #fff;
-        }
-      }
       .separator{
         flex-shrink: 0;
         height: 1px;

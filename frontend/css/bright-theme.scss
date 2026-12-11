@@ -864,10 +864,6 @@ body.-bright-theme{
           &:hover{ background: rgba(65, 52, 44, 0.1); color: rgb(26, 18, 13); }
         }
       }
-      .add-folder{
-        color: rgb(150, 132, 118);
-        &:hover{ background: rgba(65, 52, 44, 0.06); color: rgb(26, 18, 13); }
-      }
       .separate-folder{
         &:hover{ background: rgba(65, 52, 44, 0.05); }
         &.-active{
@@ -931,10 +927,18 @@ body.-bright-theme{
 // [claude comment] /books - "main" in the selector outweighs the page's own main.main styles
 body.-bright-theme main .container.pdfs-page{
   .folders-drawer{ background: rgba(65, 52, 44, 0.05); }
-  .top .top-actions .add-link{
+  .top .top-actions .add-link, .top .top-actions .page-menu-button{
     background: rgb(234, 225, 220);
     color: rgb(65, 52, 44);
-    &:hover{ background: rgba(214, 186, 175, 0.85); }
+    &:hover, &[aria-expanded="true"]{ background: rgba(214, 186, 175, 0.85); }
+  }
+  .top .top-actions .page-menu{
+    background: rgb(250, 246, 244);
+    box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
+    button{
+      color: rgb(65, 52, 44);
+      &:hover{ background: rgba(214, 186, 175, 0.55); }
+    }
   }
   .top .top-actions .upload{
     background: rgb(65, 52, 44);
