@@ -117,7 +117,9 @@ class FolderPath extends React.Component {
   avoidEmptySelection = () => {
     const selected = this.props.selected;
     if (selected === 'unsorted' && !this.ifShowingAll()) {
-      const first = this.childrenOf(null)[0];
+      const topLevel = this.childrenOf(null);
+      const main = topLevel.find((f) => !this.ifApart(f));
+      const first = main ? main : topLevel[0];
       if (this.props.rootName) {
         this.props.onSelect('everything');
       } else if (first) {

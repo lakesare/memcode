@@ -309,7 +309,7 @@
       &:hover{ background: rgba(255, 255, 255, 0.05); }
       &.-active{
         background: rgba(255, 255, 255, 0.1);
-        .shelf-caption{ color: #fff; font-weight: 600; }
+        .shelf-caption{ color: #fff; }
       }
       &.-drop-target{ background: rgba(106, 174, 255, 0.25); box-shadow: inset 0 0 0 2px rgba(106, 174, 255, 0.7); }
       &.-same-folder{ box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
@@ -361,12 +361,11 @@
             color: rgba(255, 255, 255, 0.35);
           }
         }
-        &.-on-path > .row-name .name{ font-weight: 400; }
+        &.-on-path > .row-name .name{ font-weight: inherit; }
         &:hover > .row-name{ color: #fff; }
         &.-active{
           background: rgba(255, 255, 255, 0.1);
           > .row-name{ color: #fff; }
-          > .row-name .name{ font-weight: 600; }
           > .row-name .count{ color: rgba(255, 255, 255, 0.6); }
         }
         position: relative;
