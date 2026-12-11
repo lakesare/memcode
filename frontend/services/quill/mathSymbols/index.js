@@ -47,16 +47,31 @@ const scoreOf = (symbol, rawQuery, query, tokens) => {
   }
 };
 
+const fillerWords = ['a', 'an', 'the', 'of', 'for', 'to', 'in', 'is', 'as', 'by', 'on', 'it', 'with', 'that', 'which', 'like', 'looks', 'symbol', 'sign', 'letter', 'denoting', 'denotes', 'meaning', 'means', 'used', 'written'];
+
+const bestFirst = (a, b) => b.score - a.score || a.symbol.rank - b.symbol.rank;
+
 const searchSymbols = (rawQuery, limit = 30) => {
   const query = rawQuery.trim().toLowerCase();
   if (query === '') return [];
   const tokens = wordsOf(query);
-  return symbols
+  const matchingEveryWord = symbols
     .map((symbol) => ({ symbol, score: scoreOf(symbol, rawQuery.trim(), query, tokens) }))
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score || a.symbol.rank - b.symbol.rank)
-    .slice(0, limit)
-    .map(({ symbol }) => symbol);
+    .filter(({ score }) => score > 0);
+  if (matchingEveryWord.length > 0) {
+    return matchingEveryWord.sort(bestFirst).slice(0, limit).map(({ symbol }) => symbol);
+  } else {
+    const meaningfulTokens = tokens.filter((token) => !fillerWords.includes(token));
+    return symbols
+      .map((symbol) => {
+        const tokenScores = meaningfulTokens.map((token) => tokenScore(symbol, token)).filter((score) => score > 0);
+        return { symbol, nOfMatches: tokenScores.length, score: tokenScores.reduce((sum, score) => sum + score, 0) };
+      })
+      .filter(({ nOfMatches }) => nOfMatches > 0)
+      .sort((a, b) => b.nOfMatches - a.nOfMatches || bestFirst(a, b))
+      .slice(0, limit)
+      .map(({ symbol }) => symbol);
+  }
 };
 
 const commonSymbols = symbols.filter((symbol) => aliasByChar.has(symbol.char)).sort((a, b) => a.rank - b.rank);

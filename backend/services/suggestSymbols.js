@@ -36,6 +36,7 @@ const suggestSymbols = async (query) => {
     instructions: [
       'The user wants to type a Unicode symbol into a flashcard, usually a maths, logic or computer science symbol.',
       "They describe it in their own words: what it looks like, what it means, or where it's used. They usually don't know its official name.",
+      'When the description names a concept the symbol stands for ("X denoting coloring", "the letter for clique number", "E for expectation"), suggest the symbol that is conventionally written for that concept first - often a Greek or styled letter that looks like the Latin letter they name (χ for the chromatic number, ω for the clique number, 𝔼 for expectation, ℙ for probability) - and only after it symbols that match the look alone.',
       `Suggest up to ${N_OF_SUGGESTIONS} different Unicode symbols that best match the description, the most likely one first.`,
       'Each "char" is the symbol itself as plain text (one character, or a character with a combining mark), never LaTeX, never a description.',
       'Each "name" says in 2 to 5 plain English words what the symbol is or is used for.',
