@@ -54,8 +54,7 @@
     }
   }
   > .ql-toolbar{
-    height: 30px;
-    overflow-y: auto;
+    min-height: 30px;
   }
   > .ql-container > .ql-editor{
     min-height: 70px;

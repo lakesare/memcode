@@ -1,12 +1,6 @@
 @use '~/css/variables.scss';
 
 :local(.editFlashcardModal){
-  // [claude comment] quill floats its toolbar buttons, so in a narrow column they wrap and the fixed-height toolbar shows a scrollbar - let it grow instead
-  .ql-toolbar{
-    overflow: visible;
-    height: auto;
-  }
-
   section.problem{
     align-items: stretch;
     // [claude comment] problem.scss zeroes the gap at <=900px because the course page stacks there, but the modal only stacks at <=640px - keep the gap until then
