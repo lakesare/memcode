@@ -149,6 +149,7 @@ class moduleFormulaEditor {
     this.textarea.value = latex;
     this.search.value = blot ? '' : latex;
     this.symbolItems = [];
+    this.symbolTips = [];
     this.highlighted = null;
     this.ai = null;
     this.ifWriting = false;
@@ -266,9 +267,9 @@ class moduleFormulaEditor {
   renderSymbols = () => {
     if (!this.mathSymbols) return;
     const query = this.search.value.trim();
-    const local = (query === '' ? this.defaultSymbols() : this.mathSymbols.searchSymbols(query)).map(({ char }) => ({ char }));
+    const local = (query === '' ? this.defaultSymbols() : this.mathSymbols.searchSymbols(query)).map(({ char }) => ({ char, name: this.mathSymbols.nameOf(char) }));
     const ai = this.ai && this.ai.query === query ? this.ai : null;
-    const aiItems = ai ? ai.symbols.filter((symbol) => !local.some((item) => item.char === symbol.char)).map(({ char }) => ({ char })) : [];
+    const aiItems = ai ? ai.symbols.filter((symbol) => !local.some((item) => item.char === symbol.char)).map(({ char, name }) => ({ char, name: this.mathSymbols.nameOf(char) || name })) : [];
     this.symbolItems = [...local, ...aiItems];
     if (this.symbolItems.length === 0) {
       this.highlighted = null;
@@ -277,17 +278,29 @@ class moduleFormulaEditor {
     }
 
     const button = (item, index) =>
-      `<button type="button" tabindex="-1" class="symbol${index === this.highlighted ? ' -highlighted' : ''}" data-index="${index}">${escapeHtml(item.char)}</button>`;
+      `<button type="button" tabindex="-1" class="symbol${index === this.highlighted ? ' -highlighted' : ''}" data-index="${index}"${item.name ? ` data-name="${escapeHtml(item.name)}"` : ''}>${escapeHtml(item.char)}</button>`;
     const aiStatus = !ai ? '' :
       ai.status === 'loading' ? 'Asking AI…' :
       ai.status === 'failure' ? 'AI suggestions failed' :
       aiItems.length === 0 ? '' : 'Suggested by AI';
+    this.destroySymbolTips();
     this.symbols.innerHTML = this.symbolItems.length === 0 && !aiStatus ? '' : [
       local.length > 0 ? `<div class="grid">${local.map((item, index) => button(item, index)).join('')}</div>` : '',
       aiStatus ? `<div class="ai-title">${aiStatus}</div>` : '',
       aiItems.length > 0 ? `<div class="grid">${aiItems.map((item, index) => button(item, local.length + index)).join('')}</div>` : ''
     ].join('');
+    this.symbolTips = tippy(this.symbols.querySelectorAll('.symbol[data-name]'), {
+      content: (button) => button.dataset.name,
+      theme: '-dark',
+      placement: 'top',
+      delay: 0
+    });
     this.tippy.popperInstance?.update();
+  }
+
+  destroySymbolTips = () => {
+    this.symbolTips.forEach((tip) => tip.destroy());
+    this.symbolTips = [];
   }
 
   askAi = (query) => {
@@ -481,6 +494,7 @@ class moduleFormulaEditor {
   teardown = () => {
     clearTimeout(this.errorTimeout);
     clearTimeout(this.aiTimeout);
+    this.destroySymbolTips();
     document.removeEventListener('pointerdown', this.onPointerDownOutside, true);
     this.tippy.destroy();
     if (this.editing.blot) this.editing.blot.domNode.classList.remove('-editing');

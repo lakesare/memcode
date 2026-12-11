@@ -61,4 +61,8 @@ const searchSymbols = (rawQuery, limit = 30) => {
 
 const commonSymbols = symbols.filter((symbol) => aliasByChar.has(symbol.char)).sort((a, b) => a.rank - b.rank);
 
-export default { searchSymbols, commonSymbols };
+const symbolsByChar = new Map(symbols.map((symbol) => [symbol.char, symbol]));
+
+const nameOf = (char) => (symbolsByChar.has(char) ? symbolsByChar.get(char).name : null);
+
+export default { searchSymbols, commonSymbols, nameOf };
