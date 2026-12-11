@@ -223,7 +223,7 @@ class Editor extends React.Component {
         // 'For a full-quality image,<br/> press SHIFT first.'
         case 'ql-image':      { tip(button, 'Image', '⌘ v', null); break; }
         case 'ql-clean':      { tip(button, 'Clear formatting'); break; }
-        case 'ql-formula':    { tip(button, 'Formula', '⌘ Shift F', 'Or type $$x^2$$.<br/>Click a formula to edit it.'); break; }
+        case 'ql-formula':    { tip(button, 'Formula', '⌘ Shift F', 'Click a formula to edit it.'); break; }
         case 'ql-answer':     { tip(button, 'Answer', '⌘ Shift ENTER', 'Select some text, and mark it as an answer.<br/>Use | to provide alternative answers.'); break; }
         case 'ql-list': {
           if (button.value === 'ordered') {
