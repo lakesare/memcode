@@ -16,6 +16,7 @@ const loadMathSymbols = () => {
 const aiSuggestionsByQuery = new Map();
 
 const recentSymbolsKey = 'formulaEditor.recentSymbols';
+const lastTabKey = 'formulaEditor.tab';
 
 const readRecentSymbols = () => {
   try {
@@ -34,17 +35,49 @@ const rememberSymbol = (char) => {
   }
 };
 
+const readLastTab = () => {
+  try {
+    return localStorage.getItem(lastTabKey) === 'latex' ? 'latex' : 'symbol';
+  } catch {
+    return 'symbol';
+  }
+};
+
+const rememberTab = (tab) => {
+  try {
+    localStorage.setItem(lastTabKey, tab);
+  } catch {
+    return;
+  }
+};
+
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const ifLatexLike = (query) => /[\\^_{}]/.test(query);
+const hints = {
+  symbol: '<kbd>Enter</kbd> insert <kbd>Esc</kbd> cancel',
+  latex:  '<kbd>Enter</kbd> save <kbd>Esc</kbd> cancel'
+};
 
 const popoverHtml = `
-  <textarea class="latex" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Symbol search or LaTeX formula" placeholder="Search a symbol (big delta, &lt;=), or LaTeX"></textarea>
-  <div class="symbols"></div>
-  <div class="preview"></div>
-  <div class="error"></div>
+  <nav class="tabs">
+    <button type="button" class="tab" data-tab="symbol" tabindex="-1">Symbol</button>
+    <button type="button" class="tab" data-tab="latex" tabindex="-1">LaTeX</button>
+  </nav>
+  <section class="symbol-tab">
+    <input class="search" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Search a symbol" placeholder="Search: big delta, for all, &lt;=">
+    <div class="symbols"></div>
+  </section>
+  <section class="latex-tab">
+    <textarea class="latex" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="LaTeX formula" placeholder="LaTeX, e.g. \\frac{a}{b}"></textarea>
+    <div class="preview"></div>
+    <div class="error"></div>
+    <form class="write-latex">
+      <input class="description" type="text" autocomplete="off" aria-label="Describe the formula" placeholder="Or describe it in words, and AI writes the LaTeX">
+      <button type="submit" tabindex="-1">Write</button>
+    </form>
+  </section>
   <footer>
-    <span class="hint"><kbd>↓</kbd> pick symbol <kbd>Enter</kbd> save <kbd>Esc</kbd> cancel</span>
+    <span class="hint"></span>
     <button type="button" class="delete" tabindex="-1" title="Delete formula"><i class="fa fa-trash-o"></i></button>
     <button type="button" class="done" tabindex="-1">Done</button>
   </footer>
@@ -105,18 +138,27 @@ class moduleFormulaEditor {
     this.popover = document.createElement('div');
     this.popover.className = blot ? 'formula-editor' : 'formula-editor -new';
     this.popover.innerHTML = popoverHtml;
-    this.textarea = this.popover.querySelector('textarea');
-    this.symbols  = this.popover.querySelector('.symbols');
-    this.preview  = this.popover.querySelector('.preview');
-    this.error    = this.popover.querySelector('.error');
+    this.search      = this.popover.querySelector('input.search');
+    this.symbols     = this.popover.querySelector('.symbols');
+    this.textarea    = this.popover.querySelector('textarea');
+    this.preview     = this.popover.querySelector('.preview');
+    this.error       = this.popover.querySelector('.error');
+    this.description = this.popover.querySelector('input.description');
+    this.writeButton = this.popover.querySelector('.write-latex button');
+    this.hint        = this.popover.querySelector('.hint');
     this.textarea.value = latex;
+    this.search.value = blot ? '' : latex;
     this.symbolItems = [];
     this.highlighted = null;
     this.ai = null;
-    this.ifSearchingSymbols = !blot;
+    this.ifWriting = false;
 
-    this.textarea.addEventListener('input', this.onInput);
+    this.search.addEventListener('input', this.onSearchInput);
+    this.textarea.addEventListener('input', this.onLatexInput);
     this.popover.addEventListener('keydown', this.onKeyDown);
+    this.popover.querySelector('.tabs').addEventListener('mousedown', (event) => event.preventDefault());
+    this.popover.querySelector('.tabs').addEventListener('click', this.onTabClick);
+    this.popover.querySelector('.write-latex').addEventListener('submit', this.writeLatex);
     this.popover.querySelector('.done').addEventListener('click', () => this.close({ save: true }));
     this.popover.querySelector('.delete').addEventListener('click', this.deleteFormula);
     this.symbols.addEventListener('mousedown', (event) => event.preventDefault());
@@ -146,16 +188,40 @@ class moduleFormulaEditor {
     });
     this.tippy.show();
 
-    this.textarea.focus({ preventScroll: true });
-    this.textarea.setSelectionRange(latex.length, latex.length);
-    this.autosize();
+    this.showTab(blot ? 'latex' : readLastTab());
     this.renderPreview({ errorDelay: 0 });
 
     const popover = this.popover;
     loadMathSymbols().then((mathSymbols) => {
       this.mathSymbols = mathSymbols;
-      if (this.editing && this.popover === popover) this.renderSymbols();
+      if (this.editing && this.popover === popover) {
+        this.highlighted = 0;
+        this.renderSymbols();
+      }
     });
+  }
+
+  showTab = (tab) => {
+    this.tab = tab;
+    this.popover.classList.toggle('-symbol-tab', tab === 'symbol');
+    this.popover.classList.toggle('-latex-tab', tab === 'latex');
+    this.popover.querySelectorAll('.tab').forEach((button) => button.classList.toggle('-active', button.dataset.tab === tab));
+    this.hint.innerHTML = hints[tab];
+    const input = tab === 'symbol' ? this.search : this.textarea;
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(input.value.length, input.value.length);
+    if (tab === 'latex') this.autosize();
+    this.tippy.popperInstance?.update();
+  }
+
+  switchTab = (tab) => {
+    this.showTab(tab);
+    if (!this.editing.blot) rememberTab(tab);
+  }
+
+  onTabClick = (event) => {
+    const button = event.target.closest('.tab');
+    if (button) this.switchTab(button.dataset.tab);
   }
 
   anchorRect = () => {
@@ -178,15 +244,17 @@ class moduleFormulaEditor {
     CSS.highlights.set('formula-editor-range', new Highlight(nativeRange));
   }
 
-  onInput = () => {
-    this.autosize();
-    this.renderPreview({ errorDelay: 700 });
-    this.ifSearchingSymbols = true;
-    this.highlighted = null;
+  onSearchInput = () => {
+    this.highlighted = 0;
     this.renderSymbols();
     clearTimeout(this.aiTimeout);
-    const query = this.textarea.value.trim();
-    if (query.length >= 3 && !ifLatexLike(query)) this.aiTimeout = setTimeout(() => this.askAi(query), 600);
+    const query = this.search.value.trim();
+    if (query.length >= 3) this.aiTimeout = setTimeout(() => this.askAi(query), 600);
+  }
+
+  onLatexInput = () => {
+    this.autosize();
+    this.renderPreview({ errorDelay: 700 });
   }
 
   defaultSymbols = () => {
@@ -196,13 +264,17 @@ class moduleFormulaEditor {
   }
 
   renderSymbols = () => {
-    if (!this.mathSymbols || !this.ifSearchingSymbols) return;
-    const query = this.textarea.value.trim();
+    if (!this.mathSymbols) return;
+    const query = this.search.value.trim();
     const local = (query === '' ? this.defaultSymbols() : this.mathSymbols.searchSymbols(query)).map(({ char }) => ({ char }));
     const ai = this.ai && this.ai.query === query ? this.ai : null;
     const aiItems = ai ? ai.symbols.filter((symbol) => !local.some((item) => item.char === symbol.char)).map(({ char }) => ({ char })) : [];
     this.symbolItems = [...local, ...aiItems];
-    if (this.highlighted !== null && this.highlighted >= this.symbolItems.length) this.highlighted = null;
+    if (this.symbolItems.length === 0) {
+      this.highlighted = null;
+    } else if (this.highlighted === null || this.highlighted >= this.symbolItems.length) {
+      this.highlighted = 0;
+    }
 
     const button = (item, index) =>
       `<button type="button" tabindex="-1" class="symbol${index === this.highlighted ? ' -highlighted' : ''}" data-index="${index}">${escapeHtml(item.char)}</button>`;
@@ -221,7 +293,7 @@ class moduleFormulaEditor {
   askAi = (query) => {
     const popover = this.popover;
     const show = (ai) => {
-      if (this.editing && this.popover === popover && this.textarea.value.trim() === query) {
+      if (this.editing && this.popover === popover && this.search.value.trim() === query) {
         this.ai = ai;
         this.renderSymbols();
       }
@@ -239,8 +311,36 @@ class moduleFormulaEditor {
     }
   }
 
-  symbolButtons = () => [...this.symbols.querySelectorAll('.symbol')]
+  writeLatex = (event) => {
+    event.preventDefault();
+    const description = this.description.value.trim();
+    if (!description || this.ifWriting) return;
+    const popover = this.popover;
+    const ifStillOpen = () => this.editing && this.popover === popover;
+    this.setWriting(true);
+    api.post.FormulaApi.writeLatex(false, { description, latex: stripMathDelimiters(this.textarea.value) })
+      .then(({ latex }) => {
+        if (!ifStillOpen()) return;
+        this.setWriting(false);
+        this.description.value = '';
+        this.textarea.value = latex;
+        this.showTab('latex');
+        this.renderPreview({ errorDelay: 0 });
+      })
+      .catch(() => {
+        if (!ifStillOpen()) return;
+        this.setWriting(false);
+        this.showError("AI couldn't write the LaTeX");
+      });
+  }
 
+  setWriting = (ifWriting) => {
+    this.ifWriting = ifWriting;
+    this.writeButton.disabled = ifWriting;
+    this.writeButton.textContent = ifWriting ? 'Writing…' : 'Write';
+  }
+
+  symbolButtons = () => [...this.symbols.querySelectorAll('.symbol')]
 
   highlight = (index) => {
     this.highlighted = index;
@@ -256,7 +356,6 @@ class moduleFormulaEditor {
     if (button) this.pickSymbol(this.symbolItems[Number(button.dataset.index)].char);
   }
 
-
   verticalNeighbour = (index, direction) => {
     const rects = this.symbolButtons().map((button) => button.getBoundingClientRect());
     const current = rects[index];
@@ -264,7 +363,7 @@ class moduleFormulaEditor {
     const candidates = rects
       .map((rect, i) => ({ rect, i }))
       .filter(({ rect }) => (direction === 'down' ? rect.top > current.top + 1 : rect.top < current.top - 1));
-    if (candidates.length === 0) return null;
+    if (candidates.length === 0) return index;
     const rowTop = direction === 'down' ? Math.min(...candidates.map(({ rect }) => rect.top)) : Math.max(...candidates.map(({ rect }) => rect.top));
     const row = candidates.filter(({ rect }) => Math.abs(rect.top - rowTop) < 1);
     return row.reduce((best, item) => (Math.abs(centerX(item.rect) - centerX(current)) < Math.abs(centerX(best.rect) - centerX(current)) ? item : best)).i;
@@ -273,26 +372,18 @@ class moduleFormulaEditor {
   onSymbolKey = (event) => {
     const n = this.symbolItems.length;
     const index = this.highlighted;
-    if (n === 0) {
+    if (event.key === 'Enter') {
+      if (index !== null) this.pickSymbol(this.symbolItems[index].char);
+    } else if (index === null || !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
       return false;
-    } else if (index === null) {
-      if (event.key !== 'ArrowDown' || this.textarea.value.slice(this.textarea.selectionEnd).includes('\n')) return false;
-      this.highlight(0);
-    } else if (event.key === 'Enter' && !event.shiftKey) {
-      this.pickSymbol(this.symbolItems[index].char);
     } else if (event.key === 'ArrowRight') {
       this.highlight(Math.min(index + 1, n - 1));
     } else if (event.key === 'ArrowLeft') {
       this.highlight(Math.max(index - 1, 0));
     } else if (event.key === 'ArrowDown') {
-      const below = this.verticalNeighbour(index, 'down');
-      if (below !== null) this.highlight(below);
-    } else if (event.key === 'ArrowUp') {
-      this.highlight(this.verticalNeighbour(index, 'up'));
-    } else if (event.key === 'Escape') {
-      this.highlight(null);
+      this.highlight(this.verticalNeighbour(index, 'down'));
     } else {
-      return false;
+      this.highlight(this.verticalNeighbour(index, 'up'));
     }
     event.preventDefault();
     event.stopPropagation();
@@ -344,17 +435,18 @@ class moduleFormulaEditor {
     if (event.isComposing || event.keyCode === 229) return;
     const shortKey = event.metaKey || event.ctrlKey;
 
-    if (this.onSymbolKey(event)) {
-      return;
-    } else if (event.key === 'Enter' && (!event.shiftKey || shortKey)) {
-      this.closeOnKey(event, { save: true });
-    } else if (event.key === 'Tab') {
-      this.closeOnKey(event, { save: true });
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      this.switchTab(this.tab === 'symbol' ? 'latex' : 'symbol');
     } else if (event.key === 'Escape') {
       this.closeOnKey(event, { save: false });
     } else if (shortKey && event.code === 'KeyS') {
       this.closeOnKey(event, { save: true });
       this.redispatchCmdS(event);
+    } else if (this.tab === 'symbol') {
+      this.onSymbolKey(event);
+    } else if (event.key === 'Enter' && event.target === this.textarea && (!event.shiftKey || shortKey)) {
+      this.closeOnKey(event, { save: true });
     }
   }
 
@@ -401,10 +493,11 @@ class moduleFormulaEditor {
     if (!this.editing) return;
     const { blot, range } = this.editing;
     const latex = stripMathDelimiters(this.textarea.value);
+    const ifSaving = save && (this.tab === 'latex' || !!blot);
     this.teardown();
     if (blot && !this.quill.root.contains(blot.domNode)) return;
 
-    const selection = save ? this.saveFormula({ blot, range, latex }) : this.selectionAfter({ blot, range });
+    const selection = ifSaving ? this.saveFormula({ blot, range, latex }) : this.selectionAfter({ blot, range });
     this.quill.setSelection(selection.index, selection.length, Quill.sources.SILENT);
   }
 

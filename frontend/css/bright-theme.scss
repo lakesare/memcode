@@ -1200,41 +1200,63 @@ body.-bright-theme{
 }
 
 body.-bright-theme [data-tippy-root] > .tippy-box[data-theme~='formula-editor']{
-  background: white;
+  background: rgb(234, 225, 220);
   color: rgb(58, 47, 39);
-  border-color: rgb(225, 215, 205);
+  border-color: rgba(65, 52, 44, 0.12);
   box-shadow: 0 12px 32px rgba(65, 52, 44, 0.18);
 
   .formula-editor{
-    textarea.latex{
-      background: rgb(247, 243, 238);
+    .tabs{
+      border-bottom-color: rgba(65, 52, 44, 0.1);
+      button.tab{
+        color: rgb(110, 92, 80);
+        &:hover, &.-active{ color: rgb(58, 47, 39); }
+        &.-active{ border-bottom-color: rgb(118, 100, 86); }
+      }
+    }
+    textarea.latex, input.search{
+      background: rgb(248, 245, 242);
       color: rgb(58, 47, 39);
-      &::placeholder{ color: rgba(118, 100, 86, 0.5); }
+      &::placeholder{ color: rgb(140, 122, 108); }
+    }
+    form.write-latex{
+      border-top-color: rgba(65, 52, 44, 0.1);
+      input.description{
+        border-color: rgba(65, 52, 44, 0.15);
+        background: rgb(248, 245, 242);
+        color: rgb(58, 47, 39);
+        &:focus{ border-color: rgba(118, 100, 86, 0.7); }
+        &::placeholder{ color: rgb(140, 122, 108); }
+      }
+      button{
+        background: rgba(118, 100, 86, 0.16);
+        color: rgb(58, 47, 39);
+        &:hover{ background: rgba(118, 100, 86, 0.26); }
+      }
     }
     .symbols{
-      border-bottom-color: rgba(65, 52, 44, 0.08);
       button.symbol{
         color: rgb(58, 47, 39);
-        &:hover{ background: rgba(118, 100, 86, 0.08); }
+        &:hover{ background: rgba(118, 100, 86, 0.12); }
         &.-highlighted{
-          background: rgba(118, 100, 86, 0.16);
-          box-shadow: inset 0 0 0 1px rgba(118, 100, 86, 0.45);
+          background: rgba(118, 100, 86, 0.2);
+          box-shadow: inset 0 0 0 1px rgba(118, 100, 86, 0.55);
         }
       }
-      .ai-title{ color: rgb(150, 132, 118); }
+      .ai-title{ color: rgb(110, 92, 80); }
     }
-    .preview .placeholder{ color: rgba(118, 100, 86, 0.5); }
-    .error{ color: rgb(190, 45, 45); }
+    .preview .placeholder{ color: rgb(140, 122, 108); }
+    .error{ color: rgb(175, 40, 40); }
     footer{
-      border-top-color: rgba(65, 52, 44, 0.08);
+      border-top-color: rgba(65, 52, 44, 0.1);
       .hint{
-        color: rgb(150, 132, 118);
+        color: rgb(110, 92, 80);
         kbd{
-          background: rgba(65, 52, 44, 0.07);
-          color: rgb(118, 100, 86);
+          background: rgba(65, 52, 44, 0.09);
+          color: rgb(80, 66, 56);
         }
       }
-      button.delete{ color: rgb(150, 132, 118); }
+      button.delete{ color: rgb(110, 92, 80); }
     }
   }
 }
