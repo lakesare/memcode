@@ -1,7 +1,7 @@
 import Quill from 'quill';
 
-import ImageResize from 'quill-resize-module';
-Quill.register('modules/resize', ImageResize);
+import moduleHoverResize from './moduleHoverResize';
+Quill.register('modules/resize', moduleHoverResize);
 
 import moduleDropOrPasteImage from './moduleDropOrPasteImage';
 Quill.register('modules/moduleDropOrPasteImage', moduleDropOrPasteImage);

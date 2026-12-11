@@ -53,6 +53,12 @@ body.-bright-editor-theme{
   }
 
   section.problem{
+    .quill .ql-resize-overlay{
+      outline-color: rgb(118, 100, 86);
+      .ql-resize-handle::after{
+        border-color: rgb(118, 100, 86);
+      }
+    }
     .quill > .ql-container > .ql-editor{
       border-radius: 10px !important;
       background: #ffffff !important;

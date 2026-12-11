@@ -9,6 +9,44 @@
 
 .quill{
   position: relative;
+  .ql-resize-overlay{
+    border: none;
+    outline: 1px solid rgb(140, 130, 255);
+    transform: translateX(1px);
+    animation: ql-resize-overlay-appear 0.12s ease-out;
+    .ql-resize-handle{
+      width: 18px;
+      height: 18px;
+      background: none;
+      border: none;
+      opacity: 1;
+      &::after{
+        content: '';
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 10px;
+        height: 10px;
+        box-sizing: border-box;
+        border-radius: 2px;
+        background: white;
+        border: 2px solid rgb(140, 130, 255);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        transition: transform 0.1s;
+      }
+      &:hover::after{
+        transform: scale(1.3);
+      }
+      &.tl{ top: -9px; left: -9px; }
+      &.tr{ top: -9px; right: -9px; }
+      &.br{ bottom: -9px; right: -9px; }
+      &.bl{ bottom: -9px; left: -9px; }
+    }
+  }
+  @keyframes ql-resize-overlay-appear{
+    from{ opacity: 0; }
+    to{ opacity: 1; }
+  }
   &.-readOnly{
     cursor: default;
     a, input {
