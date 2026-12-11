@@ -812,6 +812,7 @@ body.-bright-theme{
       button{
         @include menu.bright-menu-item;
         &.danger-text{ color: rgb(190, 60, 50); }
+        &.danger-text:hover{ background: rgba(190, 60, 50, 0.1); }
         &.toggle .switch{
           background: rgba(65, 52, 44, 0.1);
           color: rgb(118, 100, 86);
@@ -823,14 +824,14 @@ body.-bright-theme{
     }
     .folder-list .list-row{
       &:hover{ background: rgba(214, 186, 175, 0.55); }
-      button:hover{ background: transparent; }
+      > button:hover{ background: transparent; }
       .expander{ color: rgb(118, 100, 86); }
       button.expander:hover{ color: rgb(26, 18, 13); }
       .count{ color: rgb(118, 100, 86); }
       .count.-due{ color: variables.$review-button-color; }
       &.-active{
         background: rgb(65, 52, 44);
-        button{ color: rgb(250, 246, 243); }
+        > button{ color: rgb(250, 246, 243); }
         .expander{ color: rgba(250, 246, 243, 0.6); }
         .count{ color: rgba(250, 246, 243, 0.6); }
         .count.-due{ color: rgb(235, 140, 90); }
@@ -841,6 +842,41 @@ body.-bright-theme{
       background: rgb(234, 225, 220);
       color: rgb(65, 52, 44);
       &:focus{ border-color: rgb(65, 52, 44); }
+    }
+    &.-sidebar{
+      .folder-list .separator{ background: rgba(65, 52, 44, 0.12); }
+      .folder-list .list-row{
+        .row-name{
+          color: rgb(65, 52, 44);
+          .count{ color: rgb(150, 132, 118); }
+        }
+        &:hover > .row-name{ color: rgb(26, 18, 13); }
+        &.-active{
+          > .row-name{ color: rgb(250, 246, 243); }
+          > .row-name .count{ color: rgba(250, 246, 243, 0.6); }
+          .row-action{
+            color: rgba(250, 246, 243, 0.7);
+            &:hover{ background: rgba(250, 246, 243, 0.15); color: rgb(250, 246, 243); }
+          }
+        }
+        .row-action{
+          color: rgb(118, 100, 86);
+          &:hover{ background: rgba(65, 52, 44, 0.1); color: rgb(26, 18, 13); }
+        }
+      }
+      .add-folder{
+        color: rgb(150, 132, 118);
+        &:hover{ background: rgba(65, 52, 44, 0.06); color: rgb(26, 18, 13); }
+      }
+      .separate-folder{
+        &:hover{ background: rgba(65, 52, 44, 0.05); }
+        &.-active{
+          background: rgba(65, 52, 44, 0.1);
+          .shelf-caption{ color: rgb(26, 18, 13); }
+        }
+        .shelf-board{ background: rgba(65, 52, 44, 0.3); }
+        .shelf-caption{ color: rgb(118, 100, 86); }
+      }
     }
   }
 
@@ -894,6 +930,7 @@ body.-bright-theme{
 
 // [claude comment] /books - "main" in the selector outweighs the page's own main.main styles
 body.-bright-theme main .container.pdfs-page{
+  .folders-drawer{ background: rgba(65, 52, 44, 0.05); }
   .top .top-actions .add-link{
     background: rgb(234, 225, 220);
     color: rgb(65, 52, 44);
@@ -958,6 +995,7 @@ body.-bright-theme main .container.pdfs-page{
             &:hover, &.-current{ background: rgba(214, 186, 175, 0.55); }
             &.back{ color: rgb(118, 100, 86); }
             &.danger-text{ color: rgb(190, 60, 50); }
+            &.danger-text:hover{ background: rgba(190, 60, 50, 0.1); }
           }
         }
       }

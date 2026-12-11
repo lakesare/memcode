@@ -1,7 +1,36 @@
+@use '~/css/focusDot.scss';
+
 :local(main.main){
   .container.pdfs-page{
     max-width: 880px;
     padding-block: 40px 60px;
+
+    .folders-drawer{
+      margin: -8px 0 24px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    &.-with-sidebar{
+      display: flex;
+      align-items: flex-start;
+      gap: 48px;
+      max-width: 1250px;
+      .books-column{
+        flex: 1;
+        min-width: 0;
+      }
+      // [claude comment] the folder names line up with the header's logo, their highlight sticks out to the left
+      .folders-column{
+        position: sticky;
+        top: 24px;
+        flex: none;
+        width: 230px;
+        margin-left: -10px;
+        padding-top: 4px;
+      }
+    }
 
     .top{
       display: flex;
@@ -15,6 +44,30 @@
         margin: 0;
         font-size: 28px;
         font-weight: 700;
+        .focus-dot{
+          @include focusDot.focus-dot(10px);
+          display: inline-block;
+          margin-left: 12px;
+          vertical-align: middle;
+        }
+        .folder-switch{
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          text-align: left;
+          cursor: pointer;
+          .caret{
+            font-size: 28px;
+            opacity: 0.5;
+            transition: transform 150ms;
+          }
+          &.-open .caret{ transform: rotate(180deg); }
+        }
         .every-book{
           padding: 0;
           border: none;
@@ -120,14 +173,12 @@
           padding: 0;
           border: none;
           background: transparent;
-          color: #fff;
+          color: rgba(255, 255, 255, 0.7);
           font-family: inherit;
-          font-size: 15px;
-          font-weight: 700;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+          font-size: 16px;
+          font-weight: 600;
           cursor: pointer;
-          &:hover{ opacity: 0.8; }
+          &:hover{ color: #fff; }
         }
       }
     }
@@ -331,13 +382,32 @@
                 background: transparent;
                 color: #fff;
                 font-size: 14px;
-                font-weight: 600;
+                font-weight: 300;
                 text-align: left;
                 white-space: nowrap;
+                transition: background 120ms;
                 &:hover{ background: rgba(255, 255, 255, 0.1); }
                 &.-current{ background: rgba(255, 255, 255, 0.1); }
                 &.back{ color: rgba(255, 255, 255, 0.6); }
                 &.danger-text{ color: #ff9a8f; }
+                &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
+                &.mark-read{
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 16px;
+                  i{
+                    color: rgb(56, 190, 155);
+                    font-size: 18px;
+                  }
+                  &:hover{ background: rgba(56, 190, 155, 0.14); }
+                }
+                .done-mark{
+                  margin-right: 6px;
+                  color: rgb(56, 190, 155);
+                  font-size: 15px;
+                  vertical-align: -2px;
+                }
               }
             }
           }

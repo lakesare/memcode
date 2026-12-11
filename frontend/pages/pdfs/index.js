@@ -10,16 +10,25 @@ import BookNameFormatModal from './BookNameFormatModal';
 import FolderPath from '~/components/FolderPath';
 import SettingsDuck from '~/ducks/SettingsDuck';
 import folderTree from '~/components/FolderTabs/folderTree';
+import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
 
-const ifPinned = () => false;
+const ifPinned = folderTree.ifTopLevelNamed('Articles');
+const ifDoneFolder = folderTree.ifTopLevelNamed('Done');
+
+const spineColors = ['#4b4f7a', '#6d5f96', '#3f6f6a', '#7a5a52', '#5a6b8c', '#806a3e', '#5b4a6e', '#476b55'];
+
+const wideScreenQuery = '(min-width: 700px)';
 
 const folderInSearch = (search) => {
   const folder = new URLSearchParams(search).get('folder');
-  return folder === 'all' || folder === 'everything' ? 'everything' : (Number(folder) ? Number(folder) : null);
+  return folder === 'all' || folder === 'everything' ? 'everything' : (folderTree.ifUnsortedKey(folder) ? folder : (Number(folder) ? Number(folder) : null));
 };
+
+const folderIdOfSelection = (selected) =>
+  typeof selected === 'number' ? selected : (folderTree.ifUnsortedKey(selected) ? folderTree.folderIdOfUnsortedKey(selected) : null);
 
 class Page_pdfs extends React.Component {
   static propTypes = {
@@ -36,7 +45,7 @@ class Page_pdfs extends React.Component {
     status: 'loading',
     pdfs: [],
     folders: [],
-    // [claude comment] 'everything' ("All" - the books in no folder, then a section for each folder; also by clicking the "Books" heading) or a folder id - kept in the address as ?folder=all / <id>, else starts on the focused folder, or the leftmost one
+    // [claude comment] 'unsorted' (the books in no folder), 'unsorted-<id>' (the books lying in a folder next to its subfolders), 'everything' (by clicking the "Books" heading - the books in no folder, then a section for each folder) or a folder id - kept in the address as ?folder=unsorted / all / <id>, else starts on the focused folder, or the leftmost one
     selectedFolder: folderInSearch(this.props.location.search),
     // [claude comment] the book just come back from with the reader's "back" - its folder is opened and the book briefly highlighted
     highlightedPdfId: null,
@@ -53,10 +62,15 @@ class Page_pdfs extends React.Component {
     flashcardsOf: null,
     // [claude comment] the book whose "⋯" menu is open, and which part of the menu shows ('main' or 'move')
     menu: null,
-    ifRenamingBooks: false
+    ifRenamingBooks: false,
+    // [claude comment] on a narrow screen the folders unfold under the heading
+    ifFoldersOpen: false,
+    ifWideScreen: window.matchMedia(wideScreenQuery).matches
   }
 
   componentDidMount = () => {
+    this.wideScreen = window.matchMedia(wideScreenQuery);
+    this.wideScreen.addEventListener('change', this.onWideScreenChange);
     document.addEventListener('pointerdown', this.onDocumentPointerDown);
     // [claude comment] the memread extension says when a save of its has changed the library (browser-extension/memcodeLogin.js)
     window.addEventListener('memread-books-changed', this.load);
@@ -91,12 +105,15 @@ class Page_pdfs extends React.Component {
 
   componentWillUnmount = () => {
     this.unmounted = true;
+    this.wideScreen.removeEventListener('change', this.onWideScreenChange);
     document.removeEventListener('pointerdown', this.onDocumentPointerDown);
     window.removeEventListener('memread-books-changed', this.load);
     clearTimeout(this.highlightTimeout);
     clearTimeout(this.savingTimeout);
     clearTimeout(this.copiedTimeout);
   }
+
+  onWideScreenChange = (event) => this.setState({ ifWideScreen: event.matches })
 
   onDocumentPointerDown = (event) => {
     if (this.state.menu && !event.target.closest('.book-menu, .menu-button')) this.setState({ menu: null });
@@ -112,14 +129,14 @@ class Page_pdfs extends React.Component {
       .then(([pdfs, folders]) => this.setState((state) => {
         // [claude comment] the library opens on the focused folder, or the leftmost one
         const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedBookFolderId);
-        const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId);
-        const ifSelectedExists = state.selectedFolder === 'everything' || folders.some((f) => f.id === state.selectedFolder);
+        const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId && !ifPinned(f) && !ifDoneFolder(f));
+        const ifSelectedExists = state.selectedFolder === 'everything' || state.selectedFolder === 'unsorted' || folders.some((f) => f.id === folderIdOfSelection(state.selectedFolder));
         const fromBook = this.fromBookId ? pdfs.find((p) => p.id === this.fromBookId) : null;
         this.fromBookId = null;
         if (fromBook) {
           return {
             status: 'success', pdfs, folders, highlightedPdfId: fromBook.id,
-            selectedFolder: fromBook.folderId && folders.some((f) => f.id === fromBook.folderId) ? fromBook.folderId : 'everything'
+            selectedFolder: fromBook.folderId && folders.some((f) => f.id === fromBook.folderId) ? fromBook.folderId : 'unsorted'
           };
         } else {
           return {
@@ -132,8 +149,8 @@ class Page_pdfs extends React.Component {
       }))
       .catch(() => this.setState({ status: 'failure' }))
 
-  // [claude comment] the folder new books go into - none for "All" and the every-book view
-  currentFolderId = () => (typeof this.state.selectedFolder === 'number' ? this.state.selectedFolder : null)
+  // [claude comment] the folder new books go into - none for "Unsorted" and the every-book view
+  currentFolderId = () => folderIdOfSelection(this.state.selectedFolder)
 
   onFileChosen = (event) => {
     const files = Array.from(event.target.files || []);
@@ -169,18 +186,20 @@ class Page_pdfs extends React.Component {
       const pdf = await addLink(url.trim()).catch((error) => {
         if (error instanceof TypeError) {
           // [claude comment] offline - the link waits in the queue, the server reads the page once it's reachable
-          return offlineApi.PdfFileApi.fromLink(false, { url: url.trim(), folderId: null }).then(() => ({ ifQueued: true }));
+          const articlesFolder = this.state.folders.find(ifPinned);
+          return offlineApi.PdfFileApi.fromLink(false, { url: url.trim(), folderId: articlesFolder ? articlesFolder.id : null }).then(() => ({ ifQueued: true, folderId: articlesFolder ? articlesFolder.id : null }));
         } else {
           throw error;
         }
       });
       if (pdf.ifQueued) {
-        // [claude comment] the waiting link is in no folder, so "All" opens once the list has it
         await this.load();
-        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: 'everything' });
+        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: pdf.folderId ? pdf.folderId : 'unsorted' });
         return;
+      } else if (pdf.folderId) {
+        this.setState({ linkDraft: null, linkStatus: null, selectedFolder: pdf.folderId });
       } else {
-        // [claude comment] the server puts a link into "All" - it goes into the open folder, as an uploaded book does
+        // [claude comment] a link to a pdf or epub file is a book, and goes into the open folder as an uploaded one does
         const folderId = this.currentFolderId();
         if (folderId) await offlineApi.PdfApi.movePdf(false, { pdfId: pdf.id, folderId }, { pdfId: pdf.id });
         this.setState({ linkDraft: null, linkStatus: null });
@@ -273,6 +292,11 @@ class Page_pdfs extends React.Component {
     offlineApi.PdfApi.updatePdf(false, { pdfId, title }, { pdfId }).catch(this.load);
   }
 
+  doneFolder = () => this.state.folders.find(ifDoneFolder)
+
+  ifInDone = (pdf) =>
+    !!this.doneFolder() && !!pdf.folderId && folderTree.treeOf(this.state.folders, this.doneFolder().id, ifPinned).includes(pdf.folderId)
+
   // [claude comment] it lands on top of the folder's books, as the server puts it there too
   movePdf = (pdfId, folderId) => {
     this.setState((state) => {
@@ -317,7 +341,7 @@ class Page_pdfs extends React.Component {
       return {
         folders,
         pdfs: state.pdfs.map((p) => (p.folderId === folderId ? { ...p, folderId: parentId } : p)),
-        selectedFolder: parentId ? parentId : 'everything'
+        selectedFolder: parentId ? parentId : 'unsorted'
       };
     });
     offlineApi.PdfApi.deleteFolder(false, { folderId }).catch(this.load);
@@ -356,25 +380,29 @@ class Page_pdfs extends React.Component {
   pdfsInTree = (folderId) =>
     folderTree.treeOf(this.state.folders, folderId, ifPinned).flatMap(this.pdfsIn)
 
-  // [claude comment] the books of the open folder itself (null for "All" - the books in no folder), the ones that can be reordered
-  visiblePdfs = () =>
-    this.pdfsIn(this.state.selectedFolder === 'everything' ? null : this.state.selectedFolder)
+  // [claude comment] the books of the open folder itself (null for "Unsorted" - the books in no folder), the ones that can be reordered
+  visiblePdfs = () => this.pdfsIn(this.currentFolderId())
 
-  // [claude comment] the folder's own books, then a section for each folder nested in it that has books
-  renderSections = (folderId) =>
-    <>
-      {this.pdfsIn(folderId).length > 0 && <ul className="pdfs">{this.pdfsIn(folderId).map(this.renderPdf)}</ul>}
-      {this.childrenOf(folderId).filter((f) => this.pdfsInTree(f.id).length > 0).map((f) =>
-        <section key={f.id} className="nested-folder">
-          <h2>
-            <button type="button" onClick={() => this.setState({ selectedFolder: f.id })}>
-              {f.name}
-            </button>
-          </h2>
-          <ul className="pdfs">{this.pdfsInTree(f.id).map(this.renderPdf)}</ul>
-        </section>
-      )}
-    </>
+  // [claude comment] a section for each folder nested in it that has books, then its own books as "Unsorted"
+  renderSections = (folderId) => {
+    const children = this.childrenOf(folderId);
+    const own = this.pdfsIn(folderId);
+    return <>
+      {children.length === 0 && own.length > 0 && <ul className="pdfs">{own.map(this.renderPdf)}</ul>}
+      {children.filter((f) => this.pdfsInTree(f.id).length > 0).map((f) => this.renderSection(f.id, f.name, this.pdfsInTree(f.id)))}
+      {children.length > 0 && own.length > 0 && this.renderSection(folderTree.unsortedKeyOf(folderId), 'Unsorted', own)}
+    </>;
+  }
+
+  renderSection = (selectedFolder, name, pdfs) =>
+    <section key={selectedFolder} className="nested-folder">
+      <h2>
+        <button type="button" onClick={() => this.setState({ selectedFolder })}>
+          {name}
+        </button>
+      </h2>
+      <ul className="pdfs">{pdfs.map(this.renderPdf)}</ul>
+    </section>
 
   // [claude comment] books are reordered within one folder - the open one's own books, not those in the sections of the folders nested in it
   rowDropProps = (pdf) => ({
@@ -410,21 +438,23 @@ class Page_pdfs extends React.Component {
     offlineApi.PdfApi.setPdfPosition(false, { pdfId, position }, { pdfId }).catch(this.load);
   }
 
-  renderFolders = () => {
+  renderFolders = (layout) => {
     const dragged = this.state.draggedPdfId ? this.state.pdfs.find((p) => p.id === this.state.draggedPdfId) : null;
     return <FolderPath
+      layout={layout}
       folders={this.state.folders}
       ifPinned={ifPinned}
+      ifSeparate={ifDoneFolder}
+      renderSeparateFolder={this.renderShelf}
       selected={this.state.selectedFolder}
-      onSelect={(selectedFolder) => this.setState({ selectedFolder })}
+      onSelect={(selectedFolder) => this.setState({ selectedFolder, ifFoldersOpen: false })}
       countOf={(folderId) => this.pdfsInTree(folderId).length}
       ownCountOf={(folderId) => this.pdfsIn(folderId).length}
       ifDragging={!!dragged}
       draggedFromFolderId={dragged ? this.folderIdOf(dragged) : undefined}
       onDrop={(folderId) => { if (dragged) { this.setState({ draggedPdfId: null, dropRow: null }); this.movePdf(dragged.id, folderId); } }}
       itemName="book"
-      rootName="All"
-      allName="Not in a folder"
+      allName="Unsorted"
       onCreateFolder={this.createFolder}
       onRenameFolder={this.renameFolder}
       onMoveFolder={this.moveFolder}
@@ -440,6 +470,20 @@ class Page_pdfs extends React.Component {
       renderMarkAfter={(folder) => this.props.Settings.focusedBookFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}
       ifReadOnly={false}
     />;
+  }
+
+  // [claude comment] Done as a shelf - a spine for each of its books (the first ones), each with its own colour and height
+  renderShelf = (folder) => {
+    const pdfs = this.pdfsInTree(folder.id);
+    return <>
+      <span className="spines" aria-hidden="true">
+        {pdfs.slice(0, 28).map((pdf) =>
+          <span key={pdf.id} className="spine" style={{ width: 5 + (pdf.id * 3) % 4, height: 14 + (pdf.id * 7) % 10, background: spineColors[pdf.id % spineColors.length] }}/>
+        )}
+      </span>
+      <span className="shelf-board" aria-hidden="true"/>
+      <span className="shelf-caption">{folder.name}</span>
+    </>;
   }
 
   renderFocusMenuItem = (folder) => {
@@ -467,16 +511,21 @@ class Page_pdfs extends React.Component {
             {folderTree.treeOf(this.state.folders, null, ifPinned).slice(1).map((folderId) => {
               const path = folderTree.pathOf(this.state.folders, folderId);
               return <button type="button" role="menuitemradio" key={folderId} aria-checked={pdf.folderId === folderId} className={pdf.folderId === folderId ? '-current' : ''} onClick={() => this.movePdf(pdf.id, folderId)}>
+                {ifDoneFolder(path[0]) && <Icon name="check_circle" className="done-mark"/>}
                 {path.map((f) => f.name).join(' / ')}
               </button>;
             })}
             <button type="button" role="menuitemradio" aria-checked={!pdf.folderId} className={!pdf.folderId ? '-current' : ''} onClick={() => this.movePdf(pdf.id, null)}>
-              No folder
+              Unsorted
             </button>
           </> :
           <>
             <button type="button" role="menuitem" onClick={() => this.startRename(pdf)}>Rename</button>
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: { pdfId: pdf.id, view: 'move' } })}>Move to folder</button>
+            {
+              this.doneFolder() && !this.ifInDone(pdf) &&
+              <button type="button" role="menuitem" className="mark-read" onClick={() => this.movePdf(pdf.id, this.doneFolder().id)}>Mark as Done<Icon name="check_circle"/></button>
+            }
             {pdf.sourceUrl && <button type="button" role="menuitem" onClick={() => this.copySourceUrl(pdf)}>{this.state.menu.ifCopied ? 'Copied' : 'Copy URL'}</button>}
             <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ confirmDeleteId: pdf.id, menu: null })}>Delete</button>
           </>
@@ -523,7 +572,7 @@ class Page_pdfs extends React.Component {
           {
             pdf.sourceUrl &&
             <span className="source" title={pdf.sourceUrl}>
-              {pdf.sourceUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+              {pdf.sourceUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\?.*$/, '').replace(/\/$/, '')}
             </span>
           }
           <div className="stats">
@@ -583,78 +632,109 @@ class Page_pdfs extends React.Component {
     </li>;
   }
 
+  headingOf = (selected) => {
+    const folder = typeof selected === 'number' ? this.state.folders.find((f) => f.id === selected) : null;
+    if (folder) {
+      return folder.name;
+    } else if (folderTree.ifUnsortedKey(selected)) {
+      return 'Unsorted';
+    } else {
+      return 'Books';
+    }
+  }
+
+  renderHeadingFocusDot = () =>
+    this.props.Settings.focusedBookFolderId === this.state.selectedFolder && <span className="focus-dot" aria-label="Focused"/>
+
   render = () => {
     const upload = this.state.upload;
     const selected = this.state.selectedFolder;
     const pdfs = this.visiblePdfs();
+    const ifSidebar = this.state.ifWideScreen;
     return <Main className={css.main}>
-      <div className="container pdfs-page">
-        <div className="top">
-          <h1>
-            <button type="button" className={`every-book ${selected === 'everything' ? '-active' : ''}`} onClick={() => this.setState({ selectedFolder: 'everything' })}>Books</button>
-            {this.state.pdfs.length > 0 && <span className="count">{this.state.pdfs.length}</span>}
-          </h1>
-          <div className="top-actions">
-            <button type="button" className="add-link" onClick={() => this.setState((state) => ({ linkDraft: state.linkDraft === null ? '' : null }))}>+ Add link</button>
-            <label className={`upload ${upload ? '-busy' : ''}`}>
-              <input id="pdf-upload" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub" multiple onChange={this.onFileChosen} disabled={!!upload}/>
-              {upload ? `Uploading… ${Math.round(100 * upload.loaded / (upload.total || 1))}%` : '+ Add book'}
-            </label>
+      <div className={`container pdfs-page ${ifSidebar ? '-with-sidebar' : ''}`}>
+        {ifSidebar && <div className="folders-column">{this.state.status === 'success' && this.renderFolders('sidebar')}</div>}
+        <div className="books-column">
+          <div className="top">
+            {
+              ifSidebar ?
+                <h1>{this.headingOf(selected)}{this.renderHeadingFocusDot()}</h1> :
+                <h1>
+                  <button
+                    type="button"
+                    className={`folder-switch ${this.state.ifFoldersOpen ? '-open' : ''}`}
+                    onClick={() => this.setState((state) => ({ ifFoldersOpen: !state.ifFoldersOpen }))}
+                    aria-expanded={this.state.ifFoldersOpen}
+                  >
+                    {this.headingOf(selected)}
+                    {this.renderHeadingFocusDot()}
+                    <Icon name="expand_more" className="caret"/>
+                  </button>
+                </h1>
+            }
+            <div className="top-actions">
+              <button type="button" className="add-link" onClick={() => this.setState((state) => ({ linkDraft: state.linkDraft === null ? '' : null }))}>+ Add via url</button>
+              <label className={`upload ${upload ? '-busy' : ''}`}>
+                <input id="pdf-upload" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub" multiple onChange={this.onFileChosen} disabled={!!upload}/>
+                {upload ? `Uploading… ${Math.round(100 * upload.loaded / (upload.total || 1))}%` : '+ Add book'}
+              </label>
+            </div>
           </div>
+
+          {this.state.status === 'success' && !ifSidebar && this.state.ifFoldersOpen && <div className="folders-drawer">{this.renderFolders('sidebar')}</div>}
+
+          {this.renderLinkForm()}
+
+          {this.state.uploadError && <p className="error">{this.state.uploadError}</p>}
+
+          {
+            this.state.status === 'loading' ? <p className="empty">Loading…</p> :
+            this.state.status === 'failure' ? <p className="error">Couldn't load your books - check your connection.</p> :
+            this.state.pdfs.length === 0 ? <p className="empty">No books yet. Add a PDF, an EPUB or a link to an article to start reading.</p> :
+            selected === 'everything' ? this.renderSections(null) :
+            folderTree.ifUnsortedKey(selected) ? <ul className="pdfs">{pdfs.map(this.renderPdf)}</ul> :
+            typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.pdfsInTree(selected).length > 0 ? this.renderSections(selected) :
+            pdfs.length === 0 ?
+              (
+                this.pdfsInTree(selected).length > 0 ? null :
+                <p className="empty">No books in this folder yet.</p>
+              ) :
+            <ul className="pdfs">{pdfs.map(this.renderPdf)}</ul>
+          }
+
+          {
+            this.state.ifRenamingBooks &&
+            <BookNameFormatModal
+              pdfs={this.state.pdfs}
+              onRename={this.renamePdf}
+              onMarkNamed={this.markNamed}
+              onClose={() => this.setState({ ifRenamingBooks: false })}
+            />
+          }
+
+          {
+            this.state.flashcardsOf &&
+            <PdfFlashcardList
+              ifModal
+              title={this.state.flashcardsOf.pdf.title}
+              flashcards={this.state.flashcardsOf.flashcards}
+              courseId={this.state.flashcardsOf.pdf.courseId}
+              onSelect={(flashcard) => this.props.history.push(`/books/${this.state.flashcardsOf.pdf.id}`, { focus: { page: flashcard.page, y: flashcard.y, anchor: flashcard.anchor, flashcardId: flashcard.id } })}
+              onClose={() => this.setState({ flashcardsOf: null })}
+            />
+          }
+
+          {
+            this.state.bookmarksPdf &&
+            <BookmarksModal
+              pdfId={this.state.bookmarksPdf.id}
+              title={this.state.bookmarksPdf.title}
+              onOpenInBook={(focus) => this.props.history.push(`/books/${this.state.bookmarksPdf.id}`, { focus })}
+              onBookmarkRemoved={this.load}
+              onClose={() => this.setState({ bookmarksPdf: null })}
+            />
+          }
         </div>
-
-        {this.state.status === 'success' && this.renderFolders()}
-
-        {this.renderLinkForm()}
-
-        {this.state.uploadError && <p className="error">{this.state.uploadError}</p>}
-
-        {
-          this.state.status === 'loading' ? <p className="empty">Loading…</p> :
-          this.state.status === 'failure' ? <p className="error">Couldn't load your books - check your connection.</p> :
-          this.state.pdfs.length === 0 ? <p className="empty">No books yet. Add a PDF, an EPUB or a link to an article to start reading.</p> :
-          selected === 'everything' ? this.renderSections(null) :
-          typeof selected === 'number' && this.childrenOf(selected).length > 0 && this.pdfsInTree(selected).length > 0 ? this.renderSections(selected) :
-          pdfs.length === 0 ?
-            (
-              this.pdfsInTree(selected).length > 0 ? null :
-              <p className="empty">No books in this folder yet.</p>
-            ) :
-          <ul className="pdfs">{pdfs.map(this.renderPdf)}</ul>
-        }
-
-        {
-          this.state.ifRenamingBooks &&
-          <BookNameFormatModal
-            pdfs={this.state.pdfs}
-            onRename={this.renamePdf}
-            onMarkNamed={this.markNamed}
-            onClose={() => this.setState({ ifRenamingBooks: false })}
-          />
-        }
-
-        {
-          this.state.flashcardsOf &&
-          <PdfFlashcardList
-            ifModal
-            title={this.state.flashcardsOf.pdf.title}
-            flashcards={this.state.flashcardsOf.flashcards}
-            courseId={this.state.flashcardsOf.pdf.courseId}
-            onSelect={(flashcard) => this.props.history.push(`/books/${this.state.flashcardsOf.pdf.id}`, { focus: { page: flashcard.page, y: flashcard.y, anchor: flashcard.anchor, flashcardId: flashcard.id } })}
-            onClose={() => this.setState({ flashcardsOf: null })}
-          />
-        }
-
-        {
-          this.state.bookmarksPdf &&
-          <BookmarksModal
-            pdfId={this.state.bookmarksPdf.id}
-            title={this.state.bookmarksPdf.title}
-            onOpenInBook={(focus) => this.props.history.push(`/books/${this.state.bookmarksPdf.id}`, { focus })}
-            onBookmarkRemoved={this.load}
-            onClose={() => this.setState({ bookmarksPdf: null })}
-          />
-        }
       </div>
     </Main>;
   }

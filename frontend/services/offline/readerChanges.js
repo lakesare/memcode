@@ -120,7 +120,7 @@ const changeGetMyFolders = (folders, method, body, result) => {
     case 'renameFolder':
       return folders.map((f) => (f.id === body.folderId ? { ...f, name: body.name } : f));
     case 'moveFolder':
-      return folderTree.swapWithNeighbour(folders, body.folderId, body.direction === -1 ? -1 : 1, () => false);
+      return folderTree.swapWithNeighbour(folders, body.folderId, body.direction === -1 ? -1 : 1, folderTree.ifTopLevelNamed('Articles'));
     case 'nestFolder':
       return folderTree.nestedInto(folders, body.folderId, body.parentId ? body.parentId : null, body.beforeFolderId ? body.beforeFolderId : null);
     case 'deleteFolder':

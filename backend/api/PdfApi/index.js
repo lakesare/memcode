@@ -258,11 +258,26 @@ const addBookFlashcard = async (request, response) => {
 // ___folders
 const folders = folderApi({
   table: 'pdfFolder',
+  pinnedName: 'Articles',
   moveContentsUp: (trx, folder) => trx('pdf').where({ folderId: folder.id }).update({ folderId: folder.parentId })
 });
 
+const ifDoneFolder = (folder) => !folder.parentId && folder.name.trim().toLowerCase() === 'done';
+
+const ensureDefaultFolders = (userId) =>
+  knex.transaction(async (trx) => {
+    await trx.raw('SELECT pg_advisory_xact_lock(2301, ?)', [userId]);
+    const user = await trx('user').where({ id: userId }).first('ifBookFoldersMade');
+    if (user.ifBookFoldersMade) return;
+    await folders.pinnedFolderIdOf(trx, userId);
+    const topLevel = await trx('pdfFolder').where({ userId }).whereNull('parentId');
+    if (!topLevel.some(ifDoneFolder)) await folders.findOrCreateFolder(trx, userId, 'Done', null);
+    await trx('user').where({ id: userId }).update({ ifBookFoldersMade: true });
+  });
+
 const getMyFolders = async (request, response) => {
   await mustBeAuthenticated(request.currentUser);
+  await ensureDefaultFolders(request.currentUser.id);
   response.success(await folders.getMyFolders(request.currentUser.id));
 };
 
@@ -290,6 +305,9 @@ const movePdf = async (request, response) => {
   response.success(updated);
 };
 
+const articlesFolderIdOf = (userId) => folders.pinnedFolderIdOf(knex, userId);
+
+export { articlesFolderIdOf };
 export default {
   getMyFolders, movePdf, setPdfPosition,
   createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder, nestFolder: folders.nestFolder,

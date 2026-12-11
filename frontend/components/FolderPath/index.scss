@@ -163,7 +163,9 @@
     button{
       @include menu.menu-item;
       white-space: nowrap;
+      transition: background 120ms;
       &.danger-text{ color: #ff9a8f; }
+      &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
       &.toggle{
         display: flex;
         align-items: center;
@@ -216,7 +218,7 @@
       &:hover{ background: rgba(255, 255, 255, 0.08); }
       &.-active{ background: rgba(255, 255, 255, 0.14); }
       &.-on-path > .row-name .name{ font-weight: 600; }
-      button:hover{ background: transparent; }
+      > button:hover{ background: transparent; }
       // [claude comment] its arrow starts where the name of a row without one does - the arrow sits 4.5px inside its icon box
       .expander{
         display: flex;
@@ -290,6 +292,159 @@
     font-family: inherit;
     font-size: 14px;
     &:focus{ outline: none; border-color: #fff; }
+  }
+
+  &.-sidebar{
+    margin-bottom: 0;
+    &.-dragging .row-actions{ display: none; }
+    &.-dragging .separate-folder > *{ pointer-events: none; }
+    .separate-folder{
+      display: block;
+      width: 100%;
+      margin-top: 16px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: left;
+      cursor: pointer;
+      &:hover{ background: rgba(255, 255, 255, 0.05); }
+      &.-active{
+        background: rgba(255, 255, 255, 0.1);
+        .shelf-caption{ color: #fff; font-weight: 600; }
+      }
+      &.-drop-target{ background: rgba(106, 174, 255, 0.25); box-shadow: inset 0 0 0 2px rgba(106, 174, 255, 0.7); }
+      &.-same-folder{ box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
+      .spines{
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 24px;
+        overflow: hidden;
+      }
+      .spine{
+        flex: none;
+        border-radius: 1px 1px 0 0;
+      }
+      .shelf-board{
+        display: block;
+        height: 2px;
+        border-radius: 1px;
+        background: rgba(255, 255, 255, 0.22);
+      }
+      .shelf-caption{
+        display: block;
+        margin-top: 6px;
+        color: rgba(255, 255, 255, 0.45);
+        font-size: 13px;
+      }
+    }
+    .folder-path.-sidebar{ display: block; }
+    .folder-list.-in-separate{ margin-top: 4px; }
+    .folder-list{
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      max-width: none;
+      max-height: none;
+      overflow: visible;
+      .list-row{
+        border-radius: 6px;
+        .row-name{
+          min-height: 32px;
+          padding: 0 10px;
+          color: rgba(255, 255, 255, 0.75);
+          font-size: 14px;
+          .count{
+            padding-left: 12px;
+            font-size: 13px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.35);
+          }
+        }
+        &.-on-path > .row-name .name{ font-weight: 400; }
+        &:hover > .row-name{ color: #fff; }
+        &.-active{
+          background: rgba(255, 255, 255, 0.1);
+          > .row-name{ color: #fff; }
+          > .row-name .name{ font-weight: 600; }
+          > .row-name .count{ color: rgba(255, 255, 255, 0.6); }
+        }
+        position: relative;
+        .row-actions{
+          position: absolute;
+          top: 0;
+          right: 4px;
+          bottom: 0;
+          display: none;
+          align-items: center;
+          gap: 2px;
+        }
+        .row-action{
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 24px;
+          height: 24px;
+          padding: 0;
+          border-radius: 5px;
+          color: rgba(255, 255, 255, 0.55);
+          font-size: 15px;
+          line-height: 1;
+          i{ font-size: 17px; }
+          &:hover{
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+          }
+        }
+        &:hover, &.-menu-open{
+          .row-actions{ display: flex; }
+          &:has(> .row-actions) > .row-name .count{ visibility: hidden; }
+        }
+        > .path-menu{
+          top: calc(100% + 2px);
+          right: 0;
+        }
+        // [claude comment] without hover, the open folder's row keeps its buttons
+        @media (hover: none){
+          &.-active{
+            .row-actions{ display: flex; }
+            &:has(> .row-actions) > .row-name .count{ visibility: hidden; }
+          }
+        }
+        @media (pointer: coarse){
+          .row-name{ min-height: 40px; }
+          .row-action{ width: 32px; height: 32px; }
+        }
+      }
+      .add-folder{
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 30px;
+        margin-top: 2px;
+        padding: 0 10px;
+        border-radius: 6px;
+        color: rgba(255, 255, 255, 0.4);
+        font-size: 13px;
+        text-align: left;
+        i{ font-size: 16px; }
+        &:hover{
+          background: rgba(255, 255, 255, 0.06);
+          color: #fff;
+        }
+      }
+      .separator{
+        flex-shrink: 0;
+        height: 1px;
+        margin: 6px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .list-row.-input{ padding-block: 2px; }
+      .folder-input{
+        width: 100%;
+        border-radius: 7px;
+      }
+    }
   }
 
   // [claude comment] on a phone a list opens under the whole row and as wide as it, and its rows are taller for fingers

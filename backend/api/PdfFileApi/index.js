@@ -8,6 +8,7 @@ import awsS3 from '#~/services/awsS3.js';
 import catchAsync from '#~/services/catchAsync.js';
 import authenticate from '#~/middlewares/authenticate.js';
 import mustOwnPdf from '#~/api/PdfApi/mustOwnPdf.js';
+import { articlesFolderIdOf } from '#~/api/PdfApi/index.js';
 import articleToEpub from '#~/services/articleToEpub.js';
 import bookCluesOf from '#~/services/bookClues.js';
 import { remapBookMarks, ifValidRemap } from '#~/services/remapBookMarks.js';
@@ -59,7 +60,7 @@ const bookOfLink = async (userId, href, html) => {
     const { epub, title, url, clues } = result;
     const s3Key = `pdfs/${userId}/${Date.now()}.epub`;
     await awsS3.send(new PutObjectCommand({ Bucket: process.env['AWS_BUCKET_NAME'], Key: s3Key, Body: epub, ContentType: 'application/epub+zip', ACL: 'private' }));
-    return { title: title.slice(0, 300), s3Key, sizeBytes: epub.length, sourceUrl: url, clues, namedFormat: null, folderId: null };
+    return { title: title.slice(0, 300), s3Key, sizeBytes: epub.length, sourceUrl: url, clues, namedFormat: null, folderId: await articlesFolderIdOf(userId) };
   }
 };
 
@@ -82,7 +83,7 @@ router.post('/from-link', authenticate, express.json(), catchAsync(async (reques
   if (request.body['ifRightAway'] === true) {
     const title = String(request.body['title'] || '').trim();
     const placeholder = (await knex('pdf')
-      .insert({ userId, title: (title ? title : href).slice(0, 300), sourceUrl: href })
+      .insert({ userId, title: (title ? title : href).slice(0, 300), sourceUrl: href, folderId: await articlesFolderIdOf(userId) })
       .returning('*')
     )[0];
     response.status(200).type('application/x-ndjson');

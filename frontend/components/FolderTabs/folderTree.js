@@ -66,4 +66,11 @@ const ifCanPlace = (folders, folderId, parentId, ifPinned) => {
     !(parentId && pathOf(folders, parentId).some((f) => f.id === folderId));
 };
 
-export default { childrenOf, pathOf, treeOf, ifTopLevelNamed, swapWithNeighbour, withoutFolder, nestedInto, ifCanPlace };
+// [claude comment] 'unsorted' stands for the items in no folder, 'unsorted-<id>' for the items lying in a folder next to its subfolders
+const unsortedKeyOf = (folderId) => (folderId === null ? 'unsorted' : `unsorted-${folderId}`);
+
+const ifUnsortedKey = (key) => typeof key === 'string' && (key === 'unsorted' || key.startsWith('unsorted-'));
+
+const folderIdOfUnsortedKey = (key) => (key === 'unsorted' ? null : Number(key.slice('unsorted-'.length)));
+
+export default { childrenOf, pathOf, treeOf, ifTopLevelNamed, swapWithNeighbour, withoutFolder, nestedInto, ifCanPlace, unsortedKeyOf, ifUnsortedKey, folderIdOfUnsortedKey };

@@ -9,7 +9,7 @@ class FolderPath extends React.Component {
     folders: PropTypes.array.isRequired,
     // [claude comment] (folder) => bool - see folderTree.js
     ifPinned: PropTypes.func.isRequired,
-    // [claude comment] 'everything', 'unsorted' (no folder, "All") or a folder id
+    // [claude comment] 'everything', 'unsorted' (no folder, "All"), 'unsorted-<id>' (in the sidebar, the items lying in a folder next to its subfolders) or a folder id
     selected: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     onSelect: PropTypes.func.isRequired,
     // [claude comment] (folderId) => the number a folder shows, for the items in it and in the folders nested in it; ownCountOf(folderId) - only those in the folder itself (null for "All")
@@ -48,7 +48,16 @@ class FolderPath extends React.Component {
     // [claude comment] someone else's public folders - only opened, no menus
     ifReadOnly: PropTypes.bool.isRequired,
     // [claude comment] the name of the items in no folder
-    allName: PropTypes.string.isRequired
+    allName: PropTypes.string.isRequired,
+    layout: PropTypes.oneOf(['path', 'sidebar']),
+    // [claude comment] (folder) => bool - top-level folders listed apart, after the others (with the pinned one); the sidebar shows them with renderSeparateFolder instead, without the folders nested in them
+    ifSeparate: PropTypes.func,
+    renderSeparateFolder: PropTypes.func
+  }
+
+  static defaultProps = {
+    layout: 'path',
+    ifSeparate: () => false
   }
 
   state = {
@@ -85,7 +94,7 @@ class FolderPath extends React.Component {
   }
 
   onDocumentPointerDown = (event) => {
-    if (this.state.menu && !event.target.closest('.path-menu, .menu-button, .pill')) this.closeMenu();
+    if (this.state.menu && !event.target.closest('.path-menu, .menu-button, .pill, .row-actions')) this.closeMenu();
   }
 
   // [claude comment] a folder dragged by its list row keeps the list open
@@ -106,15 +115,26 @@ class FolderPath extends React.Component {
 
   // [claude comment] "All" emptied while open (its last item moved into a folder) - the first folder opens instead
   avoidEmptySelection = () => {
-    if (this.props.selected === 'unsorted' && !this.ifShowingAll()) {
+    const selected = this.props.selected;
+    if (selected === 'unsorted' && !this.ifShowingAll()) {
       const first = this.childrenOf(null)[0];
       if (this.props.rootName) {
         this.props.onSelect('everything');
       } else if (first) {
         this.props.onSelect(first.id);
       }
+    } else if (folderTree.ifUnsortedKey(selected) && selected !== 'unsorted' && !this.ifShowingUnsortedIn(folderTree.folderIdOfUnsortedKey(selected))) {
+      this.props.onSelect(folderTree.folderIdOfUnsortedKey(selected));
     }
   }
+
+  ifShowingUnsortedIn = (folderId) => this.childrenOf(folderId).length > 0 && this.props.ownCountOf(folderId) > 0
+
+  folderIdOfKey = (key) => (folderTree.ifUnsortedKey(key) ? folderTree.folderIdOfUnsortedKey(key) : key)
+
+  ifSidebar = () => this.props.layout === 'sidebar'
+
+  ifExpanded = (folderId) => this.ifSidebar() || this.state.expandedIds.includes(folderId)
 
   closeMenu = () => {
     if (this.state.menu) this.setState({ menu: null });
@@ -195,11 +215,11 @@ class FolderPath extends React.Component {
   // ___dropping
   // [claude comment] folderId is 'unsorted' for "All"
   ifDraggedFrom = (folderId) =>
-    this.props.ifDragging && this.props.draggedFromFolderId === (folderId === 'unsorted' ? null : folderId)
+    this.props.ifDragging && this.props.draggedFromFolderId === this.folderIdOfKey(folderId)
 
   // [claude comment] the top quarter of a list row puts the dragged folder before it, the bottom quarter after it, the middle into it; a pill takes it only into its folder, "All" to the end of the top level
   dropZoneOf = (event, folderId, ifRow) => {
-    if (folderId === 'unsorted' || !ifRow) return 'into';
+    if (folderTree.ifUnsortedKey(folderId) || !ifRow) return 'into';
     const rect = event.currentTarget.getBoundingClientRect();
     const y = (event.clientY - rect.top) / rect.height;
     return y < 0.25 ? 'before' : (y > 0.75 ? 'after' : 'into');
@@ -211,7 +231,9 @@ class FolderPath extends React.Component {
     const dragged = folders.find((f) => f.id === this.state.draggedFolderId);
     const target = folderId === 'unsorted' ? null : folders.find((f) => f.id === folderId);
     let drop;
-    if (!target) {
+    if (target === undefined) {
+      drop = null;
+    } else if (!target) {
       drop = dragged.parentId ? { parentId: null, beforeFolderId: null } : null;
     } else if (target.id === dragged.id || (zone !== 'into' && this.props.ifPinned(target))) {
       drop = null;
@@ -264,7 +286,7 @@ class FolderPath extends React.Component {
       if (draggedFolderId !== null) {
         if (drop) this.props.onNestFolder(draggedFolderId, drop.parentId, drop.beforeFolderId);
       } else if (!this.ifDraggedFrom(folderId)) {
-        this.props.onDrop(folderId === 'unsorted' ? null : folderId);
+        this.props.onDrop(this.folderIdOfKey(folderId));
       }
     }
   })
@@ -290,7 +312,7 @@ class FolderPath extends React.Component {
   // ___menu
   // [claude comment] the open folder's options come after the general ones
   renderGeneralMenu = () => {
-    const folder = this.selectedFolder();
+    const folder = this.ifSidebar() ? null : this.selectedFolder();
     return <div className="path-menu" role="menu">
       {
         folder && this.state.menu.ifConfirmingDelete ?
@@ -325,13 +347,13 @@ class FolderPath extends React.Component {
           <>
             {this.props.renderFolderMenuItems(folder, this.closeMenu)}
             {
-              !this.props.ifPinned(folder) &&
+              !this.props.ifPinned(folder) && !this.ifSidebar() &&
               <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, newFolder: { parentId: folder.id, name: '' } })}>New folder inside</button>
             }
             {this.props.renderNewItemsInside(folder, this.closeMenu)}
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: null, folderRename: { folderId: folder.id, name: folder.name } })}>Rename folder</button>
             {
-              this.props.onMoveFolder && !this.props.ifPinned(folder) && movableFolders.length > 1 &&
+              this.props.onMoveFolder && !this.props.ifPinned(folder) && !this.ifSidebar() && movableFolders.length > 1 &&
               <span className="move-row">
                 <button type="button" role="menuitem" disabled={movableFolders[0].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, -1)}>↑ move up</button>
                 <button type="button" role="menuitem" disabled={movableFolders[movableFolders.length - 1].id === folder.id} onClick={() => this.props.onMoveFolder(folder.id, 1)}>move down ↓</button>
@@ -360,15 +382,18 @@ class FolderPath extends React.Component {
   renderListRow = (folder, depth) => {
     const selected = this.props.selected;
     const ifHasChildren = this.childrenOf(folder.id).length > 0;
-    const ifExpanded = this.state.expandedIds.includes(folder.id);
+    const ifExpanded = this.ifExpanded(folder.id);
     const dropKey = `row-${folder.id}`;
+    if (this.state.folderRename && this.state.folderRename.folderId === folder.id) {
+      return <div key={folder.id} className="list-row -input" style={{ paddingLeft: depth * 24 }}>{this.renderFolderRenameInput(folder)}</div>;
+    }
     return <div
       key={folder.id}
-      className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''}`}
+      className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''} ${this.ifRowMenuOpen(folder) ? '-menu-open' : ''}`}
       style={{ paddingLeft: depth * 24 }}
     >
       {
-        ifHasChildren &&
+        ifHasChildren && !this.ifSidebar() &&
         <button
           type="button"
           className={`expander ${ifExpanded ? '-expanded' : ''}`}
@@ -390,46 +415,105 @@ class FolderPath extends React.Component {
         {this.props.renderMark(folder)}
         {this.props.renderMarkAfter(folder)}
         {this.renderSameFolderHint(dropKey, folder.id)}
-        {this.renderCount(this.props.countOf(folder.id))}
+        {this.renderCount(this.ifSidebar() && ifHasChildren ? null : this.props.countOf(folder.id))}
       </button>
+      {this.ifSidebar() && !this.props.ifReadOnly && this.renderRowActions(folder)}
     </div>;
   }
 
-  // [claude comment] the folders in parentId, each followed by the folders nested in it while it is expanded; pinned folders after a line
-  renderListRows = (parentId, depth) =>
-    this.childrenOf(parentId).flatMap((f, i, row) => [
-      parentId === null && i > 0 && this.props.ifPinned(f) && !this.props.ifPinned(row[i - 1]) && <span key={`separator-${f.id}`} className="separator"/>,
-      this.renderListRow(f, depth),
-      ...(this.state.expandedIds.includes(f.id) ? this.renderListRows(f.id, depth + 1) : [])
-    ]).filter(Boolean)
+  ifRowMenuOpen = (folder) => !!this.state.menu && this.state.menu.kind === 'row' && this.state.menu.folderId === folder.id
 
-  renderListItem = (key, name, count) =>
-    <div key={key} className={`list-row ${this.props.selected === key ? '-active' : ''}`}>
+  renderRowActions = (folder) =>
+    <>
+      <span className="row-actions">
+        {
+          !this.props.ifPinned(folder) &&
+          <button
+            type="button"
+            className="row-action"
+            onClick={() => this.setState({ menu: null, newFolder: { parentId: folder.id, name: '' } })}
+            aria-label={`New folder in ${folder.name}`}
+            title="New folder inside"
+          ><Icon name="add"/></button>
+        }
+        <button
+          type="button"
+          className="row-action"
+          onClick={() => this.setState((state) => ({ menu: this.ifRowMenuOpen(folder) ? null : { kind: 'row', folderId: folder.id } }))}
+          aria-label={`Options for ${folder.name}`}
+          aria-expanded={this.ifRowMenuOpen(folder)}
+        >⋯</button>
+      </span>
+      {
+        this.ifRowMenuOpen(folder) &&
+        <div className="path-menu" role="menu">
+          {this.renderFolderOptions(folder)}
+        </div>
+      }
+    </>
+
+  // [claude comment] the folders in parentId, each followed by the folders nested in it while it is expanded; pinned folders after a line
+  ifApart = (folder) => this.props.ifPinned(folder) || this.props.ifSeparate(folder)
+
+  renderListRows = (parentId, depth) => {
+    const children = this.childrenOf(parentId);
+    const main = parentId === null ? children.filter((f) => !this.ifApart(f)) : children;
+    const separate = this.ifSidebar() ? [] : children.filter((f) => !this.props.ifPinned(f) && this.props.ifSeparate(f));
+    const apart = parentId === null ? [...children.filter(this.props.ifPinned), ...separate] : [];
+    const ifUnsortedHere = this.ifSidebar() && (parentId === null ? !this.props.rootName && this.ifShowingAll() : this.ifShowingUnsortedIn(parentId));
+    const unsortedKey = folderTree.unsortedKeyOf(parentId);
+    const rowsOf = (f) => [
+      this.renderListRow(f, depth),
+      ...(this.ifExpanded(f.id) && !(this.ifSidebar() && this.props.ifSeparate(f)) ? this.renderListRows(f.id, depth + 1) : [])
+    ];
+    const ifAddingHere = this.ifSidebar() && parentId === null && !this.props.ifReadOnly && !(this.state.newFolder && this.state.newFolder.parentId === null);
+    const rows = [
+      ...main.flatMap(rowsOf),
+      ...(ifUnsortedHere ? [this.renderListItem(unsortedKey, this.props.allName, parentId === null ? this.allCount() : this.props.ownCountOf(parentId), depth)] : []),
+      ...(ifAddingHere ? [<button key="add-folder" type="button" className="add-folder" onClick={() => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })}><Icon name="add"/>New folder</button>] : []),
+      ...((main.length > 0 || ifUnsortedHere) && apart.length > 0 ? [<span key="separator-apart" className="separator"/>] : []),
+      ...apart.flatMap(rowsOf)
+    ];
+    if (this.ifSidebar() && this.state.newFolder && this.state.newFolder.parentId === parentId) {
+      const nextIndex = rows.findIndex((row) => row.key === unsortedKey || row.key === 'separator-apart');
+      rows.splice(nextIndex === -1 ? rows.length : nextIndex, 0, <div key="new-folder" className="list-row -input" style={{ paddingLeft: depth * 24 }}>{this.renderNewFolderInput()}</div>);
+    }
+    return rows;
+  }
+
+  renderListItem = (key, name, count, depth) => {
+    const ifUnsorted = folderTree.ifUnsortedKey(key);
+    const dropKey = `row-${key}`;
+    return <div key={key} className={`list-row ${this.props.selected === key ? '-active' : ''}`} style={depth ? { paddingLeft: depth * 24 } : undefined}>
       <button
         type="button"
         role="option"
         aria-selected={this.props.selected === key}
-        className={`row-name ${key === 'unsorted' ? this.dropClassOf('row-unsorted', 'unsorted') : ''}`}
+        className={`row-name ${ifUnsorted ? this.dropClassOf(dropKey, key) : ''}`}
         onClick={() => this.select(key)}
-        {...(key === 'unsorted' ? this.dropProps('unsorted', 'row-unsorted', true) : {})}
+        {...(ifUnsorted ? this.dropProps(key, dropKey, true) : {})}
       >
         <span className="name">{name}</span>
-        {key === 'unsorted' && this.renderSameFolderHint('row-unsorted', 'unsorted')}
+        {ifUnsorted && this.renderSameFolderHint(dropKey, key)}
         {this.renderCount(count)}
       </button>
-    </div>
+    </div>;
+  }
 
   // [claude comment] the row of the top level, as a folder holding the top-level folders
   renderRootRow = () => {
-    const ifExpanded = this.state.expandedIds.includes('root');
+    const ifExpanded = this.ifExpanded('root');
     return <div key="root" className={`list-row -on-path ${this.props.selected === 'everything' ? '-active' : ''}`}>
-      <button
-        type="button"
-        className={`expander ${ifExpanded ? '-expanded' : ''}`}
-        onClick={() => this.toggleExpanded('root')}
-        aria-expanded={ifExpanded}
-        aria-label={`Folders in ${this.props.rootName}`}
-      ><Icon name="expand_more"/></button>
+      {
+        !this.ifSidebar() &&
+        <button
+          type="button"
+          className={`expander ${ifExpanded ? '-expanded' : ''}`}
+          onClick={() => this.toggleExpanded('root')}
+          aria-expanded={ifExpanded}
+          aria-label={`Folders in ${this.props.rootName}`}
+        ><Icon name="expand_more"/></button>
+      }
       <button
         type="button"
         role="option"
@@ -486,20 +570,23 @@ class FolderPath extends React.Component {
     </span>;
   }
 
+  renderFolderRenameInput = (folder) =>
+    <input
+      autoComplete="off"
+      key={folder.id}
+      id={`folder-rename-${folder.id}`}
+      className="folder-input"
+      value={this.state.folderRename.name}
+      onChange={(event) => this.setState({ folderRename: { folderId: folder.id, name: event.target.value } })}
+      onKeyDown={this.onEnterEscape(this.saveFolderRename, () => this.setState({ folderRename: null }))}
+      onBlur={this.saveFolderRename}
+      aria-label="Folder name"
+      autoFocus
+    />
+
   renderFolderPill = (folder, ifActive) => {
     if (this.state.folderRename && this.state.folderRename.folderId === folder.id) {
-      return <input
-        autoComplete="off"
-        key={folder.id}
-        id={`folder-rename-${folder.id}`}
-        className="folder-input"
-        value={this.state.folderRename.name}
-        onChange={(event) => this.setState({ folderRename: { folderId: folder.id, name: event.target.value } })}
-        onKeyDown={this.onEnterEscape(this.saveFolderRename, () => this.setState({ folderRename: null }))}
-        onBlur={this.saveFolderRename}
-        aria-label="Folder name"
-        autoFocus
-      />;
+      return this.renderFolderRenameInput(folder);
     } else {
       return this.renderPill({
         anchor: folder.id,
@@ -567,7 +654,39 @@ class FolderPath extends React.Component {
     />
 
   // [claude comment] while a folder is being named, the path leads to the folder it goes into; without folders there is no path, only the "⋯"
+  renderSidebar = () =>
+    <div className={`${css.folderPath} -sidebar ${this.ifDraggingAnything() ? '-dragging' : ''}`}>
+      <nav className="folder-path -sidebar" aria-label="Folders">
+        <div className="folder-list" role="listbox">
+          {this.props.rootName && this.renderRootRow()}
+          {this.renderListRows(null, 0)}
+        </div>
+        {this.childrenOf(null).filter((f) => !this.props.ifPinned(f) && this.props.ifSeparate(f)).map((folder) => {
+          const rows = this.ifOpenInside(folder) ? this.renderListRows(folder.id, 0) : [];
+          return <React.Fragment key={folder.id}>
+            {this.renderSeparateFolder(folder)}
+            {rows.length > 0 && <div className="folder-list -in-separate" role="listbox">{rows}</div>}
+          </React.Fragment>;
+        })}
+      </nav>
+    </div>
+
+  ifOpenInside = (folder) => this.pathOf(this.folderIdOfKey(this.props.selected)).some((f) => f.id === folder.id)
+
+  renderSeparateFolder = (folder) =>
+    <button
+      key={folder.id}
+      type="button"
+      className={`separate-folder ${this.props.selected === folder.id ? '-active' : ''} ${this.dropClassOf(`row-${folder.id}`, folder.id)}`}
+      onClick={() => this.select(folder.id)}
+      aria-label={folder.name}
+      {...this.dropProps(folder.id, `row-${folder.id}`, false)}
+    >
+      {this.props.renderSeparateFolder ? this.props.renderSeparateFolder(folder) : folder.name}
+    </button>
+
   render = () => {
+    if (this.ifSidebar()) return this.renderSidebar();
     const newFolder = this.state.newFolder;
     return <div className={`${css.folderPath} ${this.ifDraggingAnything() ? '-dragging' : ''}`}>
       <nav className="folder-path" aria-label="Folders">

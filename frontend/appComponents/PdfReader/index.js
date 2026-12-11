@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import offlineApi from '~/services/offline/offlineApi';
 import readerCache from '~/services/offline/readerCache';
 import folderTree from '~/components/FolderTabs/folderTree';
+import Icon from '~/components/Icon';
 import { loadPdf } from '~/services/pdf/loadPdf';
 import { layOutEpub } from '~/services/epub/loadEpub';
 import {
@@ -594,6 +595,20 @@ class PdfReader extends React.Component {
       .catch(() => this.showToast("Couldn't load the folders - check your connection."));
   }
 
+  markAsDone = () => {
+    readerCache.getMyFolders()
+      .then((folders) => {
+        if (this.unmounted) return;
+        const done = folders.find(folderTree.ifTopLevelNamed('Done'));
+        if (done) {
+          this.moveToFolder(done.id, done.name);
+        } else {
+          this.showToast("Couldn't find the Done folder.");
+        }
+      })
+      .catch(() => this.showToast("Couldn't load the folders - check your connection."));
+  }
+
   moveToFolder = (folderId, name) => {
     this.setState((state) => ({ pdf: { ...state.pdf, folderId }, ifMoreMenuOpen: false, moveFolders: null }));
     this.save('movePdf', { pdfId: this.state.pdf.id, folderId }).catch(this.saveFailed);
@@ -605,10 +620,13 @@ class PdfReader extends React.Component {
     return <span className="more-menu" role="menu">
       <button type="button" role="menuitem" className="back" onClick={() => this.setState({ moveFolders: null })}>‹ Move to folder</button>
       {folderTree.treeOf(this.state.moveFolders, null, () => false).slice(1).map((id) => {
-        const name = folderTree.pathOf(this.state.moveFolders, id).map((f) => f.name).join(' / ');
-        return <button type="button" role="menuitemradio" key={id} aria-checked={folderId === id} className={folderId === id ? '-current' : ''} onClick={() => this.moveToFolder(id, name)}>{name}</button>;
+        const path = folderTree.pathOf(this.state.moveFolders, id);
+        const name = path.map((f) => f.name).join(' / ');
+        return <button type="button" role="menuitemradio" key={id} aria-checked={folderId === id} className={folderId === id ? '-current' : ''} onClick={() => this.moveToFolder(id, name)}>
+          <span>{folderTree.ifTopLevelNamed('Done')(path[0]) && <Icon name="check_circle" className="done-mark"/>}{name}</span>
+        </button>;
       })}
-      <button type="button" role="menuitemradio" aria-checked={folderId === null} className={folderId === null ? '-current' : ''} onClick={() => this.moveToFolder(null, 'All')}>All</button>
+      <button type="button" role="menuitemradio" aria-checked={folderId === null} className={folderId === null ? '-current' : ''} onClick={() => this.moveToFolder(null, 'Unsorted')}>Unsorted</button>
     </span>;
   }
 
@@ -960,6 +978,7 @@ class PdfReader extends React.Component {
             this.state.ifMoreMenuOpen && !this.state.moveFolders &&
             <span className="more-menu" role="menu">
               <button type="button" role="menuitem" onClick={this.showMoveFolders}>Move to folder</button>
+              <button type="button" role="menuitem" className="mark-read" onClick={this.markAsDone}>Mark as Done<Icon name="check_circle"/></button>
               <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
                 Progress bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>
               </button>
