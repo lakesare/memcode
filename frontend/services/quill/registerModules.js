@@ -1,5 +1,8 @@
 import Quill from 'quill';
 
+const icons = Quill.import('ui/icons');
+icons.clean = '<svg viewbox="0 0 18 18"><path class="ql-fill" d="M3 11 L6.2 7.8 L10.2 11.8 L7 15 Z"/><path class="ql-stroke" d="M7 15 L3 11 L11 3 L15 7 Z"/><line class="ql-stroke" x1="10" x2="15" y1="15" y2="15"/></svg>';
+
 import moduleHoverResize from './moduleHoverResize';
 Quill.register('modules/resize', moduleHoverResize);
 
