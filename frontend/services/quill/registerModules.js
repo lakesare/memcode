@@ -17,3 +17,4 @@ import moduleClipboardWithLatex from './moduleClipboardWithLatex';
 Quill.register('modules/clipboard', moduleClipboardWithLatex, true);
 
 import './copyReadonlyFormulas';
+import './copyImages';

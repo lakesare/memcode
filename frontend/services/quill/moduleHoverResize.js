@@ -37,6 +37,13 @@ class HoverResize extends ImageResize {
     });
   }
 
+  handleClick(event) {
+    super.handleClick(event);
+    if (this.activeEle && event.target === this.activeEle && this.blot && this.quill.isEnabled()) {
+      this.quill.setSelection(this.quill.getIndex(this.blot), 1, Quill.sources.USER);
+    }
+  }
+
   isOverImageOrHandles = (element) =>
     !!element && (element === this.activeEle || (!!this.overlay && this.overlay.contains(element)))
 
