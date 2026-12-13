@@ -60,9 +60,6 @@
   // [claude comment] so moving over a pill's name or count doesn't count as leaving the pill
   &.-dragging .pill > *, &.-dragging .row-name > *{ pointer-events: none; }
 
-  // [claude comment] the pill of the folders nested in the open one is hidden for now, with the dot before it
-  .pill-holder:has(> .pill.-nested), .path-separator:has(+ .pill-holder > .pill.-nested){ display: none; }
-
   .pill-holder, .menu-holder{ position: relative; }
   .pill-holder{
     min-width: 0;
@@ -94,14 +91,7 @@
     &:hover{ background: rgba(255, 255, 255, 0.1); }
     &.-open{ background: rgba(255, 255, 255, 0.14); }
     &.-active{ background: rgba(255, 255, 255, 0.22); }
-    // [claude comment] the pill of the folders nested in the open one
-    &.-nested{
-      background: transparent;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
-      color: rgba(255, 255, 255, 0.7);
-      font-weight: 500;
-      &:hover, &.-open{ background: rgba(255, 255, 255, 0.08); }
-    }
+    &.-without-list{ padding-right: 14px; }
     &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
     &.-same-folder{ box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
     .caret{

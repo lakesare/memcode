@@ -192,15 +192,16 @@ class FolderPath extends React.Component {
   ifListOpen = (anchor) =>
     !!this.state.menu && this.state.menu.kind === 'list' && this.state.menu.anchor === anchor
 
-  // [claude comment] the list opens with the folders down to the open one expanded ('root' is the top level's own row)
   openList = (parentId, anchor, ifOpenedByDrag) =>
-    this.setState({ menu: { kind: 'list', parentId, anchor, ifOpenedByDrag }, expandedIds: ['root', ...this.selectedPathIds()] })
+    this.setState({ menu: { kind: 'list', parentId, anchor, ifOpenedByDrag }, expandedIds: [] })
 
-  toggleList = (parentId, anchor) => {
+  // [claude comment] a pill opens its folder (selectKey) and the list of the folders in it
+  clickPill = (selectKey, parentId, anchor, ifHasList) => {
     if (this.ifListOpen(anchor)) {
       this.setState({ menu: null });
     } else {
-      this.openList(parentId, anchor, false);
+      if (selectKey !== undefined && selectKey !== this.props.selected) this.props.onSelect(selectKey);
+      this.setState({ menu: ifHasList ? { kind: 'list', parentId, anchor, ifOpenedByDrag: false } : null, expandedIds: [] });
     }
   }
 
@@ -535,12 +536,6 @@ class FolderPath extends React.Component {
   // [claude comment] the top level also offers "All" and every item, after a line
   renderList = () => {
     const { parentId } = this.state.menu;
-    if (parentId === 'root') {
-      return <div className="path-menu folder-list" role="listbox">
-        {this.renderRootRow()}
-        {this.state.expandedIds.includes('root') && this.renderListRows(null, 1)}
-      </div>;
-    }
     const ifShowingAll = parentId === null && !this.props.rootName && this.ifShowingAll();
     const ifShowingEverything = parentId === null && !this.props.rootName && this.props.everythingCount !== undefined && !this.ifDraggingAnything();
     return <div className="path-menu folder-list" role="listbox">
@@ -552,21 +547,22 @@ class FolderPath extends React.Component {
   }
 
   // ___path
-  // [claude comment] a pill opens the list of the folders in parentId (null for the top level), anchored under it
-  renderPill = ({ anchor, parentId, folderId, ifActive, className, children }) => {
+  // [claude comment] a pill opens selectKey and the list of the folders in parentId (null for the top level), anchored under it - without folders in parentId there is no list
+  renderPill = ({ anchor, selectKey, parentId, folderId, ifActive, children }) => {
     const dropKey = `pill-${anchor}`;
     const ifOpen = this.ifListOpen(anchor);
+    const ifHasList = parentId === null || this.childrenOf(parentId).length > 0;
     return <span key={anchor} className="pill-holder">
       <button
         type="button"
-        className={`pill ${className ? className : ''} ${ifActive ? '-active' : ''} ${ifOpen ? '-open' : ''} ${folderId !== null ? this.dropClassOf(dropKey, folderId) : ''}`}
-        aria-haspopup="listbox"
-        aria-expanded={ifOpen}
-        onClick={() => this.toggleList(parentId, anchor)}
-        {...this.dropProps(folderId, dropKey, false, this.openListOnHold(parentId, anchor))}
+        className={`pill ${ifActive ? '-active' : ''} ${ifOpen ? '-open' : ''} ${ifHasList ? '' : '-without-list'} ${folderId !== null ? this.dropClassOf(dropKey, folderId) : ''}`}
+        aria-haspopup={ifHasList ? 'listbox' : undefined}
+        aria-expanded={ifHasList ? ifOpen : undefined}
+        onClick={() => this.clickPill(selectKey, parentId, anchor, ifHasList)}
+        {...this.dropProps(folderId, dropKey, false, ifHasList ? this.openListOnHold(parentId, anchor) : undefined)}
       >
         {children}
-        <Icon name="expand_more" className="caret"/>
+        {ifHasList && <Icon name="expand_more" className="caret"/>}
         {folderId !== null && this.renderSameFolderHint(dropKey, folderId)}
       </button>
       {ifOpen && this.renderList()}
@@ -593,7 +589,8 @@ class FolderPath extends React.Component {
     } else {
       return this.renderPill({
         anchor: folder.id,
-        parentId: folder.parentId ? folder.parentId : null,
+        selectKey: folder.id,
+        parentId: folder.id,
         folderId: folder.id,
         ifActive,
         children: <>
@@ -606,34 +603,31 @@ class FolderPath extends React.Component {
     }
   }
 
-  // [claude comment] the top level's pill opens the list of the top level, as a folder holding the top-level folders
+  // [claude comment] the top level's pill opens every item and the list of the top-level folders
   renderRootPill = () =>
     this.renderPill({
       anchor: 'root',
-      parentId: 'root',
+      selectKey: 'everything',
+      parentId: null,
       folderId: 'unsorted',
       ifActive: this.props.selected === 'everything' && !this.state.newFolder,
       children: <><span className="name">{this.props.rootName}</span>{this.renderCount(this.props.countOf(null))}</>
     })
 
-  // [claude comment] the folders down to folderId (null for none - "All" or every item for those), after the top level's pill when there is one; then a pill for the folders nested in it when it is the open one
+  // [claude comment] the folders down to folderId (null for none - "All" or every item for those), after the top level's pill when there is one
   renderPills = (folderId) => {
     const ifOpenOne = folderId === this.props.selected;
     const path = this.pathOf(folderId);
-    const nested = typeof folderId === 'number' && ifOpenOne && !this.state.newFolder ? this.childrenOf(folderId) : [];
     const pills = [
       ...(this.props.rootName ? [this.renderRootPill()] : []),
       ...(
         folderId === 'unsorted' ?
-          [this.renderPill({ anchor: 'unsorted', parentId: null, folderId: this.props.rootName ? null : 'unsorted', ifActive: true, children: <><span className="name">{this.props.allName}</span>{this.renderCount(this.allCount())}</> })] :
+          [this.renderPill({ anchor: 'unsorted', selectKey: 'unsorted', parentId: null, folderId: this.props.rootName ? null : 'unsorted', ifActive: true, children: <><span className="name">{this.props.allName}</span>{this.renderCount(this.allCount())}</> })] :
         folderId === 'everything' ?
-          (this.props.rootName ? [] : [this.renderPill({ anchor: 'everything', parentId: null, folderId: null, ifActive: true, children: <span className="name">{this.everythingName()}</span> })]) :
+          (this.props.rootName ? [] : [this.renderPill({ anchor: 'everything', selectKey: 'everything', parentId: null, folderId: null, ifActive: true, children: <span className="name">{this.everythingName()}</span> })]) :
           path.map((f, i) => this.renderFolderPill(f, ifOpenOne && i === path.length - 1))
       )
     ];
-    if (nested.length > 0) {
-      pills.push(this.renderPill({ anchor: 'nested', parentId: folderId, folderId: null, className: '-nested', children: `${nested.length} ${nested.length === 1 ? 'folder' : 'folders'}` }));
-    }
     return pills.map((pill, i) =>
       <React.Fragment key={pill.key}>
         {i > 0 && <span className="path-separator" aria-hidden="true">·</span>}

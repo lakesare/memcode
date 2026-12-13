@@ -783,12 +783,6 @@ body.-bright-theme{
       background: rgb(234, 225, 220);
       color: rgb(65, 52, 44);
       &:hover, &.-open{ background: rgb(222, 210, 203); }
-      &.-nested{
-        background: transparent;
-        box-shadow: inset 0 0 0 1px rgba(65, 52, 44, 0.25);
-        color: rgb(118, 100, 86);
-        &:hover, &.-open{ background: rgb(234, 225, 220); }
-      }
       // [claude comment] the open folder dark, as it is light in the dark theme
       &.-active{
         background: rgb(65, 52, 44);
