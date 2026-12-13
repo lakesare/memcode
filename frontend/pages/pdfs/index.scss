@@ -5,6 +5,52 @@
     max-width: 880px;
     padding-block: 40px 60px;
 
+    .done-shelf{
+      display: block;
+      width: 100%;
+      margin-top: 16px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      > *{ pointer-events: none; }
+      &:hover{ background: rgba(255, 255, 255, 0.05); }
+      &.-active{
+        background: rgba(56, 190, 155, 0.12);
+        .shelf-caption{ color: #fff; }
+      }
+      &.-drop-target{ background: rgba(106, 174, 255, 0.25); box-shadow: inset 0 0 0 2px rgba(106, 174, 255, 0.7); }
+      .spines{
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 24px;
+        overflow: hidden;
+      }
+      .spine{
+        flex: none;
+        border-radius: 1px 1px 0 0;
+      }
+      .shelf-board{
+        display: block;
+        height: 2px;
+        border-radius: 1px;
+        background: rgba(255, 255, 255, 0.22);
+      }
+      .shelf-caption{
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        color: rgba(255, 255, 255, 0.45);
+        font-size: 13px;
+        .count{ color: rgba(255, 255, 255, 0.35); }
+      }
+    }
+
     .folders-drawer{
       margin: -8px 0 24px;
       padding: 8px 6px;
@@ -250,6 +296,10 @@
         background: rgba(247, 247, 253, 0.04);
         transition: background 0.15s;
         &:hover{ background: rgba(247, 247, 253, 0.07); }
+        &.-done{
+          background: rgba(56, 190, 155, 0.14);
+          &:hover{ background: rgba(56, 190, 155, 0.2); }
+        }
         &.-highlighted{ animation: book-highlight 2.4s ease-out; }
         &.-dragged{ opacity: 0.2; }
         // [claude comment] where a dragged book would land - a line in the 8px gap above or below this book
@@ -449,12 +499,6 @@
                     font-size: 18px;
                   }
                   &:hover{ background: rgba(56, 190, 155, 0.14); }
-                }
-                .done-mark{
-                  margin-right: 6px;
-                  color: rgb(56, 190, 155);
-                  font-size: 15px;
-                  vertical-align: -2px;
                 }
               }
             }

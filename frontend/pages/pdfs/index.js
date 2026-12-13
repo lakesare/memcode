@@ -16,7 +16,6 @@ import css from './index.scss';
 
 
 const ifPinned = folderTree.ifTopLevelNamed('Articles');
-const ifDoneFolder = folderTree.ifTopLevelNamed('Done');
 
 const spineColors = ['#4b4f7a', '#6d5f96', '#3f6f6a', '#7a5a52', '#5a6b8c', '#806a3e', '#5b4a6e', '#476b55'];
 
@@ -66,6 +65,9 @@ class Page_pdfs extends React.Component {
     // [claude comment] on a narrow screen the folders unfold under the heading
     ifFoldersOpen: false,
     ifPageMenuOpen: false,
+    // [claude comment] the shelf is open - done books show in the lists (in green) and count in the folders' numbers
+    ifShowingDone: false,
+    ifDraggedOverShelf: false,
     ifWideScreen: window.matchMedia(wideScreenQuery).matches
   }
 
@@ -138,7 +140,7 @@ class Page_pdfs extends React.Component {
       .then(([pdfs, folders]) => this.setState((state) => {
         // [claude comment] the library opens on the focused folder, or the leftmost one
         const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedBookFolderId);
-        const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId && !ifPinned(f) && !ifDoneFolder(f));
+        const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId && !ifPinned(f));
         const ifSelectedExists = state.selectedFolder === 'everything' || state.selectedFolder === 'unsorted' || folders.some((f) => f.id === folderIdOfSelection(state.selectedFolder));
         const fromBook = this.fromBookId ? pdfs.find((p) => p.id === this.fromBookId) : null;
         this.fromBookId = null;
@@ -301,10 +303,17 @@ class Page_pdfs extends React.Component {
     offlineApi.PdfApi.updatePdf(false, { pdfId, title }, { pdfId }).catch(this.load);
   }
 
-  doneFolder = () => this.state.folders.find(ifDoneFolder)
+  markDone = (pdfId, done) => {
+    this.setState((state) => ({ menu: null, pdfs: state.pdfs.map((p) => (p.id === pdfId ? { ...p, doneAt: done ? new Date().toISOString() : null } : p)) }));
+    offlineApi.PdfApi.updatePdf(false, { pdfId, done }, { pdfId }).catch(this.load);
+  }
 
-  ifInDone = (pdf) =>
-    !!this.doneFolder() && !!pdf.folderId && folderTree.treeOf(this.state.folders, this.doneFolder().id, ifPinned).includes(pdf.folderId)
+  // [claude comment] the done books of the open folder and the folders nested in it - every done book on the every-book view
+  doneOfSelection = () => {
+    const selected = this.state.selectedFolder;
+    const folderIds = selected === 'everything' ? null : (typeof selected === 'number' ? folderTree.treeOf(this.state.folders, selected, ifPinned) : [folderIdOfSelection(selected)]);
+    return this.state.pdfs.filter((p) => p.doneAt && (folderIds === null || folderIds.includes(this.folderIdOf(p))));
+  }
 
   // [claude comment] it lands on top of the folder's books, as the server puts it there too
   movePdf = (pdfId, folderId) => {
@@ -374,15 +383,15 @@ class Page_pdfs extends React.Component {
   }
 
   onBookDragEnd = () => {
-    this.setState({ draggedPdfId: null, dropRow: null });
+    this.setState({ draggedPdfId: null, dropRow: null, ifDraggedOverShelf: false });
   }
 
   folderIdOf = (pdf) => (pdf.folderId ? pdf.folderId : null)
 
-  // [claude comment] the books of a folder (null for "All"), in their order (higher position first, as the server sorts them)
+  // [claude comment] the books of a folder (null for "Unsorted") - done ones only while the shelf is open - in their order (higher position first, as the server sorts them)
   pdfsIn = (folderId) =>
     this.state.pdfs
-      .filter((p) => this.folderIdOf(p) === folderId)
+      .filter((p) => this.folderIdOf(p) === folderId && (this.state.ifShowingDone || !p.doneAt))
       .sort((a, b) => (b.position - a.position) || (b.id - a.id))
 
   // [claude comment] the books of a folder and then those of the folders nested in it, in the order of their tabs
@@ -454,8 +463,6 @@ class Page_pdfs extends React.Component {
       layout={layout}
       folders={this.state.folders}
       ifPinned={ifPinned}
-      ifSeparate={ifDoneFolder}
-      renderSeparateFolder={this.renderShelf}
       selected={this.state.selectedFolder}
       onSelect={(selectedFolder) => this.setState({ selectedFolder, ifFoldersOpen: false })}
       countOf={(folderId) => this.pdfsInTree(folderId).length}
@@ -482,18 +489,36 @@ class Page_pdfs extends React.Component {
     />;
   }
 
-  // [claude comment] Done as a shelf - a spine for each of its books (the first ones), each with its own colour and height
-  renderShelf = (folder) => {
-    const pdfs = this.pdfsInTree(folder.id);
-    return <>
+  // [claude comment] the open folder's done books as a shelf - a spine for each, with its own colour and height; clicking it shows them in the lists, dropping a book onto it marks the book done
+  renderShelf = () => {
+    const done = this.doneOfSelection();
+    const dragged = this.state.draggedPdfId ? this.state.pdfs.find((p) => p.id === this.state.draggedPdfId) : null;
+    return <button
+      type="button"
+      className={`done-shelf ${this.state.ifShowingDone ? '-active' : ''} ${this.state.ifDraggedOverShelf ? '-drop-target' : ''}`}
+      onClick={() => this.setState((state) => ({ ifShowingDone: !state.ifShowingDone }))}
+      aria-pressed={this.state.ifShowingDone}
+      onDragOver={(event) => {
+        if (!dragged || dragged.doneAt) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        if (!this.state.ifDraggedOverShelf) this.setState({ ifDraggedOverShelf: true });
+      }}
+      onDragLeave={() => this.setState({ ifDraggedOverShelf: false })}
+      onDrop={(event) => {
+        event.preventDefault();
+        this.setState({ draggedPdfId: null, dropRow: null, ifDraggedOverShelf: false });
+        if (dragged) this.markDone(dragged.id, true);
+      }}
+    >
       <span className="spines" aria-hidden="true">
-        {pdfs.slice(0, 28).map((pdf) =>
+        {done.slice(0, 40).map((pdf) =>
           <span key={pdf.id} className="spine" style={{ width: 5 + (pdf.id * 3) % 4, height: 14 + (pdf.id * 7) % 10, background: spineColors[pdf.id % spineColors.length] }}/>
         )}
       </span>
       <span className="shelf-board" aria-hidden="true"/>
-      <span className="shelf-caption">{folder.name}</span>
-    </>;
+      <span className="shelf-caption">Done{done.length > 0 && <span className="count">{done.length}</span>}</span>
+    </button>;
   }
 
   renderFocusMenuItem = (folder) => {
@@ -521,7 +546,6 @@ class Page_pdfs extends React.Component {
             {folderTree.treeOf(this.state.folders, null, ifPinned).slice(1).map((folderId) => {
               const path = folderTree.pathOf(this.state.folders, folderId);
               return <button type="button" role="menuitemradio" key={folderId} aria-checked={pdf.folderId === folderId} className={pdf.folderId === folderId ? '-current' : ''} onClick={() => this.movePdf(pdf.id, folderId)}>
-                {ifDoneFolder(path[0]) && <Icon name="check_circle" className="done-mark"/>}
                 {path.map((f) => f.name).join(' / ')}
               </button>;
             })}
@@ -533,8 +557,9 @@ class Page_pdfs extends React.Component {
             <button type="button" role="menuitem" onClick={() => this.startRename(pdf)}>Rename</button>
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: { pdfId: pdf.id, view: 'move' } })}>Move to folder</button>
             {
-              this.doneFolder() && !this.ifInDone(pdf) &&
-              <button type="button" role="menuitem" className="mark-read" onClick={() => this.movePdf(pdf.id, this.doneFolder().id)}>Mark as Done<Icon name="check_circle"/></button>
+              pdf.doneAt ?
+                <button type="button" role="menuitem" onClick={() => this.markDone(pdf.id, false)}>Mark as not done</button> :
+                <button type="button" role="menuitem" className="mark-read" onClick={() => this.markDone(pdf.id, true)}>Mark as Done<Icon name="check_circle"/></button>
             }
             {pdf.sourceUrl && <button type="button" role="menuitem" onClick={() => this.copySourceUrl(pdf)}>{this.state.menu.ifCopied ? 'Copied' : 'Copy URL'}</button>}
             <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ confirmDeleteId: pdf.id, menu: null })}>Delete</button>
@@ -552,7 +577,7 @@ class Page_pdfs extends React.Component {
     const Open = ifRenaming || ifUnreadLink ? 'div' : Link;
     return <li
       key={pdf.id} data-pdf-id={pdf.id}
-      className={`pdf ${ifMenuOpen ? '-menu-open' : ''} ${this.state.highlightedPdfId === pdf.id ? '-highlighted' : ''} ${this.state.draggedPdfId === pdf.id ? '-dragged' : ''} ${dropRow && dropRow.pdfId === pdf.id ? (dropRow.ifAfter ? '-drop-after' : '-drop-before') : ''}`}
+      className={`pdf ${pdf.doneAt ? '-done' : ''} ${ifMenuOpen ? '-menu-open' : ''} ${this.state.highlightedPdfId === pdf.id ? '-highlighted' : ''} ${this.state.draggedPdfId === pdf.id ? '-dragged' : ''} ${dropRow && dropRow.pdfId === pdf.id ? (dropRow.ifAfter ? '-drop-after' : '-drop-before') : ''}`}
       draggable={!ifRenaming}
       onDragStart={(event) => this.onBookDragStart(event, pdf)}
       onDragEnd={this.onBookDragEnd}
@@ -703,9 +728,9 @@ class Page_pdfs extends React.Component {
             </span>
           </div>
         </div>
-        {ifSidebar && <div className="folders-column">{this.state.status === 'success' && this.renderFolders('sidebar')}</div>}
+        {ifSidebar && <div className="folders-column">{this.state.status === 'success' && <>{this.renderFolders('sidebar')}{this.renderShelf()}</>}</div>}
         <div className="books-column">
-          {this.state.status === 'success' && !ifSidebar && this.state.ifFoldersOpen && <div className="folders-drawer">{this.renderFolders('sidebar')}</div>}
+          {this.state.status === 'success' && !ifSidebar && this.state.ifFoldersOpen && <div className="folders-drawer">{this.renderFolders('sidebar')}{this.renderShelf()}</div>}
 
           {this.renderLinkForm()}
 
@@ -721,6 +746,7 @@ class Page_pdfs extends React.Component {
             pdfs.length === 0 ?
               (
                 this.pdfsInTree(selected).length > 0 ? null :
+                this.doneOfSelection().length > 0 ? <p className="empty">Every book in this folder is done.</p> :
                 <p className="empty">No books in this folder yet.</p>
               ) :
             <ul className="pdfs">{pdfs.map(this.renderPdf)}</ul>

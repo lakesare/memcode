@@ -49,15 +49,11 @@ class FolderPath extends React.Component {
     ifReadOnly: PropTypes.bool.isRequired,
     // [claude comment] the name of the items in no folder
     allName: PropTypes.string.isRequired,
-    layout: PropTypes.oneOf(['path', 'sidebar']),
-    // [claude comment] (folder) => bool - top-level folders listed apart, after the others (with the pinned one); the sidebar shows them with renderSeparateFolder instead, without the folders nested in them
-    ifSeparate: PropTypes.func,
-    renderSeparateFolder: PropTypes.func
+    layout: PropTypes.oneOf(['path', 'sidebar'])
   }
 
   static defaultProps = {
-    layout: 'path',
-    ifSeparate: () => false
+    layout: 'path'
   }
 
   state = {
@@ -118,7 +114,7 @@ class FolderPath extends React.Component {
     const selected = this.props.selected;
     if (selected === 'unsorted' && !this.ifShowingAll()) {
       const topLevel = this.childrenOf(null);
-      const main = topLevel.find((f) => !this.ifApart(f));
+      const main = topLevel.find((f) => !this.props.ifPinned(f));
       const first = main ? main : topLevel[0];
       if (this.props.rootName) {
         this.props.onSelect('everything');
@@ -444,18 +440,15 @@ class FolderPath extends React.Component {
     </>
 
   // [claude comment] the folders in parentId, each followed by the folders nested in it while it is expanded; pinned folders after a line
-  ifApart = (folder) => this.props.ifPinned(folder) || this.props.ifSeparate(folder)
-
   renderListRows = (parentId, depth) => {
     const children = this.childrenOf(parentId);
-    const main = parentId === null ? children.filter((f) => !this.ifApart(f)) : children;
-    const separate = this.ifSidebar() ? [] : children.filter((f) => !this.props.ifPinned(f) && this.props.ifSeparate(f));
-    const apart = parentId === null ? [...children.filter(this.props.ifPinned), ...separate] : [];
+    const main = parentId === null ? children.filter((f) => !this.props.ifPinned(f)) : children;
+    const apart = parentId === null ? children.filter(this.props.ifPinned) : [];
     const ifUnsortedHere = this.ifSidebar() && (parentId === null ? !this.props.rootName && this.ifShowingAll() : this.ifShowingUnsortedIn(parentId));
     const unsortedKey = folderTree.unsortedKeyOf(parentId);
     const rowsOf = (f) => [
       this.renderListRow(f, depth),
-      ...(this.ifExpanded(f.id) && !(this.ifSidebar() && this.props.ifSeparate(f)) ? this.renderListRows(f.id, depth + 1) : [])
+      ...(this.ifExpanded(f.id) ? this.renderListRows(f.id, depth + 1) : [])
     ];
     const rows = [
       ...main.flatMap(rowsOf),
@@ -631,29 +624,8 @@ class FolderPath extends React.Component {
           {this.props.rootName && this.renderRootRow()}
           {this.renderListRows(null, 0)}
         </div>
-        {this.childrenOf(null).filter((f) => !this.props.ifPinned(f) && this.props.ifSeparate(f)).map((folder) => {
-          const rows = this.ifOpenInside(folder) ? this.renderListRows(folder.id, 0) : [];
-          return <React.Fragment key={folder.id}>
-            {this.renderSeparateFolder(folder)}
-            {rows.length > 0 && <div className="folder-list -in-separate" role="listbox">{rows}</div>}
-          </React.Fragment>;
-        })}
       </nav>
     </div>
-
-  ifOpenInside = (folder) => this.pathOf(this.folderIdOfKey(this.props.selected)).some((f) => f.id === folder.id)
-
-  renderSeparateFolder = (folder) =>
-    <button
-      key={folder.id}
-      type="button"
-      className={`separate-folder ${this.props.selected === folder.id ? '-active' : ''} ${this.dropClassOf(`row-${folder.id}`, folder.id)}`}
-      onClick={() => this.select(folder.id)}
-      aria-label={folder.name}
-      {...this.dropProps(folder.id, `row-${folder.id}`, false)}
-    >
-      {this.props.renderSeparateFolder ? this.props.renderSeparateFolder(folder) : folder.name}
-    </button>
 
   render = () => {
     if (this.ifSidebar()) return this.renderSidebar();

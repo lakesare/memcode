@@ -46,6 +46,7 @@ const updatePdf = async (request, response) => {
   // [claude comment] a title set by hand is the user's choice, so it's never offered for renaming again; one from "Rename all books" carries its format
   if (request.body['title'] !== undefined || request.body['namedFormat'] !== undefined) changes.namedFormat = request.body['namedFormat'] ? String(request.body['namedFormat']).slice(0, 300) : 'manual';
   if (request.body['opened']) changes.lastOpenedAt = new Date();
+  if (request.body['done'] !== undefined) changes.doneAt = request.body['done'] ? new Date() : null;
 
   const updated = (await knex('pdf').where({ id: pdf.id }).update(changes).returning('*'))[0];
   response.success(updated);
@@ -262,16 +263,12 @@ const folders = folderApi({
   moveContentsUp: (trx, folder) => trx('pdf').where({ folderId: folder.id }).update({ folderId: folder.parentId })
 });
 
-const ifDoneFolder = (folder) => !folder.parentId && folder.name.trim().toLowerCase() === 'done';
-
 const ensureDefaultFolders = (userId) =>
   knex.transaction(async (trx) => {
     await trx.raw('SELECT pg_advisory_xact_lock(2301, ?)', [userId]);
     const user = await trx('user').where({ id: userId }).first('ifBookFoldersMade');
     if (user.ifBookFoldersMade) return;
     await folders.pinnedFolderIdOf(trx, userId);
-    const topLevel = await trx('pdfFolder').where({ userId }).whereNull('parentId');
-    if (!topLevel.some(ifDoneFolder)) await folders.findOrCreateFolder(trx, userId, 'Done', null);
     await trx('user').where({ id: userId }).update({ ifBookFoldersMade: true });
   });
 

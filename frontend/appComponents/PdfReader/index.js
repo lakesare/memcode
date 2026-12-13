@@ -595,18 +595,10 @@ class PdfReader extends React.Component {
       .catch(() => this.showToast("Couldn't load the folders - check your connection."));
   }
 
-  markAsDone = () => {
-    readerCache.getMyFolders()
-      .then((folders) => {
-        if (this.unmounted) return;
-        const done = folders.find(folderTree.ifTopLevelNamed('Done'));
-        if (done) {
-          this.moveToFolder(done.id, done.name);
-        } else {
-          this.showToast("Couldn't find the Done folder.");
-        }
-      })
-      .catch(() => this.showToast("Couldn't load the folders - check your connection."));
+  markDone = (done) => {
+    this.setState((state) => ({ pdf: { ...state.pdf, doneAt: done ? new Date().toISOString() : null }, ifMoreMenuOpen: false }));
+    this.save('updatePdf', { pdfId: this.state.pdf.id, done }).catch(this.saveFailed);
+    this.showToast(done ? 'Marked as done' : 'Marked as not done');
   }
 
   moveToFolder = (folderId, name) => {
@@ -623,7 +615,7 @@ class PdfReader extends React.Component {
         const path = folderTree.pathOf(this.state.moveFolders, id);
         const name = path.map((f) => f.name).join(' / ');
         return <button type="button" role="menuitemradio" key={id} aria-checked={folderId === id} className={folderId === id ? '-current' : ''} onClick={() => this.moveToFolder(id, name)}>
-          <span>{folderTree.ifTopLevelNamed('Done')(path[0]) && <Icon name="check_circle" className="done-mark"/>}{name}</span>
+          <span>{name}</span>
         </button>;
       })}
       <button type="button" role="menuitemradio" aria-checked={folderId === null} className={folderId === null ? '-current' : ''} onClick={() => this.moveToFolder(null, 'Unsorted')}>Unsorted</button>
@@ -978,7 +970,11 @@ class PdfReader extends React.Component {
             this.state.ifMoreMenuOpen && !this.state.moveFolders &&
             <span className="more-menu" role="menu">
               <button type="button" role="menuitem" onClick={this.showMoveFolders}>Move to folder</button>
-              <button type="button" role="menuitem" className="mark-read" onClick={this.markAsDone}>Mark as Done<Icon name="check_circle"/></button>
+              {
+                this.state.pdf.doneAt ?
+                  <button type="button" role="menuitem" onClick={() => this.markDone(false)}>Mark as not done</button> :
+                  <button type="button" role="menuitem" className="mark-read" onClick={() => this.markDone(true)}>Mark as Done<Icon name="check_circle"/></button>
+              }
               <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
                 Progress bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>
               </button>

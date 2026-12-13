@@ -266,48 +266,7 @@
   &.-sidebar{
     margin-bottom: 0;
     &.-dragging .row-actions{ display: none; }
-    &.-dragging .separate-folder > *{ pointer-events: none; }
-    .separate-folder{
-      display: block;
-      width: 100%;
-      margin-top: 16px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      text-align: left;
-      cursor: pointer;
-      &:hover{ background: rgba(255, 255, 255, 0.05); }
-      &.-active{
-        background: rgba(255, 255, 255, 0.1);
-        .shelf-caption{ color: #fff; }
-      }
-      &.-drop-target{ background: rgba(106, 174, 255, 0.25); box-shadow: inset 0 0 0 2px rgba(106, 174, 255, 0.7); }
-      &.-same-folder{ box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
-      .spines{
-        display: flex;
-        align-items: flex-end;
-        gap: 2px;
-        height: 24px;
-        overflow: hidden;
-      }
-      .spine{
-        flex: none;
-        border-radius: 1px 1px 0 0;
-      }
-      .shelf-board{
-        display: block;
-        height: 2px;
-        border-radius: 1px;
-        background: rgba(255, 255, 255, 0.22);
-      }
-      .shelf-caption{
-        display: block;
-        margin-top: 6px;
-        color: rgba(255, 255, 255, 0.45);
-        font-size: 13px;
-      }
-    }
     .folder-path.-sidebar{ display: block; }
-    .folder-list.-in-separate{ margin-top: 4px; }
     .folder-list{
       display: flex;
       flex-direction: column;

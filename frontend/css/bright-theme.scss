@@ -855,15 +855,6 @@ body.-bright-theme{
           &:hover{ background: rgba(65, 52, 44, 0.1); color: rgb(26, 18, 13); }
         }
       }
-      .separate-folder{
-        &:hover{ background: rgba(65, 52, 44, 0.05); }
-        &.-active{
-          background: rgba(65, 52, 44, 0.1);
-          .shelf-caption{ color: rgb(26, 18, 13); }
-        }
-        .shelf-board{ background: rgba(65, 52, 44, 0.3); }
-        .shelf-caption{ color: rgb(118, 100, 86); }
-      }
     }
   }
 
@@ -918,6 +909,15 @@ body.-bright-theme{
 // [claude comment] /books - "main" in the selector outweighs the page's own main.main styles
 body.-bright-theme main .container.pdfs-page{
   .folders-drawer{ background: rgba(65, 52, 44, 0.05); }
+  .done-shelf{
+    &:hover{ background: rgba(65, 52, 44, 0.05); }
+    &.-active{
+      background: rgba(40, 150, 110, 0.14);
+      .shelf-caption{ color: rgb(26, 18, 13); }
+    }
+    .shelf-board{ background: rgba(65, 52, 44, 0.3); }
+    .shelf-caption, .shelf-caption .count{ color: rgb(118, 100, 86); }
+  }
   .top .top-actions .add-link, .top .top-actions .page-menu-button{
     background: rgb(234, 225, 220);
     color: rgb(65, 52, 44);
@@ -960,6 +960,10 @@ body.-bright-theme main .container.pdfs-page{
   ul.pdfs li.pdf{
     background: rgb(234, 225, 220);
     &:hover{ background: rgba(214, 186, 175, 0.6); }
+    &.-done{
+      background: rgb(214, 231, 218);
+      &:hover{ background: rgb(201, 223, 206); }
+    }
     &.-highlighted{ animation: book-highlight-bright 2.4s ease-out; }
     .open .info{
       .rename-input{

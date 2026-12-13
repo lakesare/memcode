@@ -7,6 +7,7 @@ const pdfFields = ['title', 'nOfPages', 'viewedPage', 'pageColors'];
 const pickPdfFields = (body) => {
   const picked = {};
   pdfFields.forEach((field) => { if (body[field] !== undefined) picked[field] = body[field]; });
+  if (body.done !== undefined) picked.doneAt = body.done ? new Date().toISOString() : null;
   return picked;
 };
 
