@@ -193,7 +193,7 @@
   }
   .pill-holder .path-menu{ right: auto; left: 0; }
 
-  // [claude comment] the folders a pill opens: a row per folder, the nested ones indented under it; a row starts with its expander when it holds folders
+  // [claude comment] the folders a pill opens: a row per folder, and the folders nested in a row indented under it while a dragged item is held over the row
   .folder-list{
     min-width: 260px;
     max-width: 460px;
@@ -204,32 +204,11 @@
       flex-shrink: 0;
       align-items: center;
       border-radius: 7px;
-      // [claude comment] the whole row lights up, expander included - its buttons have no background of their own
+      // [claude comment] the whole row lights up - its buttons have no background of their own
       &:hover{ background: rgba(255, 255, 255, 0.08); }
       &.-active{ background: rgba(255, 255, 255, 0.14); }
       &.-on-path > .row-name .name{ font-weight: 600; }
       > button:hover{ background: transparent; }
-      // [claude comment] its arrow starts where the name of a row without one does - the arrow sits 4.5px inside its icon box
-      .expander{
-        display: flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        min-height: 0;
-        height: 30px;
-        margin-left: 5px;
-        padding: 0;
-        color: rgba(255, 255, 255, 0.5);
-        i{
-          font-size: 18px;
-          transform: rotate(-90deg);
-          transition: transform 150ms;
-        }
-        &.-expanded i{ transform: none; }
-      }
-      button.expander:hover{ color: #fff; }
-      .expander + .row-name{ padding-left: 3px; }
       .row-name{
         position: relative;
         display: flex;
@@ -431,10 +410,5 @@
       max-width: none;
     }
     .folder-list .list-row .row-name{ min-height: 42px; }
-    .folder-list .list-row .expander{
-      width: 34px;
-      height: 42px;
-      margin-left: 0;
-    }
   }
 }

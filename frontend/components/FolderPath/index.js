@@ -210,11 +210,6 @@ class FolderPath extends React.Component {
     if (this.state.draggedFolderId === null && !this.ifListOpen(anchor)) this.openList(parentId, anchor, true);
   }
 
-  toggleExpanded = (folderId) =>
-    this.setState((state) => ({
-      expandedIds: state.expandedIds.includes(folderId) ? state.expandedIds.filter((id) => id !== folderId) : [...state.expandedIds, folderId]
-    }))
-
   expandOnHold = (folderId) => () =>
     this.setState((state) => (state.expandedIds.includes(folderId) ? null : { expandedIds: [...state.expandedIds, folderId] }))
 
@@ -398,16 +393,6 @@ class FolderPath extends React.Component {
       className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''} ${this.ifRowMenuOpen(folder) ? '-menu-open' : ''}`}
       style={{ paddingLeft: depth * 24 }}
     >
-      {
-        ifHasChildren && !this.ifSidebar() &&
-        <button
-          type="button"
-          className={`expander ${ifExpanded ? '-expanded' : ''}`}
-          onClick={() => this.toggleExpanded(folder.id)}
-          aria-expanded={ifExpanded}
-          aria-label={`Folders in ${folder.name}`}
-        ><Icon name="expand_more"/></button>
-      }
       <button
         type="button"
         role="option"
@@ -505,33 +490,21 @@ class FolderPath extends React.Component {
   }
 
   // [claude comment] the row of the top level, as a folder holding the top-level folders
-  renderRootRow = () => {
-    const ifExpanded = this.ifExpanded('root');
-    return <div key="root" className={`list-row -on-path ${this.props.selected === 'everything' ? '-active' : ''}`}>
-      {
-        !this.ifSidebar() &&
-        <button
-          type="button"
-          className={`expander ${ifExpanded ? '-expanded' : ''}`}
-          onClick={() => this.toggleExpanded('root')}
-          aria-expanded={ifExpanded}
-          aria-label={`Folders in ${this.props.rootName}`}
-        ><Icon name="expand_more"/></button>
-      }
+  renderRootRow = () =>
+    <div key="root" className={`list-row -on-path ${this.props.selected === 'everything' ? '-active' : ''}`}>
       <button
         type="button"
         role="option"
         aria-selected={this.props.selected === 'everything'}
         className={`row-name ${this.dropClassOf('row-root', 'unsorted')}`}
         onClick={() => this.select('everything')}
-        {...this.dropProps('unsorted', 'row-root', true, ifExpanded ? undefined : this.expandOnHold('root'))}
+        {...this.dropProps('unsorted', 'row-root', true)}
       >
         <span className="name">{this.props.rootName}</span>
         {this.renderSameFolderHint('row-root', 'unsorted')}
         {this.renderCount(this.props.countOf(null))}
       </button>
-    </div>;
-  }
+    </div>
 
   // [claude comment] the top level also offers "All" and every item, after a line
   renderList = () => {

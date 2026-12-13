@@ -819,14 +819,11 @@ body.-bright-theme{
     .folder-list .list-row{
       &:hover{ background: rgba(214, 186, 175, 0.55); }
       > button:hover{ background: transparent; }
-      .expander{ color: rgb(118, 100, 86); }
-      button.expander:hover{ color: rgb(26, 18, 13); }
       .count{ color: rgb(118, 100, 86); }
       .count.-due{ color: variables.$review-button-color; }
       &.-active{
         background: rgb(65, 52, 44);
         > button{ color: rgb(250, 246, 243); }
-        .expander{ color: rgba(250, 246, 243, 0.6); }
         .count{ color: rgba(250, 246, 243, 0.6); }
         .count.-due{ color: rgb(235, 140, 90); }
       }
