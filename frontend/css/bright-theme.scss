@@ -910,12 +910,12 @@ body.-bright-theme main .container.pdfs-page{
     .shelf-board{ background: rgba(65, 52, 44, 0.3); }
     .shelf-caption, .shelf-caption .count{ color: rgb(118, 100, 86); }
   }
-  .top .top-actions .add-link, .top .top-actions .page-menu-button{
+  .top .top-actions .add-link, .top .top-actions .page-menu-holder .page-menu-button{
     background: rgb(234, 225, 220);
     color: rgb(65, 52, 44);
     &:hover, &[aria-expanded="true"]{ background: rgba(214, 186, 175, 0.85); }
   }
-  .top .top-actions .page-menu{
+  .top .top-actions .page-menu-holder .page-menu{
     background: rgb(250, 246, 244);
     box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
     button{
@@ -923,11 +923,13 @@ body.-bright-theme main .container.pdfs-page{
       &:hover{ background: rgba(214, 186, 175, 0.55); }
       &.danger-text{ color: rgb(190, 60, 50); }
       &.danger-text:hover{ background: rgba(190, 60, 50, 0.1); }
+      i{ color: rgb(118, 100, 86); }
+      &.danger-text i{ color: rgb(190, 60, 50); }
       &.toggle .focus-switch-dot{ background: rgba(65, 52, 44, 0.15); }
       &.toggle .focus-switch-dot.-on{ background: rgb(74, 222, 128); }
     }
     .separator{ background: rgba(65, 52, 44, 0.12); }
-    .question{ color: rgb(118, 100, 86); }
+    .question, .menu-heading{ color: rgb(118, 100, 86); }
   }
   .top .top-actions .upload{
     background: rgb(65, 52, 44);
@@ -991,7 +993,10 @@ body.-bright-theme main .container.pdfs-page{
             color: rgb(65, 52, 44);
             &:hover, &.-current{ background: rgba(214, 186, 175, 0.55); }
             &.back{ color: rgb(118, 100, 86); }
+            i{ color: rgb(118, 100, 86); }
+            &.mark-read i{ color: rgb(40, 150, 110); }
             &.danger-text{ color: rgb(190, 60, 50); }
+            &.danger-text i{ color: rgb(190, 60, 50); }
             &.danger-text:hover{ background: rgba(190, 60, 50, 0.1); }
           }
         }

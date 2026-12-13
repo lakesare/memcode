@@ -202,9 +202,22 @@
               text-align: left;
               white-space: nowrap;
               cursor: pointer;
+              display: flex;
+              align-items: center;
+              gap: 10px;
               transition: background 120ms;
               &:hover{ background: rgba(255, 255, 255, 0.1); }
+              i{
+                font-size: 18px;
+                color: rgba(255, 255, 255, 0.5);
+              }
+              .label{
+                display: flex;
+                align-items: center;
+                gap: 10px;
+              }
               &.danger-text{ color: #ff9a8f; }
+              &.danger-text i{ color: #ff9a8f; }
               &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
               &.toggle{
                 display: flex;
@@ -226,6 +239,17 @@
               height: 1px;
               margin: 4px 6px;
               background: rgba(255, 255, 255, 0.08);
+            }
+            .menu-heading{
+              max-width: 240px;
+              padding: 8px 12px 4px;
+              color: rgba(255, 255, 255, 0.5);
+              font-size: 11px;
+              letter-spacing: 0.08em;
+              text-transform: uppercase;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
             }
             .question{
               max-width: 240px;
@@ -503,6 +527,7 @@
               box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
               button{
                 justify-content: flex-start;
+                gap: 10px;
                 height: 38px;
                 padding: 0 12px;
                 border-radius: 7px;
@@ -513,20 +538,18 @@
                 text-align: left;
                 white-space: nowrap;
                 transition: background 120ms;
+                i{
+                  font-size: 18px;
+                  color: rgba(255, 255, 255, 0.5);
+                }
                 &:hover{ background: rgba(255, 255, 255, 0.1); }
                 &.-current{ background: rgba(255, 255, 255, 0.1); }
                 &.back{ color: rgba(255, 255, 255, 0.6); }
                 &.danger-text{ color: #ff9a8f; }
+                &.danger-text i{ color: #ff9a8f; }
                 &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
                 &.mark-read{
-                  display: flex;
-                  align-items: center;
-                  justify-content: space-between;
-                  gap: 16px;
-                  i{
-                    color: rgb(56, 190, 155);
-                    font-size: 18px;
-                  }
+                  i{ color: rgb(56, 190, 155); }
                   &:hover{ background: rgba(56, 190, 155, 0.14); }
                 }
               }

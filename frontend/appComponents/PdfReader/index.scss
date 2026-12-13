@@ -418,12 +418,10 @@
             color: #fff;
             font-family: inherit;
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 300;
             text-align: left;
             cursor: pointer;
             &:hover{ background: rgba(255, 255, 255, 0.07); }
-            &.-current{ background: rgba(255, 255, 255, 0.12); }
-            &.back{ color: rgba(255, 255, 255, 0.6); }
             &.mark-read{
               i{
                 color: rgb(56, 190, 155);
@@ -437,14 +435,14 @@
               padding-left: 22px;
               color: #6aaeff;
               font-size: 13px;
-              font-weight: 500;
+              font-weight: 300;
             }
             .value{
               display: flex;
               align-items: center;
               gap: 7px;
               font-size: 13px;
-              font-weight: 500;
+              font-weight: 300;
               color: rgba(255, 255, 255, 0.6);
               svg{
                 transition: transform 0.15s;
@@ -454,12 +452,21 @@
           }
           .theme-row{
             display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 8px 10px 4px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            height: 40px;
+            padding: 0 4px 0 10px;
             font-size: 14px;
-            font-weight: 600;
-            .segmented{ margin: 0; }
+            font-weight: 300;
+            .segmented{
+              margin: 0;
+              button{
+                flex: none;
+                height: 28px;
+                padding: 0 9px;
+              }
+            }
           }
           .text-size{
             display: flex;
@@ -469,7 +476,7 @@
             height: 40px;
             padding: 0 4px 0 10px;
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 300;
             .stepper{
               display: flex;
               align-items: center;
@@ -483,7 +490,7 @@
                 color: #fff;
                 font-family: inherit;
                 font-size: 13px;
-                font-weight: 700;
+                font-weight: 400;
                 cursor: pointer;
                 &:hover{ background: rgba(255, 255, 255, 0.14); }
                 &:disabled{ opacity: 0.35; cursor: default; }
@@ -493,7 +500,7 @@
                 text-align: center;
                 color: rgba(255, 255, 255, 0.6);
                 font-size: 13px;
-                font-weight: 500;
+                font-weight: 300;
                 font-variant-numeric: tabular-nums;
               }
             }
@@ -514,7 +521,7 @@
               color: rgba(255, 255, 255, 0.7);
               font-family: inherit;
               font-size: 13px;
-              font-weight: 600;
+              font-weight: 300;
               cursor: pointer;
               &:hover{ color: #fff; }
               &.-active{ background: rgba(255, 255, 255, 0.16); color: #fff; }

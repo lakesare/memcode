@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import offlineApi from '~/services/offline/offlineApi';
 import readerCache from '~/services/offline/readerCache';
-import folderTree from '~/components/FolderTabs/folderTree';
 import Icon from '~/components/Icon';
 import { loadPdf } from '~/services/pdf/loadPdf';
 import { layOutEpub } from '~/services/epub/loadEpub';
@@ -97,7 +96,6 @@ class PdfReader extends React.Component {
     // [claude comment] per book, in this browser only: { mode: 'off' | 'auto' | 'manual', manual: [left, right] | null }
     trim: readSetting(`trim.${this.props.pdfId}`, { mode: 'off', manual: null }),
     ifMoreMenuOpen: false,
-    moveFolders: null,
     ifReadBarsShown: readSetting('ifReadBarsShown', true),
     hiddenPages: null,
     fullyReadPages: new Set(),
@@ -589,37 +587,10 @@ class PdfReader extends React.Component {
 
   nOfNewlyReadPages = () => (this.state.hiddenPages ? [...this.state.fullyReadPages].filter((page) => !this.state.hiddenPages.has(page)).length : 0)
 
-  showMoveFolders = () => {
-    readerCache.getMyFolders()
-      .then((folders) => !this.unmounted && this.setState({ moveFolders: folders }))
-      .catch(() => this.showToast("Couldn't load the folders - check your connection."));
-  }
-
   markDone = (done) => {
     this.setState((state) => ({ pdf: { ...state.pdf, doneAt: done ? new Date().toISOString() : null }, ifMoreMenuOpen: false }));
     this.save('updatePdf', { pdfId: this.state.pdf.id, done }).catch(this.saveFailed);
     this.showToast(done ? 'Marked as done' : 'Marked as not done');
-  }
-
-  moveToFolder = (folderId, name) => {
-    this.setState((state) => ({ pdf: { ...state.pdf, folderId }, ifMoreMenuOpen: false, moveFolders: null }));
-    this.save('movePdf', { pdfId: this.state.pdf.id, folderId }).catch(this.saveFailed);
-    this.showToast(`Moved to "${name}"`);
-  }
-
-  renderMoveFolders = () => {
-    const folderId = this.state.pdf.folderId ? this.state.pdf.folderId : null;
-    return <span className="more-menu" role="menu">
-      <button type="button" role="menuitem" className="back" onClick={() => this.setState({ moveFolders: null })}>‹ Move to folder</button>
-      {folderTree.treeOf(this.state.moveFolders, null, () => false).slice(1).map((id) => {
-        const path = folderTree.pathOf(this.state.moveFolders, id);
-        const name = path.map((f) => f.name).join(' / ');
-        return <button type="button" role="menuitemradio" key={id} aria-checked={folderId === id} className={folderId === id ? '-current' : ''} onClick={() => this.moveToFolder(id, name)}>
-          <span>{name}</span>
-        </button>;
-      })}
-      <button type="button" role="menuitemradio" aria-checked={folderId === null} className={folderId === null ? '-current' : ''} onClick={() => this.moveToFolder(null, 'Unsorted')}>Unsorted</button>
-    </span>;
   }
 
   chooseTrimMode = (mode) => {
@@ -956,7 +927,7 @@ class PdfReader extends React.Component {
           <button
             type="button"
             className={`more-button ${this.state.ifMoreMenuOpen ? '-active' : ''}`}
-            onClick={() => this.setState((state) => ({ ifMoreMenuOpen: !state.ifMoreMenuOpen, moveFolders: null, ifTrimOptionsOpen: false, ifColorMenuOpen: false, ifPageGridOpen: false }))}
+            onClick={() => this.setState((state) => ({ ifMoreMenuOpen: !state.ifMoreMenuOpen, ifTrimOptionsOpen: false, ifColorMenuOpen: false, ifPageGridOpen: false }))}
             disabled={this.state.status !== 'success'}
             aria-label="More"
             aria-expanded={this.state.ifMoreMenuOpen}
@@ -964,16 +935,12 @@ class PdfReader extends React.Component {
             {icons.more}
           </button>
           {
-            this.state.ifMoreMenuOpen && this.state.moveFolders && this.renderMoveFolders()
-          }
-          {
-            this.state.ifMoreMenuOpen && !this.state.moveFolders &&
+            this.state.ifMoreMenuOpen &&
             <span className="more-menu" role="menu">
-              <button type="button" role="menuitem" onClick={this.showMoveFolders}>Move to folder</button>
               {
                 this.state.pdf.doneAt ?
-                  <button type="button" role="menuitem" onClick={() => this.markDone(false)}>Mark as not done</button> :
-                  <button type="button" role="menuitem" className="mark-read" onClick={() => this.markDone(true)}>Mark as Done<Icon name="check_circle"/></button>
+                  <button type="button" role="menuitem" onClick={() => this.markDone(false)}>Not done</button> :
+                  <button type="button" role="menuitem" className="mark-read" onClick={() => this.markDone(true)}>Done<Icon name="check_circle"/></button>
               }
               <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
                 Progress bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>

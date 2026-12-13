@@ -147,20 +147,21 @@ class Page_pdfs extends React.Component {
       const parent = folder.parentId ? this.state.folders.find((f) => f.id === folder.parentId) : null;
       return <>
         <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : 'Its books go to "Unsorted".'}</span>
-        <button type="button" role="menuitem" className="danger-text" onClick={() => { this.closePageMenu(); this.deleteFolder(folder.id); }}>Delete folder</button>
+        <button type="button" role="menuitem" className="danger-text" onClick={() => { this.closePageMenu(); this.deleteFolder(folder.id); }}><Icon name="delete"/>Delete</button>
         <button type="button" role="menuitem" onClick={this.closePageMenu}>Cancel</button>
       </>;
     } else {
       return <>
-        <button type="button" role="menuitem" onClick={() => this.startNewFolder(null)}>New folder</button>
+        <button type="button" role="menuitem" onClick={() => this.startNewFolder(null)}><Icon name="create_new_folder"/>New folder</button>
         {
           folder &&
           <>
             <span className="separator"/>
-            {!ifPinned(folder) && <button type="button" role="menuitem" onClick={() => this.startNewFolder(folder.id)}>New folder inside</button>}
+            <span className="menu-heading">{folder.name}</span>
+            {!ifPinned(folder) && <button type="button" role="menuitem" onClick={() => this.startNewFolder(folder.id)}><Icon name="create_new_folder"/>New subfolder</button>}
             {this.renderFocusMenuItem(folder)}
-            <button type="button" role="menuitem" onClick={() => this.startFolderRename(folder)}>Rename folder</button>
-            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ ifConfirmingFolderDelete: true })}>Delete folder</button>
+            <button type="button" role="menuitem" onClick={() => this.startFolderRename(folder)}><Icon name="edit"/>Rename</button>
+            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ ifConfirmingFolderDelete: true })}><Icon name="delete"/>Delete</button>
           </>
         }
       </>;
@@ -561,7 +562,7 @@ class Page_pdfs extends React.Component {
   renderFocusMenuItem = (folder) => {
     const ifFocused = this.props.Settings.focusedBookFolderId === folder.id;
     return <button type="button" role="menuitemcheckbox" aria-checked={ifFocused} className="toggle" onClick={() => this.props.SettingsActions.updateSetting('focusedBookFolderId', ifFocused ? null : folder.id)}>
-      Focus
+      <span className="label"><Icon name="adjust"/>Focus</span>
       <span className={`focus-switch-dot ${ifFocused ? '-on' : ''}`} aria-hidden="true"/>
     </button>;
   }
@@ -591,15 +592,15 @@ class Page_pdfs extends React.Component {
             </button>
           </> :
           <>
-            <button type="button" role="menuitem" onClick={() => this.startRename(pdf)}>Rename</button>
-            <button type="button" role="menuitem" onClick={() => this.setState({ menu: { pdfId: pdf.id, view: 'move' } })}>Move to folder</button>
             {
               pdf.doneAt ?
-                <button type="button" role="menuitem" onClick={() => this.markDone(pdf.id, false)}>Mark as not done</button> :
-                <button type="button" role="menuitem" className="mark-read" onClick={() => this.markDone(pdf.id, true)}>Mark as Done<Icon name="check_circle"/></button>
+                <button type="button" role="menuitem" onClick={() => this.markDone(pdf.id, false)}><Icon name="undo"/>Not done</button> :
+                <button type="button" role="menuitem" className="mark-read" onClick={() => this.markDone(pdf.id, true)}><Icon name="check_circle"/>Done</button>
             }
-            {pdf.sourceUrl && <button type="button" role="menuitem" onClick={() => this.copySourceUrl(pdf)}>{this.state.menu.ifCopied ? 'Copied' : 'Copy URL'}</button>}
-            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ confirmDeleteId: pdf.id, menu: null })}>Delete</button>
+            <button type="button" role="menuitem" onClick={() => this.startRename(pdf)}><Icon name="edit"/>Rename</button>
+            <button type="button" role="menuitem" onClick={() => this.setState({ menu: { pdfId: pdf.id, view: 'move' } })}><Icon name="drive_file_move"/>Move to folder</button>
+            {pdf.sourceUrl && <button type="button" role="menuitem" onClick={() => this.copySourceUrl(pdf)}><Icon name="link"/>{this.state.menu.ifCopied ? 'Copied' : 'Copy URL'}</button>}
+            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ confirmDeleteId: pdf.id, menu: null })}><Icon name="delete"/>Delete</button>
           </>
       }
     </div>

@@ -27,6 +27,7 @@ const STRIP_WIDTH = 40;
 // [claude comment] a finger held still this long starts a mark where it is - before that, moving scrolls or turns the page
 const LONG_PRESS_MS = 350;
 const LONG_PRESS_SLOP = 10;
+const DOUBLE_TAP_MS = 300;
 const zoneLeftOf = (visibleRight) => `calc(${visibleRight * 100}% - ${STRIP_WIDTH}px)`;
 
 const shownNeighbourOf = (page, step, nOfPages, hiddenPages) => {
@@ -272,7 +273,7 @@ class PdfViewer extends React.Component {
   componentWillUnmount = () => {
     this.unmounted = true;
     this.cancelLongPress();
-    if (this.stroke) clearTimeout(this.stroke.wholePageTimer);
+    if (this.barTap) clearTimeout(this.barTap.timer);
     clearInterval(this.watchdog);
     clearTimeout(this.swipeTimeout);
     document.removeEventListener('keydown', this.onKeyDown);
@@ -838,9 +839,7 @@ class PdfViewer extends React.Component {
       barEl.style.top = `${y}px`;
       barEl.style.height = '0px';
       pageEl.querySelector('.sheet').appendChild(barEl);
-      const stroke = { pointerId: event.pointerId, pageNumber, rect, points: [[x, y]], barEl, startClient: [event.clientX, event.clientY] };
-      stroke.wholePageTimer = setTimeout(() => this.fillPage(stroke), LONG_PRESS_MS);
-      this.stroke = stroke;
+      this.stroke = { pointerId: event.pointerId, pageNumber, rect, points: [[x, y]], barEl, startClient: [event.clientX, event.clientY] };
       return;
     }
     const liveLayer = pageEl.querySelector('.live-layer');
@@ -851,12 +850,26 @@ class PdfViewer extends React.Component {
     this.stroke = { pointerId: event.pointerId, pageNumber, rect, points: [[x, y]], pathEl, startClient: [event.clientX, event.clientY] };
   }
 
-  fillPage = (stroke) => {
-    if (this.stroke !== stroke || this.unmounted) return;
-    stroke.ifWholePage = true;
-    stroke.barEl.style.top = '0px';
-    stroke.barEl.style.height = `${stroke.rect.height}px`;
-    if (navigator.vibrate) navigator.vibrate(12);
+  // [claude comment] a second tap in the read-bar margin of the same page right after the first - the double tap that marks the whole page read
+  ifSecondBarTap = (stroke) => {
+    const first = this.barTap;
+    const ifSecond = !!first && first.pageNumber === stroke.pageNumber && Date.now() - first.time < DOUBLE_TAP_MS;
+    if (ifSecond) {
+      clearTimeout(first.timer);
+      this.barTap = null;
+    }
+    return ifSecond;
+  }
+
+  // [claude comment] a single tap in the margin (on a read bar it opens the bar's menu) waits to see whether a second one follows
+  awaitSecondBarTap = (stroke) => {
+    const tap = { pageNumber: stroke.pageNumber, time: Date.now(), client: stroke.startClient };
+    tap.timer = setTimeout(() => {
+      if (this.barTap !== tap) return;
+      this.barTap = null;
+      this.tapAt(...tap.client);
+    }, DOUBLE_TAP_MS);
+    this.barTap = tap;
   }
 
   onPointerMove = (event) => {
@@ -886,8 +899,6 @@ class PdfViewer extends React.Component {
       }
       (events.length ? events : [event]).forEach((e) => this.stroke.points.push([e.clientX - rect.left, e.clientY - rect.top]));
       if (this.stroke.barEl) {
-        if (this.stroke.ifWholePage) return;
-        if (Math.hypot(event.clientX - this.stroke.startClient[0], event.clientY - this.stroke.startClient[1]) > LONG_PRESS_SLOP) clearTimeout(this.stroke.wholePageTimer);
         const ys = this.stroke.points.map((p) => p[1]);
         this.stroke.barEl.style.top = `${Math.min(...ys)}px`;
         this.stroke.barEl.style.height = `${Math.max(...ys) - Math.min(...ys)}px`;
@@ -915,7 +926,6 @@ class PdfViewer extends React.Component {
   finishStroke = async (ifCancelled) => {
     const stroke = this.stroke;
     this.stroke = null;
-    clearTimeout(stroke.wholePageTimer);
     if (stroke.ifLongPress && this.props.onLongPressDrawing) this.props.onLongPressDrawing(false);
     if (stroke.erasedIds) return;
     const liveEl = stroke.barEl ? stroke.barEl : stroke.pathEl;
@@ -935,10 +945,16 @@ class PdfViewer extends React.Component {
     }
     // [claude comment] a tap (no real movement) with the marker removes the highlight under it, there's no separate eraser
     const [x0, y0] = stroke.points[0];
-    const ifTap = !stroke.ifWholePage && stroke.points.every(([x, y]) => Math.hypot(x - x0, y - y0) < 6);
-    if (ifTap) {
+    const ifTap = stroke.points.every(([x, y]) => Math.hypot(x - x0, y - y0) < 6);
+    if (ifTap && stroke.barEl && this.ifSecondBarTap(stroke)) {
+      stroke.ifWholePage = true;
+    } else if (ifTap) {
       liveEl.remove();
-      this.tapAt(...stroke.startClient);
+      if (stroke.barEl) {
+        this.awaitSecondBarTap(stroke);
+      } else {
+        this.tapAt(...stroke.startClient);
+      }
       return;
     }
     const textLines = await this.textLinesOf(stroke.pageNumber);
