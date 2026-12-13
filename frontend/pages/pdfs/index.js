@@ -65,8 +65,9 @@ class Page_pdfs extends React.Component {
     // [claude comment] on a narrow screen the folders unfold under the heading
     ifFoldersOpen: false,
     ifPageMenuOpen: false,
+    ifConfirmingFolderDelete: false,
     // [claude comment] the shelf is open - done books show in the lists (in green) and count in the folders' numbers
-    ifShowingDone: false,
+    ifShowingDone: localStorage.getItem('booksShowingDone') === 'true',
     ifDraggedOverShelf: false,
     ifWideScreen: window.matchMedia(wideScreenQuery).matches
   }
@@ -120,15 +121,51 @@ class Page_pdfs extends React.Component {
 
   onDocumentPointerDown = (event) => {
     if (this.state.menu && !event.target.closest('.book-menu, .menu-button')) this.setState({ menu: null });
-    if (this.state.ifPageMenuOpen && !event.target.closest('.page-menu-holder')) this.setState({ ifPageMenuOpen: false });
+    if (this.state.ifPageMenuOpen && !event.target.closest('.page-menu-holder')) this.closePageMenu();
   }
 
+  closePageMenu = () => this.setState({ ifPageMenuOpen: false, ifConfirmingFolderDelete: false })
+
   // [claude comment] the name field opens in the folder list - on a narrow screen the list unfolds first
-  startNewFolder = () =>
+  inFolderList = (action) =>
     this.setState(
-      (state) => ({ ifPageMenuOpen: false, ifFoldersOpen: state.ifWideScreen ? state.ifFoldersOpen : true }),
-      () => this.folderPath && this.folderPath.startNewFolder()
+      (state) => ({ ifPageMenuOpen: false, ifConfirmingFolderDelete: false, ifFoldersOpen: state.ifWideScreen ? state.ifFoldersOpen : true }),
+      () => this.folderPath && action(this.folderPath)
     )
+
+  startNewFolder = (parentId) => this.inFolderList((folderPath) => folderPath.startNewFolder(parentId))
+
+  startFolderRename = (folder) => this.inFolderList((folderPath) => folderPath.startFolderRename(folder))
+
+  toggleShowingDone = () =>
+    this.setState((state) => ({ ifShowingDone: !state.ifShowingDone }), () => localStorage.setItem('booksShowingDone', String(this.state.ifShowingDone)))
+
+  // [claude comment] "New folder", then the options of the open folder
+  renderPageMenuItems = () => {
+    const folder = typeof this.state.selectedFolder === 'number' ? this.state.folders.find((f) => f.id === this.state.selectedFolder) : null;
+    if (folder && this.state.ifConfirmingFolderDelete) {
+      const parent = folder.parentId ? this.state.folders.find((f) => f.id === folder.parentId) : null;
+      return <>
+        <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : 'Its books go to "Unsorted".'}</span>
+        <button type="button" role="menuitem" className="danger-text" onClick={() => { this.closePageMenu(); this.deleteFolder(folder.id); }}>Delete folder</button>
+        <button type="button" role="menuitem" onClick={this.closePageMenu}>Cancel</button>
+      </>;
+    } else {
+      return <>
+        <button type="button" role="menuitem" onClick={() => this.startNewFolder(null)}>New folder</button>
+        {
+          folder &&
+          <>
+            <span className="separator"/>
+            {!ifPinned(folder) && <button type="button" role="menuitem" onClick={() => this.startNewFolder(folder.id)}>New folder inside</button>}
+            {this.renderFocusMenuItem(folder)}
+            <button type="button" role="menuitem" onClick={() => this.startFolderRename(folder)}>Rename folder</button>
+            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ ifConfirmingFolderDelete: true })}>Delete folder</button>
+          </>
+        }
+      </>;
+    }
+  }
 
   load = () =>
     Promise.all([readerCache.getMyPdfs(), readerCache.getMyFolders()])
@@ -496,7 +533,7 @@ class Page_pdfs extends React.Component {
     return <button
       type="button"
       className={`done-shelf ${this.state.ifShowingDone ? '-active' : ''} ${this.state.ifDraggedOverShelf ? '-drop-target' : ''}`}
-      onClick={() => this.setState((state) => ({ ifShowingDone: !state.ifShowingDone }))}
+      onClick={this.toggleShowingDone}
       aria-pressed={this.state.ifShowingDone}
       onDragOver={(event) => {
         if (!dragged || dragged.doneAt) return;
@@ -715,15 +752,13 @@ class Page_pdfs extends React.Component {
               <button
                 type="button"
                 className="page-menu-button"
-                onClick={() => this.setState((state) => ({ ifPageMenuOpen: !state.ifPageMenuOpen }))}
+                onClick={() => this.setState((state) => ({ ifPageMenuOpen: !state.ifPageMenuOpen, ifConfirmingFolderDelete: false }))}
                 aria-label="More"
                 aria-expanded={this.state.ifPageMenuOpen}
               ><Icon name="dots"/></button>
               {
                 this.state.ifPageMenuOpen &&
-                <div className="page-menu" role="menu">
-                  <button type="button" role="menuitem" onClick={this.startNewFolder}>New folder</button>
-                </div>
+                <div className="page-menu" role="menu">{this.renderPageMenuItems()}</div>
               }
             </span>
           </div>

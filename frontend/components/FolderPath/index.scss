@@ -265,7 +265,6 @@
 
   &.-sidebar{
     margin-bottom: 0;
-    &.-dragging .row-actions{ display: none; }
     .folder-path.-sidebar{ display: block; }
     .folder-list{
       display: flex;
@@ -298,61 +297,8 @@
           > .row-name{ color: #fff; }
           > .row-name .count{ color: rgba(255, 255, 255, 0.6); }
         }
-        position: relative;
-        .row-actions{
-          position: absolute;
-          top: 0;
-          right: 4px;
-          bottom: 0;
-          display: none;
-          align-items: center;
-          gap: 2px;
-        }
-        .row-action{
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 24px;
-          height: 24px;
-          padding: 0;
-          border-radius: 5px;
-          color: rgba(255, 255, 255, 0.55);
-          font-size: 15px;
-          line-height: 1;
-          i{ font-size: 17px; }
-          &:hover{
-            background: rgba(255, 255, 255, 0.12);
-            color: #fff;
-          }
-        }
-        // [claude comment] the name makes way for the row's buttons, which take the place of the count
-        &:hover, &.-menu-open{
-          .row-actions{ display: flex; }
-          &:has(> .row-actions) > .row-name{
-            padding-right: 58px;
-            .count{ display: none; }
-          }
-        }
-        > .path-menu{
-          top: calc(100% + 2px);
-          right: 0;
-        }
-        // [claude comment] without hover, the open folder's row keeps its buttons
-        @media (hover: none){
-          &.-active{
-            .row-actions{ display: flex; }
-            &:has(> .row-actions) > .row-name{
-              padding-right: 58px;
-              .count{ display: none; }
-            }
-          }
-        }
         @media (pointer: coarse){
           .row-name{ min-height: 40px; }
-          .row-action{ width: 32px; height: 32px; }
-          &:hover, &.-menu-open, &.-active{
-            &:has(> .row-actions) > .row-name{ padding-right: 74px; }
-          }
         }
       }
       .separator{

@@ -204,6 +204,35 @@
               cursor: pointer;
               transition: background 120ms;
               &:hover{ background: rgba(255, 255, 255, 0.1); }
+              &.danger-text{ color: #ff9a8f; }
+              &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
+              &.toggle{
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                .focus-switch-dot{
+                  width: 9px;
+                  height: 9px;
+                  margin-right: 4px;
+                  border-radius: 50%;
+                  background: rgba(255, 255, 255, 0.2);
+                  &.-on{ background: focusDot.$green; }
+                }
+              }
+            }
+            .separator{
+              flex-shrink: 0;
+              height: 1px;
+              margin: 4px 6px;
+              background: rgba(255, 255, 255, 0.08);
+            }
+            .question{
+              max-width: 240px;
+              padding: 8px 12px 4px;
+              color: rgba(255, 255, 255, 0.6);
+              font-size: 13px;
+              line-height: 1.4;
             }
           }
         }

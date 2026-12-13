@@ -845,14 +845,6 @@ body.-bright-theme{
         &.-active{
           > .row-name{ color: rgb(250, 246, 243); }
           > .row-name .count{ color: rgba(250, 246, 243, 0.6); }
-          .row-action{
-            color: rgba(250, 246, 243, 0.7);
-            &:hover{ background: rgba(250, 246, 243, 0.15); color: rgb(250, 246, 243); }
-          }
-        }
-        .row-action{
-          color: rgb(118, 100, 86);
-          &:hover{ background: rgba(65, 52, 44, 0.1); color: rgb(26, 18, 13); }
         }
       }
     }
@@ -929,7 +921,13 @@ body.-bright-theme main .container.pdfs-page{
     button{
       color: rgb(65, 52, 44);
       &:hover{ background: rgba(214, 186, 175, 0.55); }
+      &.danger-text{ color: rgb(190, 60, 50); }
+      &.danger-text:hover{ background: rgba(190, 60, 50, 0.1); }
+      &.toggle .focus-switch-dot{ background: rgba(65, 52, 44, 0.15); }
+      &.toggle .focus-switch-dot.-on{ background: rgb(74, 222, 128); }
     }
+    .separator{ background: rgba(65, 52, 44, 0.12); }
+    .question{ color: rgb(118, 100, 86); }
   }
   .top .top-actions .upload{
     background: rgb(65, 52, 44);

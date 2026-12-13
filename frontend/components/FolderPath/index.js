@@ -90,7 +90,7 @@ class FolderPath extends React.Component {
   }
 
   onDocumentPointerDown = (event) => {
-    if (this.state.menu && !event.target.closest('.path-menu, .menu-button, .pill, .row-actions')) this.closeMenu();
+    if (this.state.menu && !event.target.closest('.path-menu, .menu-button, .pill')) this.closeMenu();
   }
 
   // [claude comment] a folder dragged by its list row keeps the list open
@@ -138,8 +138,10 @@ class FolderPath extends React.Component {
     if (this.state.menu) this.setState({ menu: null });
   }
 
-  // [claude comment] called through a ref - /books offers "New folder" in its own menu
-  startNewFolder = () => this.setState({ menu: null, newFolder: { parentId: null, name: '' } })
+  // [claude comment] called through a ref - /books offers the folder options in its own menu
+  startNewFolder = (parentId) => this.setState({ menu: null, newFolder: { parentId, name: '' } })
+
+  startFolderRename = (folder) => this.setState({ menu: null, folderRename: { folderId: folder.id, name: folder.name } })
 
   childrenOf = (parentId) => folderTree.childrenOf(this.props.folders, parentId, this.props.ifPinned)
 
@@ -386,7 +388,7 @@ class FolderPath extends React.Component {
     }
     return <div
       key={folder.id}
-      className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''} ${this.ifRowMenuOpen(folder) ? '-menu-open' : ''}`}
+      className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''}`}
       style={{ paddingLeft: depth * 24 }}
     >
       <button
@@ -404,40 +406,8 @@ class FolderPath extends React.Component {
         {this.renderSameFolderHint(dropKey, folder.id)}
         {this.renderCount(this.ifSidebar() && ifHasChildren ? null : this.props.countOf(folder.id))}
       </button>
-      {this.ifSidebar() && !this.props.ifReadOnly && this.renderRowActions(folder)}
     </div>;
   }
-
-  ifRowMenuOpen = (folder) => !!this.state.menu && this.state.menu.kind === 'row' && this.state.menu.folderId === folder.id
-
-  renderRowActions = (folder) =>
-    <>
-      <span className="row-actions">
-        {
-          !this.props.ifPinned(folder) &&
-          <button
-            type="button"
-            className="row-action"
-            onClick={() => this.setState({ menu: null, newFolder: { parentId: folder.id, name: '' } })}
-            aria-label={`New folder in ${folder.name}`}
-            title="New folder inside"
-          ><Icon name="add"/></button>
-        }
-        <button
-          type="button"
-          className="row-action"
-          onClick={() => this.setState((state) => ({ menu: this.ifRowMenuOpen(folder) ? null : { kind: 'row', folderId: folder.id } }))}
-          aria-label={`Options for ${folder.name}`}
-          aria-expanded={this.ifRowMenuOpen(folder)}
-        >⋯</button>
-      </span>
-      {
-        this.ifRowMenuOpen(folder) &&
-        <div className="path-menu" role="menu">
-          {this.renderFolderOptions(folder)}
-        </div>
-      }
-    </>
 
   // [claude comment] the folders in parentId, each followed by the folders nested in it while it is expanded; pinned folders after a line
   renderListRows = (parentId, depth) => {
