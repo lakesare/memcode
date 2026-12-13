@@ -80,6 +80,7 @@ class Page_pdfs extends React.Component {
     window.addEventListener('memread-books-changed', this.load);
     this.fromBookId = this.props.location.state && this.props.location.state.fromBookId ? this.props.location.state.fromBookId : null;
     if (this.fromBookId) this.props.history.replace(`${this.props.location.pathname}${this.props.location.search}`);
+    this.showSaved();
     this.load();
     if (new URLSearchParams(this.props.location.search).get('shared')) this.uploadSharedBooks();
   }
@@ -175,28 +176,44 @@ class Page_pdfs extends React.Component {
         if (!this.unmounted && pdfs.some((pdf) => !pdf.s3Key)) this.savingTimeout = setTimeout(this.load, 2000);
         return [pdfs, folders];
       })
-      .then(([pdfs, folders]) => this.setState((state) => {
-        // [claude comment] the library opens on the focused folder, or the leftmost one
-        const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedBookFolderId);
-        const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId && !ifPinned(f));
-        const ifSelectedExists = state.selectedFolder === 'everything' || state.selectedFolder === 'unsorted' || folders.some((f) => f.id === folderIdOfSelection(state.selectedFolder));
-        const fromBook = this.fromBookId ? pdfs.find((p) => p.id === this.fromBookId) : null;
-        this.fromBookId = null;
-        if (fromBook) {
-          return {
-            status: 'success', pdfs, folders, highlightedPdfId: fromBook.id,
-            selectedFolder: fromBook.folderId && folders.some((f) => f.id === fromBook.folderId) ? fromBook.folderId : 'unsorted'
-          };
-        } else {
-          return {
-            status: 'success',
-            pdfs,
-            folders,
-            selectedFolder: ifSelectedExists ? state.selectedFolder : (defaultFolder ? defaultFolder.id : 'everything')
-          };
-        }
-      }))
-      .catch(() => this.setState({ status: 'failure' }))
+      .then(([pdfs, folders]) => this.setState((state) => this.loadedState(state, pdfs, folders)))
+      .catch(() => this.setState((state) => (state.status === 'success' ? null : { status: 'failure' })))
+
+  // [claude comment] the library as last saved on this device, shown at once while the server's answer is on its way - from memory before the first paint when the library was open before
+  showSaved = () => {
+    const pdfs = readerCache.getSavedInMemory('getMyPdfs');
+    const folders = readerCache.getSavedInMemory('getMyFolders');
+    if (pdfs && folders) {
+      this.setState((state) => this.loadedState(state, pdfs, folders));
+    } else {
+      Promise.all([readerCache.getSaved('getMyPdfs'), readerCache.getSaved('getMyFolders')])
+        .then(([savedPdfs, savedFolders]) => {
+          if (savedPdfs && savedFolders && !this.unmounted && this.state.status === 'loading') this.setState((state) => this.loadedState(state, savedPdfs, savedFolders));
+        });
+    }
+  }
+
+  loadedState = (state, pdfs, folders) => {
+    // [claude comment] the library opens on the focused folder, or the leftmost one
+    const focusedFolder = folders.find((f) => f.id === this.props.Settings.focusedBookFolderId);
+    const defaultFolder = focusedFolder ? focusedFolder : folders.find((f) => !f.parentId && !ifPinned(f));
+    const ifSelectedExists = state.selectedFolder === 'everything' || state.selectedFolder === 'unsorted' || folders.some((f) => f.id === folderIdOfSelection(state.selectedFolder));
+    const fromBook = this.fromBookId ? pdfs.find((p) => p.id === this.fromBookId) : null;
+    this.fromBookId = null;
+    if (fromBook) {
+      return {
+        status: 'success', pdfs, folders, highlightedPdfId: fromBook.id,
+        selectedFolder: fromBook.folderId && folders.some((f) => f.id === fromBook.folderId) ? fromBook.folderId : 'unsorted'
+      };
+    } else {
+      return {
+        status: 'success',
+        pdfs,
+        folders,
+        selectedFolder: ifSelectedExists ? state.selectedFolder : (defaultFolder ? defaultFolder.id : 'everything')
+      };
+    }
+  }
 
   // [claude comment] the folder new books go into - none for "Unsorted" and the every-book view
   currentFolderId = () => folderIdOfSelection(this.state.selectedFolder)
