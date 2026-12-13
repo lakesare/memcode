@@ -323,6 +323,8 @@
           padding: 0 10px;
           color: rgba(255, 255, 255, 0.75);
           font-size: 14px;
+          text-align: left;
+          .name{ white-space: nowrap; }
           .count{
             padding-left: 12px;
             font-size: 13px;
@@ -364,9 +366,13 @@
             color: #fff;
           }
         }
+        // [claude comment] the name makes way for the row's buttons, which take the place of the count
         &:hover, &.-menu-open{
           .row-actions{ display: flex; }
-          &:has(> .row-actions) > .row-name .count{ visibility: hidden; }
+          &:has(> .row-actions) > .row-name{
+            padding-right: 58px;
+            .count{ display: none; }
+          }
         }
         > .path-menu{
           top: calc(100% + 2px);
@@ -376,12 +382,18 @@
         @media (hover: none){
           &.-active{
             .row-actions{ display: flex; }
-            &:has(> .row-actions) > .row-name .count{ visibility: hidden; }
+            &:has(> .row-actions) > .row-name{
+              padding-right: 58px;
+              .count{ display: none; }
+            }
           }
         }
         @media (pointer: coarse){
           .row-name{ min-height: 40px; }
           .row-action{ width: 32px; height: 32px; }
+          &:hover, &.-menu-open, &.-active{
+            &:has(> .row-actions) > .row-name{ padding-right: 74px; }
+          }
         }
       }
       .separator{
