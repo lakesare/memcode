@@ -21,17 +21,18 @@ const pushDistinct = (array, value) => {
 const getVisits = async (request, response) => {
   await mustBeAdmin(request.currentUser);
   const days = Math.min(Math.max(parseInt(request.body['days']) || 7, 1), 90);
+  const site = request.body['site'] === 'meresei' ? 'meresei' : 'memcode';
 
   const views = (await knex.raw(`
     SELECT visitor_id, user_id, path, if_visit_start, referrer, utm_source, user_agent, ip_address, if_interacted, created_at FROM page_view
-    WHERE created_at > now() - make_interval(days => :days::int)
+    WHERE created_at > now() - make_interval(days => :days::int) AND site = :site
       AND visitor_id NOT IN (
         SELECT DISTINCT page_view.visitor_id FROM page_view JOIN "user" ON "user".id = page_view.user_id
         WHERE "user".created_at <= now() - make_interval(days => :days::int)
       )
     ORDER BY created_at
     LIMIT 50000
-  `, { days })).rows;
+  `, { days, site })).rows;
 
   const parentOf = {};
   const rootOf = (visitorId) => {
@@ -167,8 +168,9 @@ const getVisits = async (request, response) => {
   });
 
   persons.sort((a, b) => new Date(b.endedAt) - new Date(a.endedAt));
-  const admin = await knex('user').where({ id: request.currentUser.id }).select('visitsSeenUntil').first();
-  response.success({ days, persons, users, courses, folders, seenUntil: admin.visitsSeenUntil });
+  const seenUntilColumn = site === 'meresei' ? 'mereseiVisitsSeenUntil' : 'visitsSeenUntil';
+  const admin = await knex('user').where({ id: request.currentUser.id }).select(seenUntilColumn).first();
+  response.success({ days, persons, users, courses, folders, seenUntil: admin[seenUntilColumn] });
 };
 
 export default getVisits;

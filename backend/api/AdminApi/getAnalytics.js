@@ -6,12 +6,13 @@ import dataCentreIps from '#~/services/dataCentreIps.js';
 const getAnalytics = async (request, response) => {
   await mustBeAdmin(request.currentUser);
   const days = Math.min(Math.max(parseInt(request.body['days']) || 30, 1), 365);
+  const site = request.body['site'] === 'meresei' ? 'meresei' : 'memcode';
 
   const recentViews = `
     own_visitors AS (SELECT DISTINCT visitor_id FROM page_view WHERE user_id = 1),
     views AS (
       SELECT * FROM page_view
-      WHERE created_at > now() - make_interval(days => :days::int) AND visitor_id NOT IN (SELECT visitor_id FROM own_visitors)
+      WHERE created_at > now() - make_interval(days => :days::int) AND site = :site AND visitor_id NOT IN (SELECT visitor_id FROM own_visitors)
     ),
     visits AS (
       SELECT views.*,
@@ -36,28 +37,28 @@ const getAnalytics = async (request, response) => {
       (SELECT count(*) FROM "user" WHERE created_at::date = day::date)::int AS n_of_sign_ups
     FROM generate_series(now() - make_interval(days => :days::int - 1), now(), interval '1 day') AS day
     ORDER BY day DESC
-  `, { days })).rows;
+  `, { days, site })).rows;
 
   const sources = (await knex.raw(`
     WITH ${recentViews}
     SELECT source, count(*)::int AS n_of_visits, count(DISTINCT visitor_id)::int AS n_of_visitors,
       count(DISTINCT visitor_id) FILTER (WHERE if_signed_up_after)::int AS n_signed_up
     FROM visits GROUP BY source ORDER BY n_of_visits DESC LIMIT 30
-  `, { days })).rows;
+  `, { days, site })).rows;
 
   const referrers = (await knex.raw(`
     WITH ${recentViews}
     SELECT referrer, count(*)::int AS n_of_visits FROM visits
     WHERE referrer IS NOT NULL AND referrer !~* '^https{0,1}://(www[.]){0,1}(google|bing|duckduckgo|yandex|yahoo|baidu|ecosia)[.]'
     GROUP BY referrer ORDER BY n_of_visits DESC LIMIT 30
-  `, { days })).rows;
+  `, { days, site })).rows;
 
   const landingPages = (await knex.raw(`
     WITH ${recentViews}
     SELECT path, count(*)::int AS n_of_visits FROM visits GROUP BY path ORDER BY n_of_visits DESC LIMIT 30
-  `, { days })).rows;
+  `, { days, site })).rows;
 
-  const funnel = (await knex.raw(`
+  const funnel = site === 'meresei' ? {} : (await knex.raw(`
     SELECT
       count(*)::int AS signed_up,
       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM problem_user_is_learning puil JOIN course_user_is_learning cuil ON cuil.id = puil.course_user_is_learning_id WHERE cuil.user_id = "user".id AND NOT puil.if_ignored))::int AS learned_a_flashcard,
@@ -73,7 +74,7 @@ const getAnalytics = async (request, response) => {
   const interactedViews = (await knex.raw(`
     WITH ${recentViews}
     SELECT DISTINCT visitor_id, ip_address FROM views WHERE if_interacted
-  `, { days })).rows;
+  `, { days, site })).rows;
   const ifDataCentreIp = await dataCentreIps.checker();
   funnel.visited = new Set(interactedViews.filter((view) => ifDataCentreIp(view.ip_address) !== true).map((view) => view.visitor_id)).size;
 

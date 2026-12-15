@@ -123,7 +123,8 @@ const router =
       <Route path="/admin/notifications" element={<RequireAdmin><Page_admin_notifications/></RequireAdmin>}/>
       <Route path="/admin/users" element={<RequireAdmin><Page_admin_users/></RequireAdmin>}/>
       <Route path="/admin/reader" element={<RequireAdmin><Page_admin_reader/></RequireAdmin>}/>
-      <Route path="/admin/analytics" element={<RequireAdmin><Page_admin_analytics/></RequireAdmin>}/>
+      <Route path="/admin/analytics" element={<RequireAdmin key="memcode"><Page_admin_analytics site="memcode"/></RequireAdmin>}/>
+      <Route path="/admin/meresei-analytics" element={<RequireAdmin key="meresei"><Page_admin_analytics site="meresei"/></RequireAdmin>}/>
 
       {/* Catch-all route - redirect any unmatched routes to /courses */}
       <Route path="*" element={<UnknownAddress/>}/>

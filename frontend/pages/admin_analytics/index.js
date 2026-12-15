@@ -106,13 +106,21 @@ class Page_admin_analytics extends React.Component {
 
   load = () => {
     if (this.state.tab === 'timeline') {
-      api.get.AdminApi.getVisits((spe) => this.setState({ speGetVisits: spe }), { days: this.state.days });
+      api.get.AdminApi.getVisits((spe) => this.setState({ speGetVisits: spe }), { days: this.state.days, site: this.props.site });
     } else if (this.state.tab === 'old users') {
       api.get.AdminApi.getOldUsers((spe) => this.setState({ speGetOldUsers: spe }), { days: this.state.days });
     } else {
-      api.get.AdminApi.getAnalytics((spe) => this.setState({ speGetAnalytics: spe }), { days: this.state.days });
+      api.get.AdminApi.getAnalytics((spe) => this.setState({ speGetAnalytics: spe }), { days: this.state.days, site: this.props.site });
     }
   }
+
+  ifMemcode = () =>
+    this.props.site === 'memcode'
+
+  pageLink = (path) =>
+    this.ifMemcode() ?
+      <Link to={untracked(path)}>{path}</Link> :
+      <a href={`https://meresei.com${untracked(path)}`} target="_blank" rel="noopener noreferrer">{path}</a>
 
   selectDays = (days) =>
     this.setState({ days }, this.load)
@@ -122,7 +130,7 @@ class Page_admin_analytics extends React.Component {
 
   markAllSeen = (until) => {
     this.setState({ seenUntil: until });
-    api.post.AdminApi.markVisitsSeen(false, { until });
+    api.post.AdminApi.markVisitsSeen(false, { until, site: this.props.site });
   }
 
   renderTimeline = ({ persons, users, courses, folders, seenUntil }) => {
@@ -170,7 +178,7 @@ class Page_admin_analytics extends React.Component {
       </div>
       <table className="timeline">
         <thead>
-          <tr><th>When</th><th>Who</th><th>Opened and did</th><th>Course or folder</th></tr>
+          <tr><th>When</th><th>Who</th><th>Opened and did</th>{this.ifMemcode() && <th>Course or folder</th>}</tr>
         </thead>
         <tbody>
           {shownPersons.map((person, index) => {
@@ -199,8 +207,8 @@ class Page_admin_analytics extends React.Component {
                   </td>}
                 {item.page ?
                   <>
-                    <td className="item page"><Link to={untracked(item.page.path)}>{item.page.path}</Link></td>
-                    <td className="item page-title">{pageTitleOf(item.page)}</td>
+                    <td className="item page">{this.pageLink(item.page.path)}</td>
+                    {this.ifMemcode() && <td className="item page-title">{pageTitleOf(item.page)}</td>}
                   </> :
                   <td colSpan={2} className={`item action -${item.action.kind.replace(/ /g, '-')}`}>{actionText(item.action, courseTitleOf, folderNameOfId)}</td>}
               </tr>
@@ -253,10 +261,10 @@ class Page_admin_analytics extends React.Component {
 
   renderFunnel = (funnel) =>
     <section>
-      <h2>People who signed up in these days</h2>
+      <h2>{this.ifMemcode() ? 'People who signed up in these days' : 'People who visited in these days'}</h2>
       <table>
         <tbody>
-          {funnelSteps.map(([key, label]) =>
+          {funnelSteps.filter(([key]) => key in funnel).map(([key, label]) =>
             <tr key={key}>
               <td>{label}</td>
               <td className="n">{funnel[key]}</td>
@@ -271,14 +279,14 @@ class Page_admin_analytics extends React.Component {
     <section>
       <h2>Where visits come from</h2>
       <table>
-        <thead><tr><th>Source</th><th className="n">Visits</th><th className="n">Visitors</th><th className="n">Signed up</th></tr></thead>
+        <thead><tr><th>Source</th><th className="n">Visits</th><th className="n">Visitors</th>{this.ifMemcode() && <th className="n">Signed up</th>}</tr></thead>
         <tbody>
           {sources.map((source) =>
             <tr key={source.source}>
               <td>{source.source}</td>
               <td className="n">{source.n_of_visits}</td>
               <td className="n">{source.n_of_visitors}</td>
-              <td className="n">{source.n_signed_up}</td>
+              {this.ifMemcode() && <td className="n">{source.n_signed_up}</td>}
             </tr>
           )}
         </tbody>
@@ -305,7 +313,7 @@ class Page_admin_analytics extends React.Component {
     <section>
       <h2>Per day</h2>
       <table>
-        <thead><tr><th>Day</th><th className="n">Visitors</th><th className="n">Visits</th><th className="n">Pages viewed</th><th className="n">Sign-ups</th></tr></thead>
+        <thead><tr><th>Day</th><th className="n">Visitors</th><th className="n">Visits</th><th className="n">Pages viewed</th>{this.ifMemcode() && <th className="n">Sign-ups</th>}</tr></thead>
         <tbody>
           {perDay.map((day) =>
             <tr key={day.day}>
@@ -313,7 +321,7 @@ class Page_admin_analytics extends React.Component {
               <td className="n">{day.n_of_visitors}</td>
               <td className="n">{day.n_of_visits}</td>
               <td className="n">{day.n_of_page_views}</td>
-              <td className="n">{day.n_of_sign_ups}</td>
+              {this.ifMemcode() && <td className="n">{day.n_of_sign_ups}</td>}
             </tr>
           )}
         </tbody>
@@ -321,10 +329,10 @@ class Page_admin_analytics extends React.Component {
     </section>
 
   render = () =>
-    <PageAdmin title="Analytics">
+    <PageAdmin title={this.ifMemcode() ? 'Analytics' : 'Meresei analytics'}>
       <div className={css.adminAnalyticsPage}>
         <div className="tabs">
-          {[['timeline', 'Timeline'], ['old users', 'Old users'], ['summaries', 'Summaries']].map(([tab, name]) =>
+          {[['timeline', 'Timeline'], ['old users', 'Old users'], ['summaries', 'Summaries']].filter(([tab]) => this.ifMemcode() || tab !== 'old users').map(([tab, name]) =>
             <button key={tab} type="button" className={this.state.tab === tab ? '-active' : ''} onClick={() => this.selectTab(tab)}>{name}</button>
           )}
         </div>
@@ -343,7 +351,7 @@ class Page_admin_analytics extends React.Component {
             {this.renderFunnel(funnel)}
             {this.renderSources(sources)}
             {this.renderList('Other sites that linked here', referrers, 'Page', (row) => <a href={row.referrer} target="_blank" rel="noopener noreferrer">{row.referrer}</a>)}
-            {this.renderList('Pages visits started on', landingPages, 'Page', (row) => <Link to={untracked(row.path)}>{row.path}</Link>)}
+            {this.renderList('Pages visits started on', landingPages, 'Page', (row) => this.pageLink(row.path))}
             {this.renderPerDay(perDay)}
           </>
         }</Loading>}

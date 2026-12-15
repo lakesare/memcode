@@ -7,7 +7,8 @@ const markVisitsSeen = async (request, response) => {
   if (Number.isNaN(until.getTime())) {
     response.validation(['"until" must be a date']);
   } else {
-    await knex('user').where({ id: request.currentUser.id }).update({ visitsSeenUntil: until });
+    const seenUntilColumn = request.body['site'] === 'meresei' ? 'mereseiVisitsSeenUntil' : 'visitsSeenUntil';
+    await knex('user').where({ id: request.currentUser.id }).update({ [seenUntilColumn]: until });
     response.success({ seenUntil: until });
   }
 };

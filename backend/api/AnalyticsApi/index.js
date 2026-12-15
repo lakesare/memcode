@@ -12,7 +12,7 @@ const ipAddressOf = (request) => {
   return forwardedFor ? forwardedFor.split(',').pop().trim() : request.socket.remoteAddress;
 };
 
-// body: { visitorId, path, ifVisitStart, referrer, utmSource }
+// body: { visitorId, path, ifVisitStart, referrer, utmSource, site }
 const trackPageView = async (request, response) => {
   const visitorId = textOrNull(request.body['visitorId'], 64);
   const path = textOrNull(request.body['path'], 500);
@@ -21,6 +21,7 @@ const trackPageView = async (request, response) => {
   const [pageView] = await knex('pageView').insert({
     visitorId,
     path,
+    site: request.body['site'] === 'meresei' ? 'meresei' : 'memcode',
     userId: request.currentUser ? request.currentUser.id : null,
     ifVisitStart,
     referrer: ifVisitStart ? textOrNull(request.body['referrer'], 500) : null,
@@ -39,6 +40,12 @@ const trackInteraction = async (request, response) => {
   const pageViewId = parseInt(request.body['pageViewId']);
   if (!visitorId || !Number.isSafeInteger(pageViewId)) return response.success({});
   await knex('pageView').where({ id: pageViewId, visitorId }).update({ ifInteracted: true });
+  response.success({});
+};
+
+const forgetPageViews = async (request, response) => {
+  const visitorId = textOrNull(request.body['visitorId'], 64);
+  if (visitorId) await knex('pageView').where({ visitorId, site: 'meresei' }).del();
   response.success({});
 };
 
@@ -95,4 +102,4 @@ const trackEvent = async (request, response) => {
   response.success({});
 };
 
-export default { trackPageView, trackInteraction, trackSimulatedReview, trackTestDriveLearning, trackEvent };
+export default { trackPageView, trackInteraction, forgetPageViews, trackSimulatedReview, trackTestDriveLearning, trackEvent };
