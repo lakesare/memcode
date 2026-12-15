@@ -335,6 +335,7 @@ class Page_admin_analytics extends React.Component {
           {[['timeline', 'Timeline'], ['old users', 'Old users'], ['summaries', 'Summaries']].filter(([tab]) => this.ifMemcode() || tab !== 'old users').map(([tab, name]) =>
             <button key={tab} type="button" className={this.state.tab === tab ? '-active' : ''} onClick={() => this.selectTab(tab)}>{name}</button>
           )}
+          {!this.ifMemcode() && <a className="no-tracking" href="https://meresei.com/?no-tracking" target="_blank" rel="noopener noreferrer">Stop tracking this browser on meresei.com</a>}
         </div>
         <div className="days">
           {[7, 30, 90].map((days) =>

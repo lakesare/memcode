@@ -91,10 +91,15 @@
           border-radius: 10px;
         }
       }
-      .tower-link{
+      .admin-links{
+        display: flex;
+        gap: 8px;
         font-size: 13px;
         color: rgba(255, 255, 255, 0.7);
-        &:hover{ color: #fff; }
+        a{
+          color: inherit;
+          &:hover{ color: #fff; }
+        }
       }
     }
 
@@ -259,7 +264,7 @@
         grid-area: settings;
         align-self: start;
       }
-      .tower-link{
+      .admin-links{
         grid-column: 2;
         align-self: start;
       }

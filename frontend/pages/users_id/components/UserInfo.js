@@ -58,7 +58,12 @@ class UserInfo extends React.Component {
           <img src={getUserAvatar(user)} alt=""/>
         </Link>
         {this.props.isCurrentUser && <ProfileLinks/>}
-        {this.props.isCurrentUser && user.id === 1 && <a className="tower-link" href="/tower">Tower defense</a>}
+        {this.props.isCurrentUser && user.id === 1 &&
+          <div className="admin-links">
+            <a href="/tower">Tower defense</a>
+            <span className="separator" aria-hidden="true">·</span>
+            <a href="https://meresei.com/?no-tracking">Meresei</a>
+          </div>}
       </div>
     </div>
 

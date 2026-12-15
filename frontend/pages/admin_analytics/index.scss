@@ -17,6 +17,14 @@
       cursor: pointer;
       &.-active{ opacity: 1; border-bottom-color: currentColor; }
     }
+    .no-tracking{
+      margin-left: auto;
+      align-self: center;
+      font-size: 13px;
+      color: inherit;
+      opacity: 0.6;
+      &:hover{ opacity: 1; }
+    }
   }
 
   .data-credit{
