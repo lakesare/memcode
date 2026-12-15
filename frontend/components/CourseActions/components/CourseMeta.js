@@ -4,6 +4,7 @@ import folderTree from '~/components/FolderTabs/folderTree';
 
 import { Link } from 'react-router';
 import StatsModal from './StatsModal';
+import FolderCoursesDropdown from './FolderCoursesDropdown';
 
 class CourseMeta extends React.Component {
   static propTypes = {
@@ -35,7 +36,9 @@ class CourseMeta extends React.Component {
       {folderLinks.map((folder, index) =>
         <React.Fragment key={folder.id}>
           {index > 0 && <span className="separator">›</span>}
-          <Link to={folder.url}>{folder.name}</Link>
+          {index === folderLinks.length - 1 ?
+            <FolderCoursesDropdown folder={folder} courseId={this.props.courseDto.course.id}/> :
+            <span>{folder.name}</span>}
         </React.Fragment>
       )}
       <span className="separator -wide">/</span>

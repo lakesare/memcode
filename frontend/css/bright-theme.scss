@@ -704,6 +704,20 @@ body.-bright-theme .tippy-box:not(.bg-button-dropdown){
   }
 }
 
+body.-bright-theme .folder-courses-tippy{
+  a:hover{ background: rgba(65, 52, 44, 0.08); }
+  .open-folder{
+    color: rgb(118, 100, 86);
+    font-weight: 600;
+    letter-spacing: 0.8px;
+  }
+  .courses{
+    border-top-color: rgba(65, 52, 44, 0.12);
+    scrollbar-color: rgba(65, 52, 44, 0.25) transparent;
+    a.-current{ background: rgba(65, 52, 44, 0.12); }
+  }
+}
+
 // [claude comment] folder tabs (FolderTabs - the user page and /books) and the left column of the user page
 body.-bright-theme{
   // [claude comment] not the folder pickers in modals, which stay dark in the bright theme

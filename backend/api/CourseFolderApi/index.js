@@ -94,6 +94,20 @@ const getPublicFolders = async (request, response) => {
   }
 };
 
+const getFolderCourses = async (request, response) => {
+  const folderId = parseInt(request.body['folderId']);
+  const own = request.currentUser && Number.isInteger(folderId) ? await knex('courseFolder').where({ id: folderId, userId: request.currentUser.id }).first('id', 'userId') : null;
+  const visible = own ? null : await publicFolders.visibleFolderOf(folderId);
+  if (!own && !visible) return notFound(response);
+  const courses = await knex('coursePlacement')
+    .join('course', 'course.id', 'coursePlacement.courseId')
+    .where({ 'coursePlacement.userId': own ? own.userId : visible.folder.userId, 'coursePlacement.folderId': folderId })
+    .modify((query) => { if (!own) query.where('course.ifPublic', true); })
+    .select('course.id', 'course.title');
+  courses.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
+  response.success(courses);
+};
+
 // [claude comment] starts learning every public course in the folder; a course the learner hasn't put into a folder yet goes into a copy of the folder (same names) on the learner's page
 const learnFolder = async (request, response) => {
   await mustBeAuthenticated(request.currentUser);
@@ -152,6 +166,6 @@ const learnFolder = async (request, response) => {
 export { placeInBooksFolder };
 export default {
   getMyCourseFolders, placeCourses,
-  setFolderPublic, makeCoursesPublic, getPublicFolders, learnFolder,
+  setFolderPublic, makeCoursesPublic, getPublicFolders, getFolderCourses, learnFolder,
   createFolder: folders.createFolder, renameFolder: folders.renameFolder, deleteFolder: folders.deleteFolder, moveFolder: folders.moveFolder, nestFolder: folders.nestFolder
 };
