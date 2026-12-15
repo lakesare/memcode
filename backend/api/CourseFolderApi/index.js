@@ -103,6 +103,9 @@ const getFolderCourses = async (request, response) => {
     .join('course', 'course.id', 'coursePlacement.courseId')
     .where({ 'coursePlacement.userId': own ? own.userId : visible.folder.userId, 'coursePlacement.folderId': folderId })
     .modify((query) => { if (!own) query.where('course.ifPublic', true); })
+    .modify((query) => {
+      if (request.currentUser) query.whereNotExists(knex('courseUserIsLearning').whereRaw('course_user_is_learning.course_id = course.id').where({ userId: request.currentUser.id, active: false }));
+    })
     .select('course.id', 'course.title');
   courses.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
   response.success(courses);
