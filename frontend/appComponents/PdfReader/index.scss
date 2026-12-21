@@ -615,9 +615,13 @@
     }
   }
 
-  > .highlight-menu{
+  > .highlight-menu-anchor{
     position: absolute;
-    z-index: 15;
+    width: 0;
+    height: 0;
+  }
+
+  .highlight-menu{
     display: flex;
     flex-direction: column;
     min-width: 170px;

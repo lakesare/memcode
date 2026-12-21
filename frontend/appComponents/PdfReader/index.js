@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import Tippy from '@tippyjs/react/headless';
 import offlineApi from '~/services/offline/offlineApi';
 import readerCache from '~/services/offline/readerCache';
 import Icon from '~/components/Icon';
@@ -338,25 +339,42 @@ class PdfReader extends React.Component {
       this.closedMenuOf = null;
     } else {
       const rootRect = this.rootEl.getBoundingClientRect();
-      this.setState({ highlightMenu: { highlight, top: clientY - rootRect.top + 10, left: Math.min(clientX - rootRect.left - 20, rootRect.width - 200) } });
+      this.setState({ highlightMenu: { highlight, top: clientY - rootRect.top, left: clientX - rootRect.left } });
     }
   }
+
+  highlightMenuAnchor = React.createRef()
 
   renderHighlightMenu = () => {
     const { highlight, top, left } = this.state.highlightMenu;
     // [claude comment] a removed bookmark is only archived and its marks still point at it, so only a bookmark that's still there counts
     const ifCanBookmark = highlight.color !== READ_MARK_COLOR && !this.state.bookmarks.some((bookmark) => bookmark.id === highlight.bookmarkId);
-    return <div className="highlight-menu" style={{ top, left: Math.max(8, left) }} role="menu">
-      {
-        ifCanBookmark &&
-        <button type="button" onClick={() => { this.setState({ highlightMenu: null }); this.createBookmarkFrom([highlight.id]); }}>Add as bookmark</button>
-      }
-      {
-        highlight.color !== READ_MARK_COLOR &&
-        <button type="button" onClick={() => this.addFlashcardFrom(highlight)}>Add as flashcard</button>
-      }
-      <button type="button" className="danger-text" onClick={() => { this.setState({ highlightMenu: null }); this.onDeleteHighlight(highlight.id); }}>Remove</button>
-    </div>;
+    return <>
+      <span className="highlight-menu-anchor" style={{ top, left }} ref={this.highlightMenuAnchor}/>
+      <Tippy
+        reference={this.highlightMenuAnchor}
+        visible
+        interactive
+        appendTo="parent"
+        placement="bottom-start"
+        offset={[-20, 10]}
+        zIndex={15}
+        popperOptions={{ modifiers: [{ name: 'flip', options: { padding: 8 } }, { name: 'preventOverflow', options: { padding: 8 } }] }}
+        render={(attrs) =>
+          <div className="highlight-menu" role="menu" {...attrs}>
+            {
+              ifCanBookmark &&
+              <button type="button" onClick={() => { this.setState({ highlightMenu: null }); this.createBookmarkFrom([highlight.id]); }}>Add as bookmark</button>
+            }
+            {
+              highlight.color !== READ_MARK_COLOR &&
+              <button type="button" onClick={() => this.addFlashcardFrom(highlight)}>Add as flashcard</button>
+            }
+            <button type="button" className="danger-text" onClick={() => { this.setState({ highlightMenu: null }); this.onDeleteHighlight(highlight.id); }}>Remove</button>
+          </div>
+        }
+      />
+    </>;
   }
 
   // [claude comment] the words under the stroke and their sentence, for the flashcard suggestions
