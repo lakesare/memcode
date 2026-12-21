@@ -364,13 +364,13 @@ class PdfReader extends React.Component {
           <div className="highlight-menu" role="menu" {...attrs}>
             {
               ifCanBookmark &&
-              <button type="button" onClick={() => { this.setState({ highlightMenu: null }); this.createBookmarkFrom([highlight.id]); }}>Add as bookmark</button>
+              <button type="button" onClick={() => { this.setState({ highlightMenu: null }); this.createBookmarkFrom([highlight.id]); }}><span className="ribbon-icon" style={{ '--ribbon-color': highlight.color }}/>Add as bookmark</button>
             }
             {
               highlight.color !== READ_MARK_COLOR &&
-              <button type="button" onClick={() => this.addFlashcardFrom(highlight)}>Add as flashcard</button>
+              <button type="button" onClick={() => this.addFlashcardFrom(highlight)}>{icons.flashcards}Add as flashcard</button>
             }
-            <button type="button" className="danger-text" onClick={() => { this.setState({ highlightMenu: null }); this.onDeleteHighlight(highlight.id); }}>Remove</button>
+            <button type="button" className="danger-text" onClick={() => { this.setState({ highlightMenu: null }); this.onDeleteHighlight(highlight.id); }}>{icons.trash}Remove</button>
           </div>
         }
       />
@@ -455,7 +455,8 @@ class PdfReader extends React.Component {
       highlights: state.highlights.map((h) => (highlightIds.includes(h.id) ? { ...h, bookmarkId: bookmark.id } : h))
     }), () => {
       const place = groupIntoPlaces(this.state.highlights, [bookmark])[0];
-      this.setState({ savedPreview: place });
+      const own = this.state.highlights.find((h) => h.bookmarkId === bookmark.id);
+      this.setState({ savedPreview: { ...place, color: own ? own.color : null } });
       clearTimeout(this.savedPreviewTimeout);
       this.savedPreviewTimeout = setTimeout(() => this.setState({ savedPreview: null }), 4000);
     });
@@ -1163,7 +1164,7 @@ class PdfReader extends React.Component {
         {
           this.state.savedPreview &&
           <div className="saved-preview" role="status">
-            <div className="caption"><span className="mini-ribbon"/>Bookmarked · p. {this.state.savedPreview.page}</div>
+            <div className="caption"><span className="mini-ribbon" style={{ '--ribbon-color': this.state.savedPreview.color || undefined }}/>Bookmarked<span className="page">· p. {this.state.savedPreview.page}</span></div>
             <PlaceSnippet
               pdfjs={this.state.pdfjs}
               pdfDocument={this.state.pdfDocument}
