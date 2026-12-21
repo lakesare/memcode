@@ -139,7 +139,6 @@ class CoursesDropdown extends React.Component {
             type="text"
             value={this.state.searchString}
             onChange={(e) => this.setState({ searchString: e.target.value })}
-            placeholder="Search courses"
             autoComplete="off"
           />
         </div>
@@ -189,7 +188,7 @@ class CoursesDropdown extends React.Component {
         // onClickOutside: this.uiHideDropdown
         trigger: 'click'
       }}
-      width={window.innerWidth >= 500 ? 420 : 800}
+      width={Math.min(420, document.documentElement.clientWidth - 10)}
     >
       <div className="my-courses-toggler">
         <button
