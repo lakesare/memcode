@@ -20,7 +20,7 @@
       > *{ pointer-events: none; }
       &:hover{ background: rgba(255, 255, 255, 0.05); }
       &.-active{
-        background: rgba(56, 190, 155, 0.12);
+        background: rgb(26, 50, 61);
         .shelf-caption{ color: #fff; }
       }
       &.-drop-target{ background: rgba(106, 174, 255, 0.25); box-shadow: inset 0 0 0 2px rgba(106, 174, 255, 0.7); }
@@ -354,8 +354,8 @@
         transition: background 0.15s;
         &:hover{ background: rgba(247, 247, 253, 0.07); }
         &.-done{
-          background: rgba(56, 190, 155, 0.14);
-          &:hover{ background: rgba(56, 190, 155, 0.2); }
+          background: rgb(26, 50, 61);
+          &:hover{ background: rgb(31, 59, 70); }
         }
         &.-highlighted{ animation: book-highlight 2.4s ease-out; }
         &.-dragged{ opacity: 0.2; }
@@ -566,12 +566,12 @@
                       height: 15px;
                       border-radius: 50%;
                       box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
-                      transition: box-shadow 120ms;
                     }
                   }
-                  &[aria-checked="false"]:hover{
-                    background: rgba(56, 190, 155, 0.14);
-                    .done-check::before{ box-shadow: inset 0 0 0 1.5px rgb(56, 190, 155); }
+                  // [claude comment] a step lighter than the done book's green - on the lighter menu that is what looks like the same green
+                  &[aria-checked="true"]{
+                    background: rgb(36, 61, 72);
+                    &:hover{ background: rgb(43, 67, 79); }
                   }
                 }
               }

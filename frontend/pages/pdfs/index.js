@@ -580,6 +580,7 @@ class Page_pdfs extends React.Component {
       }
       renderFolderMenuItems={this.renderFocusMenuItem}
       onFolderContextMenu={this.openFolderContextMenu}
+      collapseStorageKey="books.collapsedFolders"
       contextMenuFolderId={this.state.folderContextMenu ? this.state.folderContextMenu.folderId : undefined}
       renderNewItemsInside={() => null}
       renderMark={() => null}

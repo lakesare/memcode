@@ -439,12 +439,12 @@
                   height: 15px;
                   border-radius: 50%;
                   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
-                  transition: box-shadow 120ms;
                 }
               }
-              &[aria-checked="false"]:hover{
-                background: rgba(56, 190, 155, 0.14);
-                .done-check::before{ box-shadow: inset 0 0 0 1.5px rgb(56, 190, 155); }
+              // [claude comment] the same green as the Done row of a book's menu on /books, a step lighter than the done book's green there
+              &[aria-checked="true"]{
+                background: rgb(36, 61, 72);
+                &:hover{ background: rgb(43, 67, 79); }
               }
             }
             &.sub-action{

@@ -860,6 +860,14 @@ body.-bright-theme{
           > .row-name{ color: rgb(250, 246, 243); }
           > .row-name .count{ color: rgba(250, 246, 243, 0.6); }
         }
+        .collapse-toggle{
+          color: rgb(118, 100, 86);
+          &:hover{ color: rgb(26, 18, 13); background: rgba(65, 52, 44, 0.08); }
+        }
+        &.-active .collapse-toggle{
+          color: rgba(250, 246, 243, 0.7);
+          &:hover{ color: rgb(250, 246, 243); background: rgba(250, 246, 243, 0.14); }
+        }
       }
     }
   }
@@ -921,7 +929,7 @@ body.-bright-theme main .container.pdfs-page{
   .done-shelf{
     &:hover{ background: rgba(65, 52, 44, 0.05); }
     &.-active{
-      background: rgba(40, 150, 110, 0.14);
+      background: rgb(214, 231, 218);
       .shelf-caption{ color: rgb(26, 18, 13); }
     }
     .shelf-board{ background: rgba(65, 52, 44, 0.3); }
@@ -1013,10 +1021,10 @@ body.-bright-theme main .container.pdfs-page{
             i{ color: rgb(118, 100, 86); }
             &.mark-done{
               .done-check i{ color: rgb(40, 150, 110); }
-              .done-check::before{ box-shadow: inset 0 0 0 1.5px rgba(65, 52, 44, 0.4); }
-              &[aria-checked="false"]:hover{
-                background: rgba(40, 150, 110, 0.12);
-                .done-check::before{ box-shadow: inset 0 0 0 1.5px rgb(40, 150, 110); }
+              .done-check:empty::before{ box-shadow: inset 0 0 0 1.5px rgba(65, 52, 44, 0.4); }
+              &[aria-checked="true"]{
+                background: rgb(219, 236, 223);
+                &:hover{ background: rgb(206, 228, 211); }
               }
             }
             &.danger-text{ color: rgb(190, 60, 50); }

@@ -3,6 +3,16 @@ import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
+const readCollapsedIds = (storageKey) => {
+  if (!storageKey) return [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+};
+
 // [claude comment] the folders of the user page, and of /books on a phone: the path to the open folder as a row of pills, each pill opening a list of the folders at its level, and the "⋯" menu (with the open folder's options) on the right; items are dropped onto the pills and list rows while dragged
 class FolderPath extends React.Component {
   static propTypes = {
@@ -37,6 +47,8 @@ class FolderPath extends React.Component {
     renderGeneralMenuItems: PropTypes.func.isRequired,
     renderFolderMenuItems: PropTypes.func.isRequired,
     onFolderContextMenu: PropTypes.func,
+    // [claude comment] where the sidebar keeps which folders are collapsed - without it folders can't be collapsed
+    collapseStorageKey: PropTypes.string,
     contextMenuFolderId: PropTypes.number,
     renderNewItemsInside: PropTypes.func.isRequired,
     renderMark: PropTypes.func.isRequired,
@@ -66,6 +78,7 @@ class FolderPath extends React.Component {
     menu: null,
     // [claude comment] the folders of the open list shown with the folders nested in them
     expandedIds: [],
+    collapsedIds: readCollapsedIds(this.props.collapseStorageKey),
     // [claude comment] while dragging: the pill or list row under the pointer - 'pill-<anchor>' or 'row-<folderId>'
     dropKey: null,
     // [claude comment] the folder whose list row is being dragged, and where over the row under it: 'before', 'into' or 'after'
@@ -102,7 +115,7 @@ class FolderPath extends React.Component {
 
   onDocumentDragEnd = () => {
     clearTimeout(this.holdTimeout);
-    this.setState((state) => ({ dropKey: null, draggedFolderId: null, dropZone: null, menu: state.menu && state.menu.ifOpenedByDrag ? null : state.menu }));
+    this.setState((state) => ({ dropKey: null, draggedFolderId: null, dropZone: null, menu: state.menu && state.menu.ifOpenedByDrag ? null : state.menu, expandedIds: this.ifSidebar() ? [] : state.expandedIds }));
   }
 
   // [claude comment] "All" shows only while something is in no folder - and during a drag, so things can be dragged back out of folders
@@ -134,7 +147,13 @@ class FolderPath extends React.Component {
 
   ifSidebar = () => this.props.layout === 'sidebar'
 
-  ifExpanded = (folderId) => this.ifSidebar() || this.state.expandedIds.includes(folderId)
+  ifExpanded = (folderId) => (this.ifSidebar() && !this.state.collapsedIds.includes(folderId)) || this.state.expandedIds.includes(folderId)
+
+  toggleCollapsed = (folderId) => {
+    const collapsedIds = this.state.collapsedIds.includes(folderId) ? this.state.collapsedIds.filter((id) => id !== folderId) : [...this.state.collapsedIds, folderId];
+    this.setState({ collapsedIds });
+    try { localStorage.setItem(this.props.collapseStorageKey, JSON.stringify(collapsedIds)); } catch { /* private mode */ }
+  }
 
   closeMenu = () => {
     if (this.state.menu) this.setState({ menu: null });
@@ -384,14 +403,16 @@ class FolderPath extends React.Component {
     const selected = this.props.selected;
     const ifHasChildren = this.childrenOf(folder.id).length > 0;
     const ifExpanded = this.ifExpanded(folder.id);
+    const ifCollapsible = this.ifSidebar() && !!this.props.collapseStorageKey && ifHasChildren;
+    const ifHidingSelected = !ifExpanded && selected !== folder.id && this.pathOf(this.folderIdOfKey(selected)).some((f) => f.id === folder.id);
     const dropKey = `row-${folder.id}`;
     if (this.state.folderRename && this.state.folderRename.folderId === folder.id) {
-      return <div key={folder.id} className="list-row -input" style={{ paddingLeft: depth * 24 }}>{this.renderFolderRenameInput(folder)}</div>;
+      return <div key={folder.id} className="list-row -input" style={{ marginLeft: depth * 24 }}>{this.renderFolderRenameInput(folder)}</div>;
     }
     return <div
       key={folder.id}
-      className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''} ${this.props.contextMenuFolderId === folder.id ? '-context-menu-open' : ''}`}
-      style={{ paddingLeft: depth * 24 }}
+      className={`list-row ${selected === folder.id || ifHidingSelected ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''} ${this.props.contextMenuFolderId === folder.id ? '-context-menu-open' : ''} ${ifCollapsible ? '-collapsible' : ''}`}
+      style={{ marginLeft: depth * 24 }}
     >
       <button
         type="button"
@@ -407,8 +428,18 @@ class FolderPath extends React.Component {
         {this.props.renderMark(folder)}
         {this.props.renderMarkAfter(folder)}
         {this.renderSameFolderHint(dropKey, folder.id)}
-        {this.renderCount(this.ifSidebar() && ifHasChildren ? null : this.props.countOf(folder.id))}
+        {this.renderCount(this.ifSidebar() && ifHasChildren && ifExpanded ? null : this.props.countOf(folder.id))}
       </button>
+      {
+        ifCollapsible &&
+        <button
+          type="button"
+          className={`collapse-toggle ${ifExpanded ? '' : '-collapsed'}`}
+          onClick={() => this.toggleCollapsed(folder.id)}
+          aria-label={ifExpanded ? `Collapse ${folder.name}` : `Expand ${folder.name}`}
+          aria-expanded={ifExpanded}
+        ><Icon name="expand_more"/></button>
+      }
     </div>;
   }
 
@@ -431,7 +462,7 @@ class FolderPath extends React.Component {
     ];
     if (this.ifSidebar() && this.state.newFolder && this.state.newFolder.parentId === parentId) {
       const nextIndex = rows.findIndex((row) => row.key === unsortedKey || row.key === 'separator-apart');
-      rows.splice(nextIndex === -1 ? rows.length : nextIndex, 0, <div key="new-folder" className="list-row -input" style={{ paddingLeft: depth * 24 }}>{this.renderNewFolderInput()}</div>);
+      rows.splice(nextIndex === -1 ? rows.length : nextIndex, 0, <div key="new-folder" className="list-row -input" style={{ marginLeft: depth * 24 }}>{this.renderNewFolderInput()}</div>);
     }
     return rows;
   }
@@ -439,7 +470,7 @@ class FolderPath extends React.Component {
   renderListItem = (key, name, count, depth) => {
     const ifUnsorted = folderTree.ifUnsortedKey(key);
     const dropKey = `row-${key}`;
-    return <div key={key} className={`list-row ${this.props.selected === key ? '-active' : ''}`} style={depth ? { paddingLeft: depth * 24 } : undefined}>
+    return <div key={key} className={`list-row ${this.props.selected === key ? '-active' : ''}`} style={depth ? { marginLeft: depth * 24 } : undefined}>
       <button
         type="button"
         role="option"

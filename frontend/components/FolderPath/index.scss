@@ -275,6 +275,7 @@
       max-height: none;
       overflow: visible;
       .list-row{
+        position: relative;
         border-radius: 6px;
         .row-name{
           min-height: 32px;
@@ -299,6 +300,47 @@
         }
         @media (pointer: coarse){
           .row-name{ min-height: 40px; }
+        }
+        .collapse-toggle{
+          position: absolute;
+          top: 50%;
+          right: 5px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 24px;
+          height: 24px;
+          margin-top: -12px;
+          padding: 0;
+          border: none;
+          border-radius: 5px;
+          background: transparent;
+          color: rgba(255, 255, 255, 0.6);
+          opacity: 0;
+          cursor: pointer;
+          transition: opacity 120ms, background 120ms, color 120ms;
+          i{
+            font-size: 20px;
+            transition: transform 150ms;
+          }
+          &.-collapsed i{ transform: rotate(-90deg); }
+          &:hover{
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+          }
+          &:focus-visible{ opacity: 1; }
+        }
+        &.-collapsible:hover{
+          .collapse-toggle{ opacity: 1; }
+          > .row-name{ padding-right: 34px; }
+          > .row-name .count{ visibility: hidden; }
+        }
+        @media (hover: none){
+          &.-collapsible{
+            .collapse-toggle{ opacity: 1; }
+            > .row-name{ padding-right: 34px; }
+            > .row-name .count{ visibility: hidden; }
+          }
         }
       }
       .separator{
