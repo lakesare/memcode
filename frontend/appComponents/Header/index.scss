@@ -64,6 +64,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    margin-left: 8px;
 
     .button{
       font-size: 11px;
@@ -151,6 +152,11 @@
       padding: 0 16px;
       min-width: auto;
     }
+    .my-courses-toggler .link.courses{
+      min-width: auto;
+      margin-right: 0;
+      padding: 0 12px;
+    }
   }
   @media(max-width: 600px){
     .link.contact{
@@ -160,8 +166,8 @@
   @media(max-width: 350px){
     a.logo img.christmas-icon{ width: 36px; }
   }
-  // [claude comment] the logo without the word MEMCODE, so the links still fit on a 320px-wide phone
-  @media(max-width: 360px){
+  // [claude comment] the logo without the word MEMCODE, so the header fits on a phone
+  @media(max-width: 400px){
     a.logo{ font-size: 0; }
   }
 

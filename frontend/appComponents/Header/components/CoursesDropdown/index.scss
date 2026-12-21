@@ -3,6 +3,18 @@
 @use '~/css/focusDot.scss';
 
 :local(.tooltip){
+  // [claude comment] on a phone the list ends above the bottom of the screen and scrolls on its own, under the search
+  @media(max-width: 500px){
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
+    .all-courses{
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
   .focus-line{
     display: flex;
     align-items: center;

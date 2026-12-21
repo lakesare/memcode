@@ -14,10 +14,15 @@
     pointer-events: none;
   }
   &.-shining::before{ animation: click-shine 0.6s ease; }
+  &.-shining-back::before{ animation: click-shine-back 0.6s ease; }
 
   @keyframes click-shine{
     0%{ left: -100%; }
     100%{ left: 100%; }
+  }
+  @keyframes click-shine-back{
+    0%{ left: 100%; }
+    100%{ left: -100%; }
   }
 }
 

@@ -7,6 +7,7 @@
   margin: 0 14px 0 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
+  @media(max-width: 500px){ margin: 0 10px 0 4px; }
   .tool{
     display: flex;
     align-items: center;

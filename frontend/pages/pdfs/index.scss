@@ -276,6 +276,28 @@
       &.folder-context-menu{ position: fixed; }
     }
 
+    // [claude comment] on a phone the heading takes its own row, with the ⋯ at its right end, and the add buttons go under it
+    @media(max-width: 600px){
+      .top{
+        position: relative;
+        gap: 12px;
+        h1{
+          display: flex;
+          align-items: center;
+          flex-basis: 100%;
+          min-height: 40px;
+          padding-right: 52px;
+          font-size: 22px;
+          .folder-switch .caret{ font-size: 24px; }
+        }
+        .top-actions .page-menu-holder{
+          position: absolute;
+          top: 0;
+          right: 0;
+        }
+      }
+    }
+
     .link-form{
       display: flex;
       gap: 8px;

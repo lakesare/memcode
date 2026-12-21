@@ -21,10 +21,15 @@ class CoursesDropdown extends React.Component {
     searchString: '',
     isDropdownVisible: '',
     ifShining: false,
+    ifShiningBack: false,
     unfocused: null
   }
 
-  shine = () => clickShine(this, 'ifShining')
+  // [claude comment] the glare sweeps to the right as the list opens and back to the left as it closes
+  shine = (ifBack) => {
+    this.setState(ifBack ? { ifShining: false } : { ifShiningBack: false });
+    clickShine(this, ifBack ? 'ifShiningBack' : 'ifShining');
+  }
 
   componentDidMount = () => {
     document.addEventListener('keydown', this.uiHideDropdownOnEsc, false);
@@ -39,6 +44,7 @@ class CoursesDropdown extends React.Component {
   componentWillUnmount = () => {
     document.removeEventListener('keydown', this.uiHideDropdownOnEsc, false);
     clearTimeout(this.ifShiningTimeout);
+    clearTimeout(this.ifShiningBackTimeout);
   }
 
   uiHideDropdownOnEsc = (event) => {
@@ -133,6 +139,7 @@ class CoursesDropdown extends React.Component {
             type="text"
             value={this.state.searchString}
             onChange={(e) => this.setState({ searchString: e.target.value })}
+            placeholder="Search courses"
             autoComplete="off"
           />
         </div>
@@ -175,7 +182,9 @@ class CoursesDropdown extends React.Component {
         onShow: () => {
           // This is primarily for courses to renew!
           this.setState({ searchString: '', unfocused: null });
+          this.shine(false);
         },
+        onHide: () => this.shine(true),
         // visible: this.state.isDropdownVisible,
         // onClickOutside: this.uiHideDropdown
         trigger: 'click'
@@ -185,8 +194,8 @@ class CoursesDropdown extends React.Component {
       <div className="my-courses-toggler">
         <button
           type="button"
-          className={`button link courses ${this.state.ifShining ? '-shining' : ''}`}
-          onClick={() => { this.shine(); if (this.state.isDropdownVisible) { this.uiHideDropdown(); } else { this.uiShowDropdown(); } }}
+          className={`button link courses ${this.state.ifShining ? '-shining' : ''} ${this.state.ifShiningBack ? '-shining-back' : ''}`}
+          onClick={() => { if (this.state.isDropdownVisible) { this.uiHideDropdown(); } else { this.uiShowDropdown(); } }}
         >
           Courses
 
