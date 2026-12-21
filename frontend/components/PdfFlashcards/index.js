@@ -17,14 +17,29 @@ const userLanguage = (() => {
   }
 })();
 
-const cardLanguageKey = (pdfId) => `pdfs.cardLanguage.${pdfId}`;
+const CARD_KINDS = [
+  { kind: null,              label: 'Both kinds' },
+  { kind: 'cloze-deletion',  label: 'Fill in the blank' },
+  { kind: 'question-answer', label: 'Question and answer' }
+];
 
-const readCardLanguage = (pdfId) => {
+const NO_INSTRUCTIONS = { kind: null, text: '' };
+
+const instructionsKey = (pdfId) => `pdfs.cardInstructions.${pdfId}`;
+
+// [claude comment] a book whose cards were switched to the book's language (pdfs.cardLanguage, before there were instructions) starts with that as its instructions
+const readInstructions = (pdfId) => {
   try {
-    const value = localStorage.getItem(cardLanguageKey(pdfId));
-    return value ? value : userLanguage;
+    const saved = localStorage.getItem(instructionsKey(pdfId));
+    if (saved) {
+      return { ...NO_INSTRUCTIONS, ...JSON.parse(saved) };
+    } else if (localStorage.getItem(`pdfs.cardLanguage.${pdfId}`) === 'book') {
+      return { kind: null, text: 'Write the whole card in the language of the book.' };
+    } else {
+      return NO_INSTRUCTIONS;
+    }
   } catch {
-    return userLanguage;
+    return NO_INSTRUCTIONS;
   }
 };
 
@@ -56,10 +71,9 @@ class PdfFlashcards extends React.Component {
     addError:   null,
     added:      null,
     ifMadeOffline: false,
-    cardLanguage: readCardLanguage(this.props.pdfId),
-    bookLanguage: null,
     marked: this.props.marked,
-    editingMarked: null
+    instructions: readInstructions(this.props.pdfId),
+    editingInstructions: null
   }
 
   componentDidMount = () => {
@@ -73,8 +87,8 @@ class PdfFlashcards extends React.Component {
   suggest = () => {
     this.setState({ selected: [], addedIndexes: [], addError: null, added: null, ifMadeOffline: false });
     api.post.PdfApi.suggestBookFlashcards(
-      (speSuggest) => this.setState(speSuggest.status === 'success' ? { speSuggest, flashcards: speSuggest.payload.flashcards, bookLanguage: speSuggest.payload.bookLanguage } : { speSuggest }),
-      { pdfId: this.props.pdfId, marked: this.state.marked, passage: this.props.passage, cardLanguage: this.state.cardLanguage === 'book' ? null : this.state.cardLanguage }
+      (speSuggest) => this.setState(speSuggest.status === 'success' ? { speSuggest, flashcards: speSuggest.payload.flashcards } : { speSuggest }),
+      { pdfId: this.props.pdfId, marked: this.state.marked, passage: this.props.passage, cardLanguage: userLanguage, cardKind: this.state.instructions.kind, instructions: this.state.instructions.text }
     ).catch((error) => {
       // [claude comment] the server can't be reached - the cards are made here instead, already picked, so adding them is one tap
       if (error instanceof TypeError && !this.unmounted) {
@@ -84,56 +98,71 @@ class PdfFlashcards extends React.Component {
     });
   }
 
-  chooseCardLanguage = (cardLanguage) => {
-    try { localStorage.setItem(cardLanguageKey(this.props.pdfId), cardLanguage); } catch { /* private mode */ }
-    this.setState({ cardLanguage }, this.suggest);
+  toggleInstructions = () =>
+    this.setState((state) => ({ editingInstructions: state.editingInstructions ? null : { ...state.instructions, marked: state.marked } }))
+
+  saveInstructions = () => {
+    const editing = this.state.editingInstructions;
+    const instructions = { kind: editing.kind, text: editing.text.trim() };
+    const marked = editing.marked.trim() ? editing.marked.trim() : this.state.marked;
+    try { localStorage.setItem(instructionsKey(this.props.pdfId), JSON.stringify(instructions)); } catch { /* private mode */ }
+    this.setState({ instructions, marked, editingInstructions: null }, this.suggest);
   }
 
-  renderCardLanguage = () => {
-    const bookLanguage = this.state.bookLanguage;
-    if (!bookLanguage || bookLanguage.toLowerCase() === userLanguage.toLowerCase()) return null;
-    const ifInBookLanguage = this.state.cardLanguage === 'book';
-    const ifThinking = this.state.speSuggest.status === 'request';
-    return <div className="card-language" role="radiogroup" aria-label="Language of the flashcards">
-      Cards in
-      <span className="options">
-        <button type="button" role="radio" aria-checked={!ifInBookLanguage} className={ifInBookLanguage ? '' : '-active'} disabled={ifThinking} onClick={() => ifInBookLanguage && this.chooseCardLanguage(userLanguage)}>{userLanguage}</button>
-        <button type="button" role="radio" aria-checked={ifInBookLanguage} className={ifInBookLanguage ? '-active' : ''} disabled={ifThinking} onClick={() => !ifInBookLanguage && this.chooseCardLanguage('book')}>{bookLanguage}</button>
-      </span>
-    </div>;
-  }
-
-  saveMarked = () => {
-    if (this.state.editingMarked === null) return;
-    const marked = this.state.editingMarked.trim();
-    this.setState({ editingMarked: null });
-    if (marked && marked !== this.state.marked) this.setState({ marked }, this.suggest);
-  }
-
-  renderMarked = () => {
-    const style = { '--mark-color': this.props.color ? this.props.color : '#6aaeff' };
-    if (this.state.editingMarked === null) {
-      return <button type="button" className="marked-button" onClick={() => this.setState({ editingMarked: this.state.marked })} aria-label={`Edit "${this.state.marked}"`}>
-        <mark className="marked" style={style}>{this.state.marked}</mark>
-      </button>;
-    } else {
-      return <input
-        autoComplete="off"
-        id="flashcard-marked"
-        className="marked marked-input"
-        style={style}
-        size={Math.max(4, this.state.editingMarked.length + 1)}
-        value={this.state.editingMarked}
-        onChange={(event) => this.setState({ editingMarked: event.target.value })}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') { event.preventDefault(); this.saveMarked(); }
-          if (event.key === 'Escape') { event.stopPropagation(); this.setState({ editingMarked: null }); }
-        }}
-        onBlur={this.saveMarked}
-        aria-label="Marked words"
-        autoFocus
-      />;
+  onPanelKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.setState({ editingInstructions: null });
+    } else if (event.key === 'Enter' && (event.target.tagName === 'INPUT' || event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      this.saveInstructions();
     }
+  }
+
+  renderInstructionsButton = () => {
+    const ifSet = !!(this.state.instructions.kind || this.state.instructions.text);
+    return <button
+      type="button"
+      className={`instructions-button ${this.state.editingInstructions ? '-open' : ''}`}
+      onClick={this.toggleInstructions}
+      aria-label="Instructions"
+      aria-expanded={!!this.state.editingInstructions}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+      {ifSet && <span className="dot"/>}
+    </button>;
+  }
+
+  renderInstructions = () => {
+    const editing = this.state.editingInstructions;
+    return <div className="instructions" onKeyDown={this.onPanelKeyDown}>
+      <label className="field-label" htmlFor="flashcard-marked">{this.state.marked.trim().includes(' ') ? 'Words' : 'Word'}</label>
+      <input
+        id="flashcard-marked"
+        autoComplete="off"
+        value={editing.marked}
+        onChange={(event) => this.setState({ editingInstructions: { ...editing, marked: event.target.value } })}
+      />
+      <span className="field-label" id="flashcard-kinds">Cards</span>
+      <div className="kinds" role="radiogroup" aria-labelledby="flashcard-kinds">
+        {CARD_KINDS.map(({ kind, label }) =>
+          <button key={label} type="button" role="radio" aria-checked={editing.kind === kind} className={editing.kind === kind ? '-active' : ''} onClick={() => this.setState({ editingInstructions: { ...editing, kind } })}>{label}</button>
+        )}
+      </div>
+      <label className="field-label" htmlFor="flashcard-instructions">Instructions</label>
+      <textarea
+        id="flashcard-instructions"
+        rows={3}
+        value={editing.text}
+        onChange={(event) => this.setState({ editingInstructions: { ...editing, text: event.target.value } })}
+        placeholder="no etymology, whole card in German"
+        autoFocus
+      />
+      <div className="instructions-actions">
+        <span className="hint">Instructions are saved for this book</span>
+        <button type="button" className="modal-button" onClick={this.saveInstructions}>Suggest again</button>
+      </div>
+    </div>;
   }
 
   toggle = (index) => {
@@ -195,7 +224,7 @@ class PdfFlashcards extends React.Component {
       <div
         className={`problem-wrapper ${ifSelected || ifAdded ? '-learned' : '-yet-to-learn'} ${ifAdded ? '-added' : ''}`} role="button" tabIndex={0} aria-pressed={ifSelected || ifAdded}
         onClick={() => this.toggle(index)}
-        onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && this.toggle(index)}
+        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.toggle(index); } }}
       >
         {ifAdded && <span className="added-label">Added</span>}
         <Problem mode="show" problemType={problem.type} problemContent={problem.content}/>
@@ -217,11 +246,9 @@ class PdfFlashcards extends React.Component {
             <ul className="cards -placeholders">{[0, 1, 2].map((index) => <li key={index} className="placeholder"/>)}</ul>
         }
         <footer>
-          <button type="button" className="suggest-others" onClick={this.suggest} disabled={ifThinking || this.state.adding}>
-            <Icon name="refresh"/>Suggest others
-          </button>
           <span className="footer-status">
             {ifThinking && 'Thinking about flashcards…'}
+            {!ifThinking && this.state.flashcards.length > 0 && !this.state.added && !this.state.addError && !this.state.ifMadeOffline && (nOfSelected === 0 ? 'Select the flashcards' : `${nOfSelected} selected`)}
             {this.state.speSuggest.status === 'failure' && <span className="error">Couldn't get flashcards - try again.</span>}
             {this.state.ifMadeOffline && !this.state.added && 'Offline - made from the sentence on the page. You can edit them in the course later.'}
             {this.state.speSuggest.status === 'success' && this.state.flashcards.length === 0 && 'No flashcards came back - try again.'}
@@ -234,12 +261,10 @@ class PdfFlashcards extends React.Component {
               </span>
             }
           </span>
-          {!ifDone && <button type="button" className="cancel" onClick={this.props.onClose}>Cancel</button>}
           {
             ifDone ?
-              <button type="button" className="primary" onClick={this.props.onClose}>Done</button> :
-            (nOfSelected > 0 || this.state.adding) &&
-              <button type="button" className="primary" onClick={this.add} disabled={ifThinking || this.state.adding}>
+              <button type="button" className="modal-button -primary" onClick={this.props.onClose}>Done</button> :
+              <button type="button" className="modal-button -primary" onClick={this.add} disabled={nOfSelected === 0 || ifThinking || this.state.adding}>
                 {this.state.adding ? 'Adding…' : (nOfSelected > 1 ? `Add ${nOfSelected} flashcards` : 'Add flashcard')}
               </button>
           }
@@ -254,9 +279,16 @@ class PdfFlashcards extends React.Component {
         <div className="standard-modal__header">
           <h2 className="standard-modal__title">
             Add as flashcard
-            {this.state.marked && <>: {this.renderMarked()}</>}
+            {this.state.marked && <>: <mark className="marked" style={{ '--mark-color': this.props.color ? this.props.color : '#6aaeff' }}>{this.state.marked}</mark></>}
           </h2>
-          {this.renderCardLanguage()}
+          {this.state.marked && this.renderInstructionsButton()}
+          {
+            this.state.marked &&
+            <button type="button" className="modal-button suggest-others" onClick={this.suggest} disabled={this.state.speSuggest.status === 'request' || this.state.adding}>
+              <Icon name="refresh"/>Suggest others
+            </button>
+          }
+          {this.state.editingInstructions && this.renderInstructions()}
         </div>
         <div className="standard-modal__main">
           {this.renderBody()}

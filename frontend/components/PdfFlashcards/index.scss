@@ -1,44 +1,94 @@
 @use '~/css/problemWrapper.scss';
+@use '~/css/focusDot.scss';
+
+$lavender: rgb(175, 180, 242);
+$modal-header: rgb(34, 38, 74);
+$modal-main: rgb(48, 52, 96);
+$field: rgb(44, 48, 92);
+$button: rgb(72, 77, 136);
 
 :local(.flashcards){
+  .modal-button{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 120ms;
+    i{ font-size: 19px; }
+    &:hover:not(:disabled){ background: rgba(255, 255, 255, 0.2); }
+    &:disabled{
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.4);
+      cursor: default;
+    }
+    &.-primary{ min-width: 150px; }
+  }
+
   .standard-modal__header{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px 16px;
-  }
-  .card-language{
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 13px;
-    .options{
-      display: flex;
-      padding: 2px;
+    gap: 14px 8px;
+    padding-bottom: 20px;
+    .instructions-button{
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: none;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.06);
-      button{
-        height: 30px;
-        padding: 0 10px;
-        border: none;
-        border-radius: 6px;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.7);
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        &.-active{ background: rgba(255, 255, 255, 0.16); color: #fff; }
-        &:disabled{ cursor: default; }
+      background: transparent;
+      color: $lavender;
+      cursor: pointer;
+      transition: background 120ms, color 120ms;
+      svg{
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
+      &:hover{ color: #fff; background: rgb(52, 57, 104); }
+      &.-open{ color: #fff; background: rgb(58, 63, 114); }
+      .dot{
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: focusDot.$green;
+        box-shadow: 0 0 0 2px $modal-header;
+      }
+    }
+    .suggest-others{
+      margin-left: auto;
+      padding-left: 11px;
     }
   }
   // [claude comment] the marked words as they look in the book: the marker's colour over the page, with the stroke's round ends
   h2.standard-modal__title{
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
     line-height: 1.5;
-    mark.marked, .marked-input{
+    mark.marked{
       padding: 1px 12px;
       border-radius: 999px;
       background: color-mix(in srgb, var(--mark-color) 45%, #fff);
@@ -46,32 +96,94 @@
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
-    .marked-button{
-      padding: 0;
-      border: none;
-      background: none;
-      font: inherit;
-      cursor: text;
-      mark.marked{ transition: background 0.15s; }
-      &:hover mark.marked{ background: color-mix(in srgb, var(--mark-color) 60%, #fff); }
+  }
+  .instructions{
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 16px;
+    flex-basis: 100%;
+    padding-top: 4px;
+    .field-label{
+      color: $lavender;
+      font-size: 14px;
     }
-    .marked-input{
+    input, textarea{
+      display: block;
+      width: 100%;
+      padding: 0 12px;
+      border: 1px solid $button;
+      border-radius: 8px;
+      background: $field;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      &::placeholder{ color: rgb(120, 126, 190); }
+      &:focus{ outline: none; border-color: $lavender; }
+    }
+    input{
+      max-width: 360px;
+      height: 38px;
+    }
+    textarea{
+      min-height: 72px;
+      padding: 10px 12px;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    label[for="flashcard-instructions"]{
+      align-self: start;
+      padding-top: 10px;
+    }
+    .kinds{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      width: fit-content;
       max-width: 100%;
-      border: none;
-      font: inherit;
-      line-height: inherit;
-      outline: 2px solid color-mix(in srgb, var(--mark-color) 70%, #fff);
-      outline-offset: 2px;
+      padding: 3px;
+      border-radius: 8px;
+      background: $field;
+      button{
+        padding: 6px 12px;
+        border: none;
+        border-radius: 6px;
+        background: none;
+        color: $lavender;
+        font-family: inherit;
+        font-size: 14px;
+        cursor: pointer;
+        &:hover{ color: #fff; }
+        &.-active{ background: $button; color: #fff; }
+      }
+    }
+    .instructions-actions{
+      grid-column: 2;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      .hint{
+        flex: 1;
+        color: $lavender;
+        font-size: 13px;
+      }
+    }
+    @media(max-width: 600px){
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      label[for="flashcard-instructions"]{ padding-top: 6px; }
+      .kinds, input, textarea{ margin-bottom: 8px; }
+      .instructions-actions{ grid-column: 1; }
     }
   }
 
   .standard-modal__main{
     padding-top: 20px;
-    padding-bottom: 16px;
+    padding-bottom: 0;
     color: #fff;
 
     .status{
-      margin: 0;
+      margin: 0 0 20px;
       color: rgba(255, 255, 255, 0.7);
       font-size: 14px;
       line-height: 1.5;
@@ -127,56 +239,29 @@
     }
 
     footer{
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 8px 12px;
-      margin-top: 16px;
-      button{
-        height: 38px;
-        padding: 0 14px;
-        border: none;
-        border-radius: 8px;
-        font-family: inherit;
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-        &:disabled{ opacity: 0.45; cursor: default; }
-      }
-      .suggest-others{
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 0 10px 0 6px;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.7);
-        i svg{ width: 18px; height: 18px; fill: currentColor; }
-        &:hover:not(:disabled){ color: #fff; }
-      }
+      gap: 12px;
+      margin: 12px -20px 0;
+      padding: 14px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom-left-radius: 4px;
+      border-bottom-right-radius: 4px;
+      background: $modal-main;
       .footer-status{
-        flex: 1 1 140px;
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 13px;
+        flex: 1;
+        color: $lavender;
+        font-size: 14px;
         line-height: 18px;
-        text-align: right;
         .error{ color: #ff9a8f; }
         .added a{
-          color: rgba(255, 255, 255, 0.85);
+          color: #fff;
           text-decoration: none;
-          &:hover{ color: #fff; text-decoration: underline; }
+          &:hover{ text-decoration: underline; }
         }
-      }
-      .cancel{
-        background: transparent;
-        color: rgba(255, 255, 255, 0.75);
-        &:hover{ color: #fff; }
-      }
-      // [claude comment] wide enough for its longest label ("Add 3 flashcards"), so it keeps its size when it changes to "Adding…" or "Done"
-      .primary{
-        min-width: 150px;
-        background: #fff;
-        color: #1f2340;
-        &:hover:not(:disabled){ background: rgba(255, 255, 255, 0.85); }
       }
     }
   }
