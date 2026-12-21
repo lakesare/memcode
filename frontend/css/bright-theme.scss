@@ -932,7 +932,7 @@ body.-bright-theme main .container.pdfs-page{
     color: rgb(65, 52, 44);
     &:hover, &[aria-expanded="true"]{ background: rgba(214, 186, 175, 0.85); }
   }
-  .top .top-actions .page-menu-holder .page-menu{
+  .page-menu{
     background: rgb(250, 246, 244);
     box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
     button{

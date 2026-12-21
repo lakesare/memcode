@@ -181,83 +181,6 @@
             position: absolute;
             top: calc(100% + 6px);
             right: 0;
-            z-index: 30;
-            display: flex;
-            flex-direction: column;
-            min-width: 180px;
-            padding: 4px;
-            border-radius: 10px;
-            background: #1f2340;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-            button{
-              height: 38px;
-              padding: 0 12px;
-              border: none;
-              border-radius: 7px;
-              background: transparent;
-              color: #fff;
-              font-family: inherit;
-              font-size: 14px;
-              font-weight: 300;
-              text-align: left;
-              white-space: nowrap;
-              cursor: pointer;
-              display: flex;
-              align-items: center;
-              gap: 10px;
-              transition: background 120ms;
-              &:hover{ background: rgba(255, 255, 255, 0.1); }
-              i{
-                font-size: 18px;
-                color: rgba(255, 255, 255, 0.5);
-              }
-              .label{
-                display: flex;
-                align-items: center;
-                gap: 10px;
-              }
-              &.danger-text{ color: #ff9a8f; }
-              &.danger-text i{ color: #ff9a8f; }
-              &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
-              &.toggle{
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 16px;
-                .focus-switch-dot{
-                  width: 9px;
-                  height: 9px;
-                  margin-right: 4px;
-                  border-radius: 50%;
-                  background: rgba(255, 255, 255, 0.2);
-                  &.-on{ background: focusDot.$green; }
-                }
-              }
-            }
-            .separator{
-              flex-shrink: 0;
-              height: 1px;
-              margin: 4px 6px;
-              background: rgba(255, 255, 255, 0.08);
-            }
-            .menu-heading{
-              max-width: 240px;
-              padding: 8px 12px 4px;
-              color: rgba(255, 255, 255, 0.5);
-              font-size: 11px;
-              letter-spacing: 0.08em;
-              text-transform: uppercase;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            }
-            .question{
-              max-width: 240px;
-              padding: 8px 12px 4px;
-              color: rgba(255, 255, 255, 0.6);
-              font-size: 13px;
-              line-height: 1.4;
-            }
           }
         }
         .upload{
@@ -270,6 +193,87 @@
           &.-busy{ cursor: default; opacity: 0.8; font-variant-numeric: tabular-nums; }
         }
       }
+    }
+
+    .page-menu{
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      min-width: 180px;
+      padding: 4px;
+      border-radius: 10px;
+      background: #1f2340;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      button{
+        height: 38px;
+        padding: 0 12px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 300;
+        text-align: left;
+        white-space: nowrap;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: background 120ms;
+        &:hover{ background: rgba(255, 255, 255, 0.1); }
+        i{
+          font-size: 18px;
+          color: rgba(255, 255, 255, 0.5);
+        }
+        .label{
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        &.danger-text{ color: #ff9a8f; }
+        &.danger-text i{ color: #ff9a8f; }
+        &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
+        &.toggle{
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          .focus-switch-dot{
+            width: 9px;
+            height: 9px;
+            margin-right: 4px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            &.-on{ background: focusDot.$green; }
+          }
+        }
+      }
+      .separator{
+        flex-shrink: 0;
+        height: 1px;
+        margin: 4px 6px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .menu-heading{
+        max-width: 240px;
+        padding: 8px 12px 4px;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .question{
+        max-width: 240px;
+        padding: 8px 12px 4px;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      &.folder-context-menu{ position: fixed; }
     }
 
     .link-form{

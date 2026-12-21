@@ -36,6 +36,7 @@ class FolderPath extends React.Component {
     // [claude comment] (close) => menu items of the "⋯" menu after "New folder"; (folder, close) => the open folder's menu items before the common ones; (folder, close) => menu items right after "New folder inside"
     renderGeneralMenuItems: PropTypes.func.isRequired,
     renderFolderMenuItems: PropTypes.func.isRequired,
+    onFolderContextMenu: PropTypes.func,
     renderNewItemsInside: PropTypes.func.isRequired,
     renderMark: PropTypes.func.isRequired,
     renderMarkAfter: PropTypes.func.isRequired,
@@ -397,6 +398,7 @@ class FolderPath extends React.Component {
         aria-selected={selected === folder.id}
         className={`row-name ${this.dropClassOf(dropKey, folder.id)}`}
         onClick={() => this.select(folder.id)}
+        onContextMenu={this.props.onFolderContextMenu ? (event) => { event.preventDefault(); this.props.onFolderContextMenu(folder, event); } : undefined}
         {...this.dropProps(folder.id, dropKey, true, ifHasChildren && !ifExpanded ? this.expandOnHold(folder.id) : undefined)}
         {...this.dragProps(folder)}
       >

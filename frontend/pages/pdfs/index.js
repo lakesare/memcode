@@ -66,6 +66,7 @@ class Page_pdfs extends React.Component {
     ifFoldersOpen: false,
     ifPageMenuOpen: false,
     ifConfirmingFolderDelete: false,
+    folderContextMenu: null,
     // [claude comment] the shelf is open - done books show in the lists (in green) and count in the folders' numbers
     ifShowingDone: localStorage.getItem('booksShowingDone') === 'true',
     ifDraggedOverShelf: false,
@@ -123,14 +124,17 @@ class Page_pdfs extends React.Component {
   onDocumentPointerDown = (event) => {
     if (this.state.menu && !event.target.closest('.book-menu, .menu-button')) this.setState({ menu: null });
     if (this.state.ifPageMenuOpen && !event.target.closest('.page-menu-holder')) this.closePageMenu();
+    if (this.state.folderContextMenu && !event.target.closest('.folder-context-menu')) this.closeFolderContextMenu();
   }
 
   closePageMenu = () => this.setState({ ifPageMenuOpen: false, ifConfirmingFolderDelete: false })
 
+  closeFolderContextMenu = () => this.setState({ folderContextMenu: null })
+
   // [claude comment] the name field opens in the folder list - on a narrow screen the list unfolds first
   inFolderList = (action) =>
     this.setState(
-      (state) => ({ ifPageMenuOpen: false, ifConfirmingFolderDelete: false, ifFoldersOpen: state.ifWideScreen ? state.ifFoldersOpen : true }),
+      (state) => ({ ifPageMenuOpen: false, ifConfirmingFolderDelete: false, folderContextMenu: null, ifFoldersOpen: state.ifWideScreen ? state.ifFoldersOpen : true }),
       () => this.folderPath && action(this.folderPath)
     )
 
@@ -145,12 +149,7 @@ class Page_pdfs extends React.Component {
   renderPageMenuItems = () => {
     const folder = typeof this.state.selectedFolder === 'number' ? this.state.folders.find((f) => f.id === this.state.selectedFolder) : null;
     if (folder && this.state.ifConfirmingFolderDelete) {
-      const parent = folder.parentId ? this.state.folders.find((f) => f.id === folder.parentId) : null;
-      return <>
-        <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : 'Its books go to "Unsorted".'}</span>
-        <button type="button" role="menuitem" className="danger-text" onClick={() => { this.closePageMenu(); this.deleteFolder(folder.id); }}><Icon name="delete"/>Delete</button>
-        <button type="button" role="menuitem" onClick={this.closePageMenu}>Cancel</button>
-      </>;
+      return this.renderFolderDeleteQuestion(folder, this.closePageMenu);
     } else {
       return <>
         <button type="button" role="menuitem" onClick={() => this.startNewFolder(null)}><Icon name="create_new_folder"/>New folder</button>
@@ -159,14 +158,48 @@ class Page_pdfs extends React.Component {
           <>
             <span className="separator"/>
             <span className="menu-heading">{folder.name}</span>
-            {!ifPinned(folder) && <button type="button" role="menuitem" onClick={() => this.startNewFolder(folder.id)}><Icon name="create_new_folder"/>New subfolder</button>}
-            {this.renderFocusMenuItem(folder)}
-            <button type="button" role="menuitem" onClick={() => this.startFolderRename(folder)}><Icon name="edit"/>Rename</button>
-            <button type="button" role="menuitem" className="danger-text" onClick={() => this.setState({ ifConfirmingFolderDelete: true })}><Icon name="delete"/>Delete</button>
+            {this.renderFolderOptions(folder, () => this.setState({ ifConfirmingFolderDelete: true }))}
           </>
         }
       </>;
     }
+  }
+
+  renderFolderOptions = (folder, askToDelete) =>
+    <>
+      {!ifPinned(folder) && <button type="button" role="menuitem" onClick={() => this.startNewFolder(folder.id)}><Icon name="create_new_folder"/>New subfolder</button>}
+      {this.renderFocusMenuItem(folder)}
+      <button type="button" role="menuitem" onClick={() => this.startFolderRename(folder)}><Icon name="edit"/>Rename</button>
+      <button type="button" role="menuitem" className="danger-text" onClick={askToDelete}><Icon name="delete"/>Delete</button>
+    </>
+
+  renderFolderDeleteQuestion = (folder, close) => {
+    const parent = folder.parentId ? this.state.folders.find((f) => f.id === folder.parentId) : null;
+    return <>
+      <span className="question">Delete "{folder.name}"? {parent ? `What's inside moves to "${parent.name}".` : 'Its books go to "Unsorted".'}</span>
+      <button type="button" role="menuitem" className="danger-text" onClick={() => { close(); this.deleteFolder(folder.id); }}><Icon name="delete"/>Delete</button>
+      <button type="button" role="menuitem" onClick={close}>Cancel</button>
+    </>;
+  }
+
+  openFolderContextMenu = (folder, event) =>
+    this.setState({ folderContextMenu: { folderId: folder.id, x: event.clientX, y: event.clientY }, ifPageMenuOpen: false, ifConfirmingFolderDelete: false, menu: null })
+
+  renderFolderContextMenu = () => {
+    const { folderId, x, y, ifConfirmingDelete } = this.state.folderContextMenu;
+    const folder = this.state.folders.find((f) => f.id === folderId);
+    if (!folder) return null;
+    const style = {
+      ...(x > window.innerWidth - 260 ? { right: window.innerWidth - x } : { left: x }),
+      ...(y > window.innerHeight / 2 ? { bottom: window.innerHeight - y } : { top: y })
+    };
+    return <div className="page-menu folder-context-menu" role="menu" style={style}>
+      {
+        ifConfirmingDelete ?
+          this.renderFolderDeleteQuestion(folder, this.closeFolderContextMenu) :
+          this.renderFolderOptions(folder, () => this.setState((state) => ({ folderContextMenu: { ...state.folderContextMenu, ifConfirmingDelete: true } })))
+      }
+    </div>;
   }
 
   load = () =>
@@ -537,6 +570,7 @@ class Page_pdfs extends React.Component {
         <button type="button" role="menuitem" onClick={() => { close(); this.setState({ ifRenamingBooks: true }); }}>Rename all books</button>
       }
       renderFolderMenuItems={this.renderFocusMenuItem}
+      onFolderContextMenu={this.openFolderContextMenu}
       renderNewItemsInside={() => null}
       renderMark={() => null}
       renderMarkAfter={(folder) => this.props.Settings.focusedBookFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}
@@ -804,6 +838,8 @@ class Page_pdfs extends React.Component {
               ) :
             <ul className="pdfs">{pdfs.map(this.renderPdf)}</ul>
           }
+
+          {this.state.folderContextMenu && this.renderFolderContextMenu()}
 
           {
             this.state.ifRenamingBooks &&
