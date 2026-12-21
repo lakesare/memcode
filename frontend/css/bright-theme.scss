@@ -1011,7 +1011,14 @@ body.-bright-theme main .container.pdfs-page{
             &:hover, &.-current{ background: rgba(214, 186, 175, 0.55); }
             &.back{ color: rgb(118, 100, 86); }
             i{ color: rgb(118, 100, 86); }
-            &.mark-read i{ color: rgb(40, 150, 110); }
+            &.mark-done{
+              .done-check i{ color: rgb(40, 150, 110); }
+              .done-check::before{ box-shadow: inset 0 0 0 1.5px rgba(65, 52, 44, 0.4); }
+              &[aria-checked="false"]:hover{
+                background: rgba(40, 150, 110, 0.12);
+                .done-check::before{ box-shadow: inset 0 0 0 1.5px rgb(40, 150, 110); }
+              }
+            }
             &.danger-text{ color: rgb(190, 60, 50); }
             &.danger-text i{ color: rgb(190, 60, 50); }
             &.danger-text:hover{ background: rgba(190, 60, 50, 0.1); }

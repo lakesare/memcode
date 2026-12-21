@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import Tippy from '@tippyjs/react/headless';
+import Icon from '~/components/Icon';
 import offlineApi from '~/services/offline/offlineApi';
 import readerCache from '~/services/offline/readerCache';
-import Icon from '~/components/Icon';
 import { loadPdf } from '~/services/pdf/loadPdf';
 import { layOutEpub } from '~/services/epub/loadEpub';
 import {
@@ -207,13 +207,13 @@ class PdfReader extends React.Component {
   save = (method, body) =>
     offlineApi.PdfApi[method](false, body, { pdfId: this.props.pdfId })
 
-  showToast = (text) => {
+  showToast = (text, kind) => {
     clearTimeout(this.toastTimeout);
-    this.setState({ toast: text });
+    this.setState({ toast: { text, kind } });
     this.toastTimeout = setTimeout(() => this.setState({ toast: null }), 5000);
   }
 
-  saveFailed = () => this.showToast("Couldn't save that change - check your connection.")
+  saveFailed = () => this.showToast("Couldn't save that change - check your connection.", 'error')
 
   // ___tools
   selectColor = (color) => {
@@ -607,9 +607,8 @@ class PdfReader extends React.Component {
   nOfNewlyReadPages = () => (this.state.hiddenPages ? [...this.state.fullyReadPages].filter((page) => !this.state.hiddenPages.has(page)).length : 0)
 
   markDone = (done) => {
-    this.setState((state) => ({ pdf: { ...state.pdf, doneAt: done ? new Date().toISOString() : null }, ifMoreMenuOpen: false }));
+    this.setState((state) => ({ pdf: { ...state.pdf, doneAt: done ? new Date().toISOString() : null } }));
     this.save('updatePdf', { pdfId: this.state.pdf.id, done }).catch(this.saveFailed);
-    this.showToast(done ? 'Marked as done' : 'Marked as not done');
   }
 
   chooseTrimMode = (mode) => {
@@ -956,11 +955,10 @@ class PdfReader extends React.Component {
           {
             this.state.ifMoreMenuOpen &&
             <span className="more-menu" role="menu">
-              {
-                this.state.pdf.doneAt ?
-                  <button type="button" role="menuitem" onClick={() => this.markDone(false)}>Not done</button> :
-                  <button type="button" role="menuitem" className="mark-read" onClick={() => this.markDone(true)}>Done<Icon name="check_circle"/></button>
-              }
+              <button type="button" role="menuitemcheckbox" aria-checked={!!this.state.pdf.doneAt} className="mark-done" onClick={() => this.markDone(!this.state.pdf.doneAt)}>
+                Done
+                <span className="done-check">{this.state.pdf.doneAt && <Icon name="check_circle"/>}</span>
+              </button>
               <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
                 Progress bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>
               </button>
@@ -1191,7 +1189,10 @@ class PdfReader extends React.Component {
           onClose={() => this.setState({ flashcardDraft: null })}
         />
       }
-      {this.state.toast && <div className="toast" role="status">{this.state.toast}</div>}
+      {
+        this.state.toast &&
+        <div className={`toast ${this.state.toast.kind === 'error' ? '-error' : ''}`} role="status">{this.state.toast.text}</div>
+      }
       {this.props.footer}
     </div>
 }

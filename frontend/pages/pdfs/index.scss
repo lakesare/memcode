@@ -552,9 +552,27 @@
                 &.danger-text{ color: #ff9a8f; }
                 &.danger-text i{ color: #ff9a8f; }
                 &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
-                &.mark-read{
-                  i{ color: rgb(56, 190, 155); }
-                  &:hover{ background: rgba(56, 190, 155, 0.14); }
+                &.mark-done{
+                  .done-check{
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 18px;
+                    height: 18px;
+                    i{ color: rgb(56, 190, 155); }
+                    &:empty::before{
+                      content: '';
+                      width: 15px;
+                      height: 15px;
+                      border-radius: 50%;
+                      box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+                      transition: box-shadow 120ms;
+                    }
+                  }
+                  &[aria-checked="false"]:hover{
+                    background: rgba(56, 190, 155, 0.14);
+                    .done-check::before{ box-shadow: inset 0 0 0 1.5px rgb(56, 190, 155); }
+                  }
                 }
               }
             }

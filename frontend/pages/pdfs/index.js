@@ -401,7 +401,7 @@ class Page_pdfs extends React.Component {
   }
 
   markDone = (pdfId, done) => {
-    this.setState((state) => ({ menu: null, pdfs: state.pdfs.map((p) => (p.id === pdfId ? { ...p, doneAt: done ? new Date().toISOString() : null } : p)) }));
+    this.setState((state) => ({ menu: state.ifShowingDone ? state.menu : null, pdfs: state.pdfs.map((p) => (p.id === pdfId ? { ...p, doneAt: done ? new Date().toISOString() : null } : p)) }));
     offlineApi.PdfApi.updatePdf(false, { pdfId, done }, { pdfId }).catch(this.load);
   }
 
@@ -653,11 +653,9 @@ class Page_pdfs extends React.Component {
             </button>
           </> :
           <>
-            {
-              pdf.doneAt ?
-                <button type="button" role="menuitem" onClick={() => this.markDone(pdf.id, false)}><Icon name="undo"/>Not done</button> :
-                <button type="button" role="menuitem" className="mark-read" onClick={() => this.markDone(pdf.id, true)}><Icon name="check_circle"/>Done</button>
-            }
+            <button type="button" role="menuitemcheckbox" aria-checked={!!pdf.doneAt} className="mark-done" onClick={() => this.markDone(pdf.id, !pdf.doneAt)}>
+              <span className="done-check">{pdf.doneAt && <Icon name="check_circle"/>}</span>Done
+            </button>
             <button type="button" role="menuitem" onClick={() => this.startRename(pdf)}><Icon name="edit"/>Rename</button>
             <button type="button" role="menuitem" onClick={() => this.setState({ menu: { pdfId: pdf.id, view: 'move' } })}><Icon name="drive_file_move"/>Move to folder</button>
             {pdf.sourceUrl && <button type="button" role="menuitem" onClick={() => this.copySourceUrl(pdf)}><Icon name="link"/>{this.state.menu.ifCopied ? 'Copied' : 'Copy URL'}</button>}

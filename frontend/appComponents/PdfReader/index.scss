@@ -422,12 +422,30 @@
             text-align: left;
             cursor: pointer;
             &:hover{ background: rgba(255, 255, 255, 0.07); }
-            &.mark-read{
-              i{
-                color: rgb(56, 190, 155);
-                font-size: 18px;
+            &.mark-done{
+              .done-check{
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                height: 18px;
+                i{
+                  font-size: 18px;
+                  color: rgb(56, 190, 155);
+                }
+                &:empty::before{
+                  content: '';
+                  width: 15px;
+                  height: 15px;
+                  border-radius: 50%;
+                  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+                  transition: box-shadow 120ms;
+                }
               }
-              &:hover{ background: rgba(56, 190, 155, 0.14); }
+              &[aria-checked="false"]:hover{
+                background: rgba(56, 190, 155, 0.14);
+                .done-check::before{ box-shadow: inset 0 0 0 1.5px rgb(56, 190, 155); }
+              }
             }
             &.sub-action{
               height: 32px;
@@ -719,12 +737,14 @@
     transform: translateX(-50%);
     z-index: 30;
     max-width: calc(100% - 32px);
-    padding: 10px 16px;
-    border-radius: 8px;
-    background: #d81e47;
+    padding: 11px 18px;
+    border-radius: 9px;
+    background: #1f2340;
     color: #fff;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 400;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    &.-error{ background: rgb(184, 56, 74); }
   }
 
   @media (max-width: 900px){
