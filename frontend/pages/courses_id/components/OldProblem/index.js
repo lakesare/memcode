@@ -230,6 +230,9 @@ class OldProblem extends React.Component {
     return this.props.index;
   }
 
+  displayedNumber = () =>
+    (this.props.flashcardOrder ? this.props.problems.length - this.props.index : this.props.index + 1)
+
   isContentEmpty = () => {
     const content = this.props.problem.content;
     return !content.explanation && !content.answer && !content.content;
@@ -320,7 +323,7 @@ class OldProblem extends React.Component {
             updateIdsOfCheckedProblems={this.props.updateIdsOfCheckedProblems}
             apiSave={this.apiSave}
             ifChecked={this.ifChecked()}
-            flashcardOrder={this.props.flashcardOrder}
+            number={this.displayedNumber()}
             lastClickedIndex={this.props.lastClickedIndex}
             setLastClickedIndex={this.props.setLastClickedIndex}
             dragHandleProps={provided.dragHandleProps}
@@ -363,7 +366,7 @@ class OldProblem extends React.Component {
         />
 
         <section className="checkbox">
-          {this.getCheckboxIndex() + 1}
+          {this.displayedNumber()}
         </section>
       </div>
   )

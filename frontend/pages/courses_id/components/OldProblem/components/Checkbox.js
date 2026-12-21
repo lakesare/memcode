@@ -7,7 +7,7 @@ class Checkbox extends React.Component {
     updateIdsOfCheckedProblems: PropTypes.func.isRequired,
     apiSave: PropTypes.func.isRequired,
     ifChecked: PropTypes.bool.isRequired,
-    flashcardOrder: PropTypes.bool.isRequired,
+    number: PropTypes.number.isRequired,
     lastClickedIndex: PropTypes.number,
     setLastClickedIndex: PropTypes.func.isRequired,
     dragHandleProps: PropTypes.object,
@@ -79,10 +79,6 @@ class Checkbox extends React.Component {
   }
 
   render = () => {
-    const checkboxNumber = this.props.flashcardOrder ?
-      this.props.problems.length - this.props.index :
-      this.props.index + 1;
-
     const ifRangeSelectIsAvailable = this.props.isShiftPressed && this.props.idsOfCheckedProblems.length > 0;
     const isAnchor = this.props.lastClickedIndex === this.props.index;
     let isInRange = false;
@@ -112,7 +108,7 @@ class Checkbox extends React.Component {
         {...(this.props.dragHandleProps || {})}
         tabIndex={-1}
       >
-        {checkboxNumber}
+        {this.props.number}
       </section>
     );
   }
