@@ -93,6 +93,7 @@ class Page_pdfs extends React.Component {
   }
 
   componentDidUpdate = (prevProps, prevState) => {
+    if (this.state.folderContextMenu) this.placeFolderContextMenu();
     if (this.state.selectedFolder !== null && this.state.selectedFolder !== folderInSearch(this.props.location.search)) {
       const params = new URLSearchParams(this.props.location.search);
       params.set('folder', this.state.selectedFolder === 'everything' ? 'all' : this.state.selectedFolder);
@@ -185,15 +186,23 @@ class Page_pdfs extends React.Component {
   openFolderContextMenu = (folder, event) =>
     this.setState({ folderContextMenu: { folderId: folder.id, x: event.clientX, y: event.clientY }, ifPageMenuOpen: false, ifConfirmingFolderDelete: false, menu: null })
 
+  placeFolderContextMenu = () => {
+    const menu = this.folderContextMenuEl;
+    if (!menu) return;
+    const { x, y } = this.state.folderContextMenu;
+    const ifFitsBelow = y + menu.offsetHeight + 8 <= window.innerHeight;
+    const ifFitsRight = x + menu.offsetWidth + 8 <= window.innerWidth;
+    menu.style.top = ifFitsBelow ? `${y}px` : '';
+    menu.style.bottom = ifFitsBelow ? '' : `${window.innerHeight - y}px`;
+    menu.style.left = ifFitsRight ? `${x}px` : '';
+    menu.style.right = ifFitsRight ? '' : `${window.innerWidth - x}px`;
+  }
+
   renderFolderContextMenu = () => {
-    const { folderId, x, y, ifConfirmingDelete } = this.state.folderContextMenu;
+    const { folderId, ifConfirmingDelete } = this.state.folderContextMenu;
     const folder = this.state.folders.find((f) => f.id === folderId);
     if (!folder) return null;
-    const style = {
-      ...(x > window.innerWidth - 260 ? { right: window.innerWidth - x } : { left: x }),
-      ...(y > window.innerHeight / 2 ? { bottom: window.innerHeight - y } : { top: y })
-    };
-    return <div className="page-menu folder-context-menu" role="menu" style={style}>
+    return <div className="page-menu folder-context-menu" role="menu" ref={(menu) => { this.folderContextMenuEl = menu; }}>
       {
         ifConfirmingDelete ?
           this.renderFolderDeleteQuestion(folder, this.closeFolderContextMenu) :
@@ -571,6 +580,7 @@ class Page_pdfs extends React.Component {
       }
       renderFolderMenuItems={this.renderFocusMenuItem}
       onFolderContextMenu={this.openFolderContextMenu}
+      contextMenuFolderId={this.state.folderContextMenu ? this.state.folderContextMenu.folderId : undefined}
       renderNewItemsInside={() => null}
       renderMark={() => null}
       renderMarkAfter={(folder) => this.props.Settings.focusedBookFolderId === folder.id && <span className="focus-dot" aria-label="Focused"/>}

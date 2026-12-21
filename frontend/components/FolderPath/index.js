@@ -37,6 +37,7 @@ class FolderPath extends React.Component {
     renderGeneralMenuItems: PropTypes.func.isRequired,
     renderFolderMenuItems: PropTypes.func.isRequired,
     onFolderContextMenu: PropTypes.func,
+    contextMenuFolderId: PropTypes.number,
     renderNewItemsInside: PropTypes.func.isRequired,
     renderMark: PropTypes.func.isRequired,
     renderMarkAfter: PropTypes.func.isRequired,
@@ -389,7 +390,7 @@ class FolderPath extends React.Component {
     }
     return <div
       key={folder.id}
-      className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''}`}
+      className={`list-row ${selected === folder.id ? '-active' : ''} ${this.selectedPathIds().includes(folder.id) ? '-on-path' : ''} ${this.props.contextMenuFolderId === folder.id ? '-context-menu-open' : ''}`}
       style={{ paddingLeft: depth * 24 }}
     >
       <button

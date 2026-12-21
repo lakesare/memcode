@@ -205,7 +205,7 @@
       align-items: center;
       border-radius: 7px;
       // [claude comment] the whole row lights up - its buttons have no background of their own
-      &:hover{ background: rgba(255, 255, 255, 0.08); }
+      &:hover, &.-context-menu-open{ background: rgba(255, 255, 255, 0.08); }
       &.-active{ background: rgba(255, 255, 255, 0.14); }
       &.-on-path > .row-name .name{ font-weight: 600; }
       > button:hover{ background: transparent; }
@@ -291,7 +291,7 @@
           }
         }
         &.-on-path > .row-name .name{ font-weight: inherit; }
-        &:hover > .row-name{ color: #fff; }
+        &:hover > .row-name, &.-context-menu-open > .row-name{ color: #fff; }
         &.-active{
           background: rgba(255, 255, 255, 0.1);
           > .row-name{ color: #fff; }

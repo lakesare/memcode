@@ -831,7 +831,7 @@ body.-bright-theme{
       }
     }
     .folder-list .list-row{
-      &:hover{ background: rgba(214, 186, 175, 0.55); }
+      &:hover, &.-context-menu-open{ background: rgba(214, 186, 175, 0.55); }
       > button:hover{ background: transparent; }
       .count{ color: rgb(118, 100, 86); }
       .count.-due{ color: variables.$review-button-color; }
@@ -855,7 +855,7 @@ body.-bright-theme{
           color: rgb(65, 52, 44);
           .count{ color: rgb(150, 132, 118); }
         }
-        &:hover > .row-name{ color: rgb(26, 18, 13); }
+        &:hover > .row-name, &.-context-menu-open > .row-name{ color: rgb(26, 18, 13); }
         &.-active{
           > .row-name{ color: rgb(250, 246, 243); }
           > .row-name .count{ color: rgba(250, 246, 243, 0.6); }
