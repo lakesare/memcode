@@ -1264,9 +1264,16 @@ body.-bright-theme{
       background: rgb(244, 239, 231) !important;
       color: rgb(90, 74, 62) !important;
     }
-    blockquote{
+    blockquote, [data-quote]{
       background: rgba(120, 96, 66, 0.05) !important;
-      border-left-color: rgba(120, 96, 66, 0.2);
+      box-shadow: -1px 0 0 rgba(120, 96, 66, 0.2);
+    }
+    .ql-code-block-container:has(> [data-quote]){
+      box-shadow: -1px 0 0 rgba(120, 96, 66, 0.2);
+      > [data-quote]{
+        background: none !important;
+        box-shadow: none;
+      }
     }
   }
 }

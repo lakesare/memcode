@@ -120,18 +120,35 @@
     ol{
       list-style-type: decimal;
     }
-    blockquote{
+    blockquote, [data-quote]{
       font-size: 14px;
-      border-left: 1px solid rgba(206, 199, 245, 0.62);
+      // [claude comment] the space before the text is a transparent border rather than padding, so a quoted nested list item keeps the padding-left of its .ql-indent-N class
+      border-left: 16px solid transparent;
+      box-shadow: -1px 0 0 rgba(206, 199, 245, 0.62);
       background: rgba(21, 23, 45, 0.38) !important;
-      padding: 4px 16px;
-
-      // [claude comment] quill makes every quote line its own <blockquote>, so consecutive ones drop the padding between them to form one box
-      & + blockquote{
-        padding-top: 0;
-      }
-      &:has(+ blockquote){
-        padding-bottom: 0;
+      padding-top: 4px;
+      padding-right: 16px;
+      padding-bottom: 4px;
+    }
+    // [claude comment] every quoted line is its own element, and quoted list items sit inside an <ol>, so consecutive quoted lines drop the padding between them to form one box
+    blockquote + blockquote, [data-quote] + [data-quote], [data-quote] + ol > [data-quote]:first-child, ol:has(> [data-quote]:last-child) + [data-quote]{
+      padding-top: 0;
+    }
+    blockquote:has(+ blockquote), [data-quote]:has(+ [data-quote]), [data-quote]:has(+ ol > [data-quote]:first-child), ol:has(+ [data-quote]) > [data-quote]:last-child{
+      padding-bottom: 0;
+    }
+    .ql-code-block-container:has(> [data-quote]){
+      margin: 0;
+      padding: 5px 16px;
+      border-radius: 0;
+      font-size: 13.3px;
+      box-shadow: -1px 0 0 rgba(206, 199, 245, 0.62);
+      > [data-quote]{
+        font-size: inherit;
+        border-left: none;
+        box-shadow: none;
+        background: none !important;
+        padding: 0;
       }
     }
 
@@ -147,5 +164,8 @@
     padding-right: 10px;
     line-height: 20px;
     color: rgb(172, 181, 218);
+  }
+  > .ql-container > .ql-editor.ql-blank:has([data-quote])::before{
+    content: none;
   }
 }
