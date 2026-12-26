@@ -1,0 +1,159 @@
+:local(.moreMenu){
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 9px;
+  background: #1f2340;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  > button{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    height: 40px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 300;
+    text-align: left;
+    cursor: pointer;
+    &:hover{ background: rgba(255, 255, 255, 0.07); }
+    &.mark-done{
+      .done-check{
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        i{
+          font-size: 18px;
+          color: rgb(56, 190, 155);
+        }
+        &:empty::before{
+          content: '';
+          width: 15px;
+          height: 15px;
+          border-radius: 50%;
+          box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+        }
+      }
+      // [claude comment] the same green as the Done row of a book's menu on /books, a step lighter than the done book's green there
+      &[aria-checked="true"]{
+        background: rgb(36, 61, 72);
+        &:hover{ background: rgb(43, 67, 79); }
+      }
+    }
+    &.search svg{
+      width: 18px;
+      height: 18px;
+    }
+    &.sub-action{
+      height: 32px;
+      margin-top: -6px;
+      padding-left: 22px;
+      color: #6aaeff;
+      font-size: 13px;
+      font-weight: 300;
+    }
+    .value{
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 300;
+      color: rgba(255, 255, 255, 0.6);
+      svg{
+        transition: transform 0.15s;
+        &.-open{ transform: rotate(180deg); }
+      }
+    }
+  }
+  .theme-row{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    height: 40px;
+    padding: 0 4px 0 10px;
+    font-size: 14px;
+    font-weight: 300;
+    .segmented{
+      margin: 0;
+      button{
+        flex: none;
+        height: 28px;
+        padding: 0 9px;
+      }
+    }
+  }
+  .text-size{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    height: 40px;
+    padding: 0 4px 0 10px;
+    font-size: 14px;
+    font-weight: 300;
+    .stepper{
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      button{
+        width: 36px;
+        height: 32px;
+        border: none;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 400;
+        cursor: pointer;
+        &:hover{ background: rgba(255, 255, 255, 0.14); }
+        &:disabled{ opacity: 0.35; cursor: default; }
+      }
+      .value{
+        min-width: 28px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 13px;
+        font-weight: 300;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+  .segmented{
+    display: flex;
+    gap: 2px;
+    margin: 2px 6px 6px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.22);
+    button{
+      flex: 1;
+      height: 32px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.7);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 300;
+      cursor: pointer;
+      &:hover{ color: #fff; }
+      &.-active{ background: rgba(255, 255, 255, 0.16); color: #fff; }
+    }
+  }
+}

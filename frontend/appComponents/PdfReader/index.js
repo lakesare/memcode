@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import Tippy from '@tippyjs/react/headless';
-import Icon from '~/components/Icon';
 import offlineApi from '~/services/offline/offlineApi';
 import readerCache from '~/services/offline/readerCache';
 import { loadPdf } from '~/services/pdf/loadPdf';
@@ -20,6 +19,7 @@ import { markedTextOf } from '~/services/pdf/markedText';
 import PdfPlaces, { PlaceSnippet, groupIntoPlaces, preloadSnapshots, forgetSnapshots } from '~/components/PdfPlaces';
 import READER_THEMES from '~/services/pdf/readerThemes';
 import icons from './icons';
+import MoreMenu from './components/MoreMenu';
 
 import css from './index.scss';
 
@@ -43,8 +43,6 @@ const writeSetting = (key, value) => {
 
 const UNDO_GROUP_MS = 600;
 const UNDO_LIMIT = 100;
-
-const TRIM_MODE_NAMES = { off: 'Off', auto: 'Auto', manual: 'Manual' };
 
 const newId = () => (
   window.crypto && crypto.randomUUID ?
@@ -100,7 +98,6 @@ class PdfReader extends React.Component {
     fullyReadPages: new Set(),
     ifFingerDrawing: readSetting('ifFingerDrawing', false),
     theme: READER_THEMES[readSetting('theme', 'paper')] ? readSetting('theme', 'paper') : 'paper',
-    ifTrimOptionsOpen: false,
     // [claude comment] the search result shown on the page: { page, rects, key }
     searchMark: null,
     // [claude comment] { "<page>": color } for page numbers coloured in the page grid, saved with the book
@@ -607,6 +604,11 @@ class PdfReader extends React.Component {
     this.save('updatePdf', { pdfId: this.state.pdf.id, done }).catch(this.saveFailed);
   }
 
+  setTheme = (theme) => {
+    this.setState({ theme });
+    writeSetting('theme', theme);
+  }
+
   chooseTrimMode = (mode) => {
     if (mode === 'manual') {
       this.setState({ openMenu: null });
@@ -677,7 +679,7 @@ class PdfReader extends React.Component {
   redo = () => this.replay(this.redoStack, this.undoStack, 'redo')
 
   togglePanel = (panel) => this.setState((state) => ({ openPanel: state.openPanel === panel ? null : panel, openMenu: null, bookmarkPopover: null }))
-  toggleMenu  = (menu)  => this.setState((state) => ({ openMenu: state.openMenu === menu ? null : menu, ifTrimOptionsOpen: false }))
+  toggleMenu  = (menu)  => this.setState((state) => ({ openMenu: state.openMenu === menu ? null : menu }))
   openSearch  = ()      => this.setState({ openPanel: 'search', openMenu: null, bookmarkPopover: null })
 
   onKeyDown = (event) => {
@@ -948,83 +950,25 @@ class PdfReader extends React.Component {
           </button>
           {
             this.state.openMenu === 'more' &&
-            <span className="more-menu" role="menu">
-              <button type="button" role="menuitemcheckbox" aria-checked={!!this.state.pdf.doneAt} className="mark-done" onClick={() => this.markDone(!this.state.pdf.doneAt)}>
-                Done
-                <span className="done-check">{this.state.pdf.doneAt && <Icon name="check_circle"/>}</span>
-              </button>
-              <button type="button" role="menuitem" className="search" onClick={this.openSearch}>
-                Search<span className="value">{icons.search}</span>
-              </button>
-              <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
-                Progress bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>
-              </button>
-              <button type="button" role="menuitemcheckbox" aria-checked={!!this.state.hiddenPages} onClick={this.toggleReadPagesHidden}>
-                Hide read pages<span className="value">{this.state.hiddenPages ? 'on' : 'off'}</span>
-              </button>
-              {
-                this.nOfNewlyReadPages() > 0 &&
-                <button type="button" role="menuitem" className="sub-action" onClick={this.onHideReadPagesClick}>
-                  Hide {this.nOfNewlyReadPages()} newly read {this.nOfNewlyReadPages() === 1 ? 'page' : 'pages'}
-                </button>
-              }
-              <span className="theme-row">
-                Theme
-                <span className="segmented" role="radiogroup" aria-label="Theme">
-                  {Object.keys(READER_THEMES).map((theme) =>
-                    <button
-                      type="button"
-                      role="radio"
-                      key={theme}
-                      className={this.state.theme === theme ? '-active' : ''}
-                      aria-checked={this.state.theme === theme}
-                      onClick={() => { this.setState({ theme }); writeSetting('theme', theme); }}
-                    >
-                      {READER_THEMES[theme].name}
-                    </button>
-                  )}
-                </span>
-              </span>
-              {
-                this.state.epubIndex &&
-                <span className="text-size">
-                  Text size
-                  <span className="stepper">
-                    <button type="button" onClick={() => this.changeTextSize(-1)} disabled={this.state.textSize <= TEXT_SIZES[0] || !!this.state.relayout} aria-label="Smaller text">A−</button>
-                    <span className="value">{this.state.textSize}</span>
-                    <button type="button" onClick={() => this.changeTextSize(1)} disabled={this.state.textSize >= TEXT_SIZES[TEXT_SIZES.length - 1] || !!this.state.relayout} aria-label="Bigger text">A+</button>
-                  </span>
-                </span>
-              }
-              <button
-                type="button"
-                aria-expanded={this.state.ifTrimOptionsOpen}
-                onClick={() => this.setState((state) => ({ ifTrimOptionsOpen: !state.ifTrimOptionsOpen }))}
-              >
-                Trim margins
-                <span className="value">
-                  {TRIM_MODE_NAMES[this.state.trim.mode].toLowerCase()}
-                  <svg className={this.state.ifTrimOptionsOpen ? '-open' : ''} viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                </span>
-              </button>
-              {
-                this.state.ifTrimOptionsOpen &&
-                <span className="segmented" role="radiogroup" aria-label="Trim margins">
-                  {['off', 'auto', 'manual'].map((mode) =>
-                    <button
-                      type="button"
-                      role="radio"
-                      key={mode}
-                      className={this.state.trim.mode === mode ? '-active' : ''}
-                      aria-checked={this.state.trim.mode === mode}
-                      onClick={() => this.chooseTrimMode(mode)}
-                    >
-                      {TRIM_MODE_NAMES[mode]}
-                    </button>
-                  )}
-                </span>
-              }
-            </span>
+            <MoreMenu
+              pdf={this.state.pdf}
+              onMarkDone={this.markDone}
+              onOpenSearch={this.openSearch}
+              ifReadBarsShown={this.state.ifReadBarsShown}
+              onToggleReadBars={this.toggleReadBars}
+              ifReadPagesHidden={!!this.state.hiddenPages}
+              nOfNewlyReadPages={this.nOfNewlyReadPages()}
+              onToggleReadPagesHidden={this.toggleReadPagesHidden}
+              onHideReadPages={this.onHideReadPagesClick}
+              theme={this.state.theme}
+              onThemeChange={this.setTheme}
+              ifEpub={!!this.state.epubIndex}
+              textSize={this.state.textSize}
+              ifTextSizeDisabled={!!this.state.relayout}
+              onTextSizeChange={this.changeTextSize}
+              trimMode={this.state.trim.mode}
+              onTrimModeChange={this.chooseTrimMode}
+            />
           }
         </span>
       </div>
