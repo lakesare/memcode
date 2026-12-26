@@ -9,6 +9,7 @@ import quoteHandler            from '~/services/quill/handlers/quoteHandler';
 import superScriptHandler      from '~/services/quill/handlers/superScriptHandler';
 import subScriptHandler        from '~/services/quill/handlers/subScriptHandler';
 import formulaHandler        from '~/services/quill/handlers/formulaHandler';
+import clearFormattingHandler  from '~/services/quill/handlers/clearFormattingHandler';
 import dollarsToFormulaHandler from '~/services/quill/handlers/dollarsToFormulaHandler';
 import { exitInlineFormatOnArrowRight, exitInlineFormatOnArrowLeft } from '~/services/quill/handlers/exitInlineFormatHandler';
 import { exitBlockFormatOnArrowDown, exitBlockFormatOnArrowUp } from '~/services/quill/handlers/exitBlockFormatHandler';
@@ -271,6 +272,7 @@ class Editor extends React.Component {
       handlers: {
         ...this.props.toolbarHandlers,
         formula: formulaHandler,
+        clean: clearFormattingHandler,
         image: function uploadImageHandlerWrapper() {
           uploadImageHandler(this.quillRef.current.getEditor(), {
             onSuccess: this.onBlur,
