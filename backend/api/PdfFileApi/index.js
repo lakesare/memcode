@@ -156,7 +156,6 @@ router.post(
             for (const { id, anchor } of result.flashcardUpdates) {
               await trx('pdfFlashcard').where({ id, pdfId: pdf.id }).update({ anchor: JSON.stringify(anchor) });
             }
-            if (result.pdfChanges.currentAnchor) changes.currentAnchor = JSON.stringify(result.pdfChanges.currentAnchor);
             changes.pageColors = JSON.stringify(result.pdfChanges.pageColors);
             summary.moved = result.highlightUpdates.length + result.bookmarkUpdates.length + result.flashcardUpdates.length;
             summary.split = result.highlightInserts.length;

@@ -69,12 +69,12 @@ test('getPdf - a flashcard added offline shows in the book, and the book gets it
   assert.equal(added.pdf.courseId, -5);
 });
 
-test('getPdf - setAnchors ties the marks and the reading position to the text', () => {
+test('getPdf - setAnchors ties the marks and the page colours to the text', () => {
   const anchor = { c: 2, s: 10, e: 20 };
-  const anchored = changeGetPdf(bookPayload(), 'setAnchors', { pdfId: 7, highlights: [{ id: 'h1', anchor }], bookmarks: [], currentAnchor: { c: 1, o: 0 } });
+  const anchored = changeGetPdf(bookPayload(), 'setAnchors', { pdfId: 7, highlights: [{ id: 'h1', anchor }], bookmarks: [], pageColors: { '1:0': 'red' } });
   assert.deepEqual(anchored.highlights[0].anchor, anchor);
   assert.equal(anchored.bookmarks[0].anchor, null);
-  assert.deepEqual(anchored.pdf.currentAnchor, { c: 1, o: 0 });
+  assert.deepEqual(anchored.pdf.pageColors, { '1:0': 'red' });
 });
 
 // [claude comment] the book list: 1 and 2 in folder 10, 3 in no folder

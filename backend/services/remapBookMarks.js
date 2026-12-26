@@ -75,7 +75,6 @@ const remapBookMarks = (remap, { pdf, highlights, bookmarks, flashcards }) => {
   flashcards.filter((flashcard) => flashcard.anchor && chapterOf(remap, flashcard.anchor.c)).forEach((flashcard) => {
     result.flashcardUpdates.push({ id: flashcard.id, anchor: { ...flashcard.anchor, ...positionOf(remap, flashcard.anchor) } });
   });
-  if (pdf.currentAnchor && chapterOf(remap, pdf.currentAnchor.c)) result.pdfChanges.currentAnchor = positionOf(remap, pdf.currentAnchor);
   const pageColors = {};
   Object.entries(pdf.pageColors || {}).forEach(([key, color]) => {
     const [c, o] = key.split(':').map(Number);
