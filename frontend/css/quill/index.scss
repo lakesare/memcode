@@ -99,16 +99,17 @@
     pre.ql-syntax, .ql-code-block-container, code{
       background: rgba(183, 225, 246, 0.06) !important;
       color: rgb(167, 209, 219) !important;
-      font-size: 0.95em;
       white-space: pre-wrap;
       border-radius: 3px;
     }
     pre.ql-syntax, .ql-code-block-container{
       margin: 5px 0;
       padding: 5px 10px;
+      font-size: 0.88em;
     }
     code{
       padding: 2px 4px;
+      font-size: 0.85em;
     }
 
     sup, sub{
@@ -129,9 +130,6 @@
       padding-top: 4px;
       padding-right: 16px;
       padding-bottom: 4px;
-      code{
-        font-size: 0.85em;
-      }
     }
     // [claude comment] every quoted line is its own element, and quoted list items sit inside an <ol>, so consecutive quoted lines drop the padding between them to form one box
     blockquote + blockquote, [data-quote] + [data-quote], [data-quote] + ol > [data-quote]:first-child, ol:has(> [data-quote]:last-child) + [data-quote]{
