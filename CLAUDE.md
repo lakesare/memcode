@@ -96,7 +96,7 @@ These are injected by the `injectResponseTypes` middleware.
 
 ### Frontend Architecture (React/Redux)
 - **Entry Point**: `frontend/index.js` - React app with Redux store
-- **Build System**: Webpack with separate dev/production configs
+- **Build System**: esbuild, configured in `frontend/esbuild.config.js`
 - **State Management**: Redux with connected components
 - **Routing**: React Router for SPA navigation
 - **Path Aliases**: Uses `~/` for frontend imports
