@@ -129,6 +129,9 @@
       padding-top: 4px;
       padding-right: 16px;
       padding-bottom: 4px;
+      code{
+        font-size: 0.85em;
+      }
     }
     // [claude comment] every quoted line is its own element, and quoted list items sit inside an <ol>, so consecutive quoted lines drop the padding between them to form one box
     blockquote + blockquote, [data-quote] + [data-quote], [data-quote] + ol > [data-quote]:first-child, ol:has(> [data-quote]:last-child) + [data-quote]{
@@ -139,9 +142,11 @@
     }
     .ql-code-block-container:has(> [data-quote]){
       margin: 0;
-      padding: 5px 16px;
+      padding: 5px 16px 5px 10px;
+      border-left: 16px solid transparent;
       border-radius: 0;
-      font-size: 13.3px;
+      background: linear-gradient(rgba(183, 225, 246, 0.06), rgba(183, 225, 246, 0.06)) padding-box, rgba(21, 23, 45, 0.38) border-box !important;
+      font-size: 12.3px;
       box-shadow: -1px 0 0 rgba(206, 199, 245, 0.62);
       > [data-quote]{
         font-size: inherit;
