@@ -225,10 +225,6 @@
         cursor: pointer;
         touch-action: manipulation;
 
-        .label{
-          font-size: 13px;
-          font-weight: 600;
-        }
         @media (hover: hover) and (pointer: fine){
           &:not(:disabled):hover{ background: rgba(255, 255, 255, 0.07); }
         }
@@ -775,8 +771,5 @@
         justify-content: space-between;
       }
     }
-  }
-  @media (max-width: 560px){
-    > .toolbar .center .tool .label{ display: none; }
   }
 }

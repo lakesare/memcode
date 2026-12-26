@@ -80,8 +80,8 @@ class PdfReader extends React.Component {
 
     viewedPage: 1,
     focus: this.props.focus || null,
-    ifPlacesOpen: false,
-    ifColorMenuOpen: false,
+    openPanel: null,
+    openMenu: null,
     bookmarkPopover: null,
     highlightMenu: null,
     flashcardDraft: null,
@@ -91,20 +91,16 @@ class PdfReader extends React.Component {
     ifLongPressDrawing: false,
     nOfRedos: 0,
     flashcards: [],
-    ifFlashcardsOpen: false,
     selectedBookmark: null,
     toast: null,
     // [claude comment] per book, in this browser only: { mode: 'off' | 'auto' | 'manual', manual: [left, right] | null }
     trim: readSetting(`trim.${this.props.pdfId}`, { mode: 'off', manual: null }),
-    ifMoreMenuOpen: false,
     ifReadBarsShown: readSetting('ifReadBarsShown', true),
     hiddenPages: null,
     fullyReadPages: new Set(),
     ifFingerDrawing: readSetting('ifFingerDrawing', false),
     theme: READER_THEMES[readSetting('theme', 'paper')] ? readSetting('theme', 'paper') : 'paper',
     ifTrimOptionsOpen: false,
-    ifPageGridOpen: false,
-    ifSearchOpen: false,
     // [claude comment] the search result shown on the page: { page, rects, key }
     searchMark: null,
     // [claude comment] { "<page>": color } for page numbers coloured in the page grid, saved with the book
@@ -128,7 +124,7 @@ class PdfReader extends React.Component {
     if (this.props.focus && (!prevProps.focus || prevProps.focus.key !== this.props.focus.key)) {
       this.setState({ focus: this.props.focus, bookmarkPopover: null });
     }
-    const ifReadSegmentsNeeded = (state) => state.ifPageGridOpen || (state.ifMoreMenuOpen && !!state.hiddenPages);
+    const ifReadSegmentsNeeded = (state) => state.openMenu === 'pageGrid' || (state.openMenu === 'more' && !!state.hiddenPages);
     if (ifReadSegmentsNeeded(this.state) && (!ifReadSegmentsNeeded(prevState) || prevState.highlights !== this.state.highlights)) {
       this.loadReadSegments();
     }
@@ -218,7 +214,7 @@ class PdfReader extends React.Component {
   // ___tools
   selectColor = (color) => {
     writeSetting('color', color);
-    this.setState({ color, ifColorMenuOpen: false });
+    this.setState({ color, openMenu: null });
   }
 
   // ___epub layout
@@ -409,7 +405,7 @@ class PdfReader extends React.Component {
 
   onSelectFlashcard = (flashcard) => {
     const place = this.flashcardPlaceOf(flashcard);
-    this.setState({ ifFlashcardsOpen: false, focus: { page: place.page, y: place.y, key: `flashcard-${flashcard.id}-${Date.now()}` } });
+    this.setState({ openPanel: null, focus: { page: place.page, y: place.y, key: `flashcard-${flashcard.id}-${Date.now()}` } });
   }
 
   onDeleteHighlight = (highlightId) => {
@@ -613,7 +609,7 @@ class PdfReader extends React.Component {
 
   chooseTrimMode = (mode) => {
     if (mode === 'manual') {
-      this.setState({ ifMoreMenuOpen: false });
+      this.setState({ openMenu: null });
       if (this.viewer) this.viewer.startTrimming();
     } else {
       this.setTrim({ ...this.state.trim, mode });
@@ -629,12 +625,11 @@ class PdfReader extends React.Component {
 
   onSelectPlace = (place) => {
     this.setState({
-      ifPlacesOpen: false,
+      openPanel: null,
       focus: { page: place.page, y: place.top, bookmarkId: place.bookmarks[0] ? place.bookmarks[0].id : null, key: `place-${place.key}-${Date.now()}` }
     });
   }
 
-  // [claude comment] Ctrl/Cmd+F opens the book's own search instead of the browser's
   restoreRemovedBookmark = (bookmark) => {
     this.setState((state) => ({ bookmarks: [...state.bookmarks.filter((b) => b.id !== bookmark.id), bookmark] }));
     this.save('restoreBookmark', { bookmarkId: bookmark.id }).catch(this.saveFailed);
@@ -681,6 +676,10 @@ class PdfReader extends React.Component {
   undo = () => this.replay(this.undoStack, this.redoStack, 'undo')
   redo = () => this.replay(this.redoStack, this.undoStack, 'redo')
 
+  togglePanel = (panel) => this.setState((state) => ({ openPanel: state.openPanel === panel ? null : panel, openMenu: null, bookmarkPopover: null }))
+  toggleMenu  = (menu)  => this.setState((state) => ({ openMenu: state.openMenu === menu ? null : menu, ifTrimOptionsOpen: false }))
+  openSearch  = ()      => this.setState({ openPanel: 'search', openMenu: null, bookmarkPopover: null })
+
   onKeyDown = (event) => {
     const ifTyping = event.target.closest && event.target.closest('input, textarea, [contenteditable="true"]');
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !ifTyping && this.state.status === 'success') {
@@ -693,9 +692,10 @@ class PdfReader extends React.Component {
       this.redo();
       return;
     }
+    // [claude comment] Ctrl/Cmd+F opens the book's own search instead of the browser's
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && this.state.status === 'success') {
       event.preventDefault();
-      this.setState({ ifSearchOpen: true, ifPlacesOpen: false });
+      this.openSearch();
     }
   }
 
@@ -843,15 +843,15 @@ class PdfReader extends React.Component {
           </button>
           <button
             type="button"
-            className={`tool color-menu-button ${this.state.ifColorMenuOpen ? '-open' : ''}`}
-            onClick={() => this.setState((state) => ({ ifColorMenuOpen: !state.ifColorMenuOpen }))}
+            className={`tool color-menu-button ${this.state.openMenu === 'color' ? '-open' : ''}`}
+            onClick={() => this.toggleMenu('color')}
             aria-label="Marker colour"
-            aria-expanded={this.state.ifColorMenuOpen}
+            aria-expanded={this.state.openMenu === 'color'}
           >
             <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
           {
-            this.state.ifColorMenuOpen &&
+            this.state.openMenu === 'color' &&
             <span className="color-menu" role="menu">
               {MARKER_COLORS.map((color) =>
                 <button
@@ -889,13 +889,13 @@ class PdfReader extends React.Component {
           </button>
           <button
             type="button"
-            className={`page-number ${this.state.ifPageGridOpen ? '-open' : ''}`}
-            onClick={() => this.setState((state) => ({ ifPageGridOpen: !state.ifPageGridOpen, ifColorMenuOpen: false, ifMoreMenuOpen: false }))}
-            aria-expanded={this.state.ifPageGridOpen}
+            className={`page-number ${this.state.openMenu === 'pageGrid' ? '-open' : ''}`}
+            onClick={() => this.toggleMenu('pageGrid')}
+            aria-expanded={this.state.openMenu === 'pageGrid'}
           >
             {this.state.viewedPage} <span className="of">/ {this.state.pageSizes.length}</span>
           </button>
-          {this.state.ifPageGridOpen && this.renderPageGrid()}
+          {this.state.openMenu === 'pageGrid' && this.renderPageGrid()}
           <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.nextPage()} disabled={!shownNeighbourOf(this.state.viewedPage, 1, this.state.pageSizes.length, this.state.hiddenPages)} aria-label="Next page">
             {icons.forward}
           </button>
@@ -908,9 +908,9 @@ class PdfReader extends React.Component {
           this.state.bookmarks.length > 0 &&
           <button
             type="button"
-            className={`places-button -has-count ${this.state.ifPlacesOpen ? '-active' : ''}`}
-            onClick={() => this.setState((state) => ({ ifPlacesOpen: !state.ifPlacesOpen, ifSearchOpen: false, ifFlashcardsOpen: false, bookmarkPopover: null }))}
-            aria-expanded={this.state.ifPlacesOpen}
+            className={`places-button -has-count ${this.state.openPanel === 'places' ? '-active' : ''}`}
+            onClick={() => this.togglePanel('places')}
+            aria-expanded={this.state.openPanel === 'places'}
             aria-label="Bookmarks"
             title="Bookmarks"
             disabled={this.state.status !== 'success'}
@@ -924,9 +924,9 @@ class PdfReader extends React.Component {
           this.state.flashcards.length > 0 &&
           <button
             type="button"
-            className={`places-button -has-count ${this.state.ifFlashcardsOpen ? '-active' : ''}`}
-            onClick={() => this.setState((state) => ({ ifFlashcardsOpen: !state.ifFlashcardsOpen, ifPlacesOpen: false, ifSearchOpen: false, bookmarkPopover: null }))}
-            aria-expanded={this.state.ifFlashcardsOpen}
+            className={`places-button -has-count ${this.state.openPanel === 'flashcards' ? '-active' : ''}`}
+            onClick={() => this.togglePanel('flashcards')}
+            aria-expanded={this.state.openPanel === 'flashcards'}
             aria-label="Flashcards"
             title="Flashcards"
           >
@@ -938,22 +938,22 @@ class PdfReader extends React.Component {
         <span className="more-holder">
           <button
             type="button"
-            className={`more-button ${this.state.ifMoreMenuOpen ? '-active' : ''}`}
-            onClick={() => this.setState((state) => ({ ifMoreMenuOpen: !state.ifMoreMenuOpen, ifTrimOptionsOpen: false, ifColorMenuOpen: false, ifPageGridOpen: false }))}
+            className={`more-button ${this.state.openMenu === 'more' ? '-active' : ''}`}
+            onClick={() => this.toggleMenu('more')}
             disabled={this.state.status !== 'success'}
             aria-label="More"
-            aria-expanded={this.state.ifMoreMenuOpen}
+            aria-expanded={this.state.openMenu === 'more'}
           >
             {icons.more}
           </button>
           {
-            this.state.ifMoreMenuOpen &&
+            this.state.openMenu === 'more' &&
             <span className="more-menu" role="menu">
               <button type="button" role="menuitemcheckbox" aria-checked={!!this.state.pdf.doneAt} className="mark-done" onClick={() => this.markDone(!this.state.pdf.doneAt)}>
                 Done
                 <span className="done-check">{this.state.pdf.doneAt && <Icon name="check_circle"/>}</span>
               </button>
-              <button type="button" role="menuitem" className="search" onClick={() => this.setState({ ifSearchOpen: true, ifMoreMenuOpen: false, ifPlacesOpen: false, ifFlashcardsOpen: false })}>
+              <button type="button" role="menuitem" className="search" onClick={this.openSearch}>
                 Search<span className="value">{icons.search}</span>
               </button>
               <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
@@ -1030,19 +1030,19 @@ class PdfReader extends React.Component {
       </div>
 
       {
-        this.state.ifSearchOpen &&
+        this.state.openPanel === 'search' &&
         <PdfSearch
           key={this.state.layoutKey}
           pdfjs={this.state.pdfjs}
           pdfDocument={this.state.pdfDocument}
           pdfId={this.props.pdfId}
           onSelect={this.onSelectSearchResult}
-          onClose={() => this.setState({ ifSearchOpen: false, searchMark: null })}
+          onClose={() => this.setState({ openPanel: null, searchMark: null })}
         />
       }
 
       {
-        this.state.ifPlacesOpen &&
+        this.state.openPanel === 'places' &&
         <PdfPlaces
           pdfjs={this.state.pdfjs}
           pdfDocument={this.state.pdfDocument}
@@ -1051,17 +1051,17 @@ class PdfReader extends React.Component {
           currentPage={this.state.viewedPage}
           onSelect={this.onSelectPlace}
           onRemoveBookmark={this.removeBookmark}
-          onClose={() => this.setState({ ifPlacesOpen: false })}
+          onClose={() => this.setState({ openPanel: null })}
         />
       }
 
       {
-        this.state.ifFlashcardsOpen &&
+        this.state.openPanel === 'flashcards' &&
         <PdfFlashcardList
           flashcards={this.state.flashcards.map((flashcard) => ({ ...flashcard, page: this.flashcardPlaceOf(flashcard).page }))}
           courseId={this.state.pdf.courseId}
           onSelect={this.onSelectFlashcard}
-          onClose={() => this.setState({ ifFlashcardsOpen: false })}
+          onClose={() => this.setState({ openPanel: null })}
         />
       }
     </div>
@@ -1091,14 +1091,12 @@ class PdfReader extends React.Component {
   onViewerPointerDown = (event) => {
     const isOnBookmark = !!event.target.closest('.ribbon, .ribbon-line, .ribbon-more, .region-handle');
     this.closedMenuOf = this.state.highlightMenu ? { highlightId: this.state.highlightMenu.highlight.id, at: Date.now() } : null;
-    if (this.state.highlightMenu || this.state.bookmarkPopover || this.state.ifColorMenuOpen || this.state.ifMoreMenuOpen || this.state.ifPageGridOpen || (this.state.selectedBookmark && !isOnBookmark)) {
+    if (this.state.highlightMenu || this.state.bookmarkPopover || this.state.openMenu || (this.state.selectedBookmark && !isOnBookmark)) {
       this.setState((state) => ({
         bookmarkPopover:  isOnBookmark ? state.bookmarkPopover : null,
         highlightMenu:    null,
         selectedBookmark: isOnBookmark ? state.selectedBookmark : null,
-        ifColorMenuOpen:  false,
-        ifMoreMenuOpen:   false,
-        ifPageGridOpen:   false
+        openMenu:         null
       }));
     }
   }
