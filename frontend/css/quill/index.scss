@@ -142,8 +142,9 @@
     }
     .ql-code-block-container:has(> [data-quote]){
       margin: 0;
-      padding: 5px 16px 5px 10px;
-      border-left: 16px solid transparent;
+      padding: 5px 10px;
+      border: solid transparent;
+      border-width: 8px 16px;
       border-radius: 0;
       background: linear-gradient(rgba(183, 225, 246, 0.06), rgba(183, 225, 246, 0.06)) padding-box, rgba(21, 23, 45, 0.38) border-box !important;
       font-size: 12.3px;
@@ -155,6 +156,12 @@
         background: none !important;
         padding: 0;
       }
+    }
+    [data-quote] + .ql-code-block-container:has(> [data-quote]), ol:has(> [data-quote]:last-child) + .ql-code-block-container:has(> [data-quote]){
+      border-top-width: 0;
+    }
+    .ql-code-block-container:has(> [data-quote]):has(+ [data-quote], + ol > [data-quote]:first-child){
+      border-bottom-width: 0;
     }
 
     img{
