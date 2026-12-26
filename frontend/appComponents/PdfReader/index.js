@@ -904,16 +904,6 @@ class PdfReader extends React.Component {
       </div>
 
       <div className="right">
-        <button
-          type="button"
-          className={`search-button ${this.state.ifSearchOpen ? '-active' : ''}`}
-          onClick={() => this.setState((state) => ({ ifSearchOpen: !state.ifSearchOpen, ifPlacesOpen: false, ifFlashcardsOpen: false, searchMark: state.ifSearchOpen ? null : state.searchMark }))}
-          disabled={this.state.status !== 'success'}
-          aria-label="Search in this book"
-          aria-expanded={this.state.ifSearchOpen}
-        >
-          {icons.search}
-        </button>
         {
           this.state.bookmarks.length > 0 &&
           <button
@@ -921,6 +911,8 @@ class PdfReader extends React.Component {
             className={`places-button -has-count ${this.state.ifPlacesOpen ? '-active' : ''}`}
             onClick={() => this.setState((state) => ({ ifPlacesOpen: !state.ifPlacesOpen, ifSearchOpen: false, ifFlashcardsOpen: false, bookmarkPopover: null }))}
             aria-expanded={this.state.ifPlacesOpen}
+            aria-label="Bookmarks"
+            title="Bookmarks"
             disabled={this.state.status !== 'success'}
           >
             {icons.bookmark}
@@ -935,6 +927,8 @@ class PdfReader extends React.Component {
             className={`places-button -has-count ${this.state.ifFlashcardsOpen ? '-active' : ''}`}
             onClick={() => this.setState((state) => ({ ifFlashcardsOpen: !state.ifFlashcardsOpen, ifPlacesOpen: false, ifSearchOpen: false, bookmarkPopover: null }))}
             aria-expanded={this.state.ifFlashcardsOpen}
+            aria-label="Flashcards"
+            title="Flashcards"
           >
             {icons.flashcards}
             <span className="label">Flashcards</span>
@@ -958,6 +952,9 @@ class PdfReader extends React.Component {
               <button type="button" role="menuitemcheckbox" aria-checked={!!this.state.pdf.doneAt} className="mark-done" onClick={() => this.markDone(!this.state.pdf.doneAt)}>
                 Done
                 <span className="done-check">{this.state.pdf.doneAt && <Icon name="check_circle"/>}</span>
+              </button>
+              <button type="button" role="menuitem" className="search" onClick={() => this.setState({ ifSearchOpen: true, ifMoreMenuOpen: false, ifPlacesOpen: false, ifFlashcardsOpen: false })}>
+                Search<span className="value">{icons.search}</span>
               </button>
               <button type="button" role="menuitemcheckbox" aria-checked={this.state.ifReadBarsShown} onClick={this.toggleReadBars}>
                 Progress bars<span className="value">{this.state.ifReadBarsShown ? 'on' : 'off'}</span>

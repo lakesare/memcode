@@ -306,6 +306,7 @@
     }
 
     .icon-button{
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -327,22 +328,6 @@
       justify-content: flex-end;
 
       gap: 8px;
-
-      .search-button{
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 48px;
-        height: 48px;
-        border: none;
-        border-radius: 10px;
-        background: #1f2340;
-        color: #fff;
-        cursor: pointer;
-        touch-action: manipulation;
-        &:hover, &.-active{ background: #282d52; }
-        &:disabled{ opacity: 0.4; }
-      }
 
       // [claude comment] same look as the .tools group in the middle
       .places-button{
@@ -446,6 +431,10 @@
                 background: rgb(36, 61, 72);
                 &:hover{ background: rgb(43, 67, 79); }
               }
+            }
+            &.search svg{
+              width: 18px;
+              height: 18px;
             }
             &.sub-action{
               height: 32px;
@@ -747,7 +736,36 @@
     &.-error{ background: rgb(184, 56, 74); }
   }
 
-  @media (max-width: 900px){
+  // [claude comment] only the number on the corner of the icon: a lone button has room for its word from 820px, two of them from 980px
+  @mixin compact-places-button{
+    position: relative;
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+    .label{ display: none; }
+    .count{
+      position: absolute;
+      top: 4px;
+      right: 3px;
+      box-sizing: border-box;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      background: rgb(68, 74, 118);
+      font-size: 10px;
+      line-height: 16px;
+    }
+  }
+  @media (max-width: 979px){
+    > .toolbar .right{
+      flex: none;
+      .places-button:has(+ .places-button), .places-button + .places-button{ @include compact-places-button; }
+    }
+  }
+  @media (max-width: 819px){
+    > .toolbar .right .places-button{ @include compact-places-button; }
+  }
+  @media (max-width: 680px){
     > .toolbar{
       flex-wrap: wrap;
       padding-bottom: 6px;
