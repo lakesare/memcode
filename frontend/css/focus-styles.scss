@@ -119,7 +119,7 @@ section.course-actions{
   }
 }
 
-.standard-tab-navigation button, .ReactModal__Content .close-button{
+.ReactModal__Content .close-button{
   &:focus, &.-selected{
     background: rgba(48, 52, 96, 0.62);
   }

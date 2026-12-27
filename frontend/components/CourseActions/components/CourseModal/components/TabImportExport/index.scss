@@ -1,0 +1,83 @@
+@use '~/css/variables.scss';
+
+:local(.tab){
+  .kinds{
+    display: flex;
+    gap: 2px;
+    margin-bottom: 24px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.22);
+    button{
+      flex: 1;
+      min-height: 34px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 13px;
+      cursor: pointer;
+      &:hover{ color: #fff; }
+      &.-active{
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+      }
+    }
+  }
+
+  article.instructions{
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    b{
+      font-weight: 300;
+      color: variables.$purple;
+    }
+    > div.first-column, > div.second-column{ width: 50%; }
+    > div.first-column{
+      padding-right: 20px;
+      border-right: 1px solid rgba(223, 201, 247, 0.06);
+      p{
+        margin: 0;
+        margin-bottom: 6px;
+        &:last-child{ margin-bottom: 0; }
+      }
+    }
+    textarea{
+      height: 93px;
+      margin-top: 4px;
+    }
+  }
+
+  textarea{
+    width: 100%;
+    background: #ffffff3d;
+    border-radius: 4px;
+    padding: 10px;
+    white-space: nowrap;
+    line-height: 22px;
+    field-sizing: content; // doesnt work for Firefox, but should already work for other browsers
+    resize: vertical;
+    color: white;
+    &::placeholder{ color: white; }
+  }
+  .paste-flashcards{ margin-top: 24px; }
+  .create-flashcards-button{ margin-top: 24px; }
+  .export-note{
+    margin: 0;
+    font-size: 14px;
+  }
+
+  @media(max-width: 500px){
+    article.instructions{
+      flex-wrap: wrap;
+      gap: 10px;
+      > div.first-column, > div.second-column{
+        width: 100%;
+        padding-right: 0;
+        border-right: none;
+      }
+    }
+  }
+}

@@ -21,6 +21,28 @@
     }
   }
 
+  .setting-button{
+    flex: none;
+    height: 32px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover{ background: rgba(255, 255, 255, 0.16); }
+    &.-danger{ color: rgb(252, 126, 126); }
+    &.-confirm{ background: rgb(83, 89, 164); }
+    &.-confirm.-danger{ background: rgb(133, 29, 50); color: white; }
+    &:disabled{ opacity: 0.5; }
+  }
+  .confirm-buttons{
+    display: flex;
+    gap: 6px;
+  }
+
   .validation-error{
     margin-top: 12px;
     color: rgb(252, 126, 126);

@@ -1,151 +1,168 @@
 @use '~/css/variables.scss';
 
 :local(.tab){
+  display: flex;
+  flex-direction: column;
+  // [claude comment] .standard-modal__main's min-height without its padding, so the links reach the bottom of a short popup
+  min-height: 366px;
   font-size: 14px;
 
+  .setting{
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 12px 32px;
+    padding: 26px 0;
+    &:first-child{ padding-top: 0; }
+    & + .setting{ border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    @media(max-width: 560px){ grid-template-columns: minmax(0, 1fr); }
+  }
+
+  // [claude comment] the title is level with the first control
+  .about{
+    padding-top: 7px;
+    @media(max-width: 560px){ padding-top: 0; }
+  }
+
   h3{
-    margin: 0 0 10px;
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  section + section, .note + section{
-    margin-top: 30px;
-  }
-
-  .note.-folder-note{
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 12px 0 0;
-    i{ flex: 0 0 auto; font-size: 16px; margin-top: 1px; }
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 22px;
   }
 
   .note{
-    margin: 0 0 10px;
+    margin: 0;
     color: rgba(255, 255, 255, 0.55);
     font-size: 13px;
     line-height: 1.5;
   }
 
+  .controls > .note{ margin-top: 12px; }
+
+  .note.-folder-note{
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    i{ flex: 0 0 auto; font-size: 16px; margin-top: 1px; }
+  }
+
   .visibility{
     .options{
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      @media(max-width: 560px){ grid-template-columns: 1fr; }
-    }
-
-    .option{
       display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      padding: 16px 18px 18px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.03);
-      color: #fff;
-      font-family: inherit;
-      text-align: left;
-      cursor: pointer;
-      &:hover{ background: rgba(255, 255, 255, 0.06); }
-
-      // [claude comment] the icon centred on the title's line
-      .option-icon{
-        flex: 0 0 auto;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      button{
         display: flex;
+        flex: 1;
         align-items: center;
-        height: 22px;
-        font-size: 20px;
-        opacity: 0.6;
-      }
-      .option-text{
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .option-title{
-        font-size: 15px;
-        font-weight: 600;
-        line-height: 22px;
-      }
-      .option-description{
+        justify-content: center;
+        gap: 8px;
+        min-height: 34px;
+        padding: 0 8px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
         color: rgba(255, 255, 255, 0.6);
+        font-family: inherit;
         font-size: 13px;
-        line-height: 1.55;
+        cursor: pointer;
+        i{ font-size: 17px; }
+        &:hover{ color: #fff; }
+        &.-active{
+          background: rgba(255, 255, 255, 0.14);
+          color: #fff;
+          cursor: default;
+          i{ color: variables.$purple; }
+        }
       }
-
-      &.-selected{
-        border-color: variables.$purple;
-        background: rgba(170, 160, 247, 0.1);
-        .option-icon{ opacity: 1; color: variables.$purple; }
-        cursor: default;
-      }
-    }
-
-    h3{
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-    }
-    h3 .status{
-      font-weight: 500;
-      letter-spacing: normal;
-      text-transform: none;
-      .saved{ color: #4ade80; }
     }
   }
 
-  .link-and-embed{
-    h3:not(:first-child){ margin-top: 24px; }
+  .save-row{
+    margin-bottom: 26px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    .effects{
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: rgba(170, 160, 247, 0.12);
+      font-size: 13px;
+      line-height: 1.5;
+      p{ margin: 0; }
+      ul{ margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+      li + li{ margin-top: 4px; }
+      b{ font-weight: 600; }
+    }
+    .buttons{
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .save-button{ min-width: 140px; }
+    .saved{ color: #4ade80; font-size: 13px; }
+  }
+
+  // [claude comment] as wide as the popup, over the padding of .standard-modal__main
+  .uses{
+    display: grid;
+    flex: 1;
+    align-content: start;
+    gap: 26px;
+    margin: 0 -28px -28px;
+    padding: 24px 28px 28px;
+    border-radius: 0 0 4px 4px;
+    background: rgba(0, 0, 0, 0.18);
+    .setting{ padding: 0; border: none; }
+    .about{ padding-top: 4px; }
+    .controls > .note{ margin-top: 5px; }
     .copy-row{
       display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
-      input{
+      align-items: flex-start;
+      gap: 16px;
+      .shown{
         flex: 1;
         min-width: 0;
-        height: 38px;
-        padding: 0 12px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 6px;
-        background: rgba(0, 0, 0, 0.2);
-        color: rgba(255, 255, 255, 0.85);
-        font-family: monospace;
-        font-size: 13px;
+        padding: 5px 0;
+        line-height: 20px;
+        overflow-wrap: anywhere;
       }
-      .copy-button{
-        flex: 0 0 auto;
-        min-width: 80px;
-        height: 38px;
-        padding: 0 16px;
-        border: none;
-        border-radius: 6px;
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        &:hover{ background: rgba(255, 255, 255, 0.16); }
-      }
+      a{ color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+      code{ font-size: 13px; opacity: 0.8; }
+    }
+    .copy-button{
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      min-width: 76px;
+      height: 30px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      &:hover{ background: rgba(255, 255, 255, 0.18); }
     }
   }
 
   .coauthors{
     ul.people{
-      margin: 0 0 12px;
+      display: grid;
+      gap: 14px;
+      margin: 0;
       padding: 0;
       list-style: none;
       li{
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 8px 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         img{
           width: 32px;
           height: 32px;
@@ -170,55 +187,10 @@
         }
       }
     }
-    .pending-coauthor{
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 14px;
-      padding: 12px 14px;
-      border: 1px solid rgba(170, 160, 247, 0.35);
-      border-radius: 8px;
-      background: rgba(170, 160, 247, 0.08);
-      img{
-        flex: 0 0 auto;
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        object-fit: cover;
-      }
-      .question{
-        flex: 1;
-        font-size: 13px;
-        line-height: 1.45;
-        b{ font-weight: 600; }
-      }
-      .buttons{
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        flex: 0 0 auto;
-      }
-      .add-button{
-        min-width: 0;
-        padding: 8px 18px;
-      }
-      .cancel-button{
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: inherit;
-        font-family: inherit;
-        font-size: 13px;
-        opacity: 0.7;
-        cursor: pointer;
-        &:hover{ opacity: 1; }
-      }
-    }
 
     // [claude comment] react-select's own colours (UserSelect's light theme, also used on /admin/users) are inline styles, so these need !important to look like the link inputs above
     .add-coauthor{
       margin-top: 14px;
-      .react-select-container{ max-width: 320px; }
       .react-select__control{
         min-height: 36px;
         border: 1px solid rgba(255, 255, 255, 0.1) !important;

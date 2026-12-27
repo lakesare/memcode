@@ -1298,6 +1298,11 @@ body.-bright-theme{
       color: rgb(106, 94, 83);
       font-weight: 400;
     }
+    &.item{ font-weight: 500; i{ color: rgb(106, 94, 83); } }
+  }
+  .standard-menu{
+    .separator{ background: rgba(42, 36, 32, 0.12); }
+    .focus-switch-dot{ background: rgba(42, 36, 32, 0.15); &.-on{ background: rgb(96, 125, 86); } }
   }
 
   main.comparison-page{
@@ -1353,6 +1358,7 @@ body.-bright-theme .ReactModal__Content .standard-modal{
   color: rgb(42, 36, 32);
   border-radius: 10px;
   .standard-modal__header, .standard-modal__main{ background: transparent; }
+  .standard-modal__header:has(.standard-tab-navigation){ border-bottom-color: rgb(211, 200, 182); }
   h2.standard-modal__title{
     font-family: 'Fraunces', 'Literata', Georgia, serif;
     font-weight: 600;
@@ -1365,8 +1371,10 @@ body.-bright-theme .ReactModal__Content .standard-modal{
     font-weight: 600;
     color: rgb(106, 94, 83);
     &:hover{ color: rgb(21, 17, 14); }
-    &.-selected, &:hover{ border-bottom-color: rgb(42, 36, 32); }
-    &.-selected{ color: rgb(42, 36, 32); }
+    &.-selected{
+      border-bottom-color: rgb(181, 83, 47);
+      color: rgb(42, 36, 32);
+    }
     .notice-dot{ background: rgb(181, 83, 47); }
   }
 
@@ -1387,54 +1395,89 @@ body.-bright-theme .ReactModal__Content .standard-modal{
   .standard-form .form-line{
     > label{
       font-weight: 600;
-      color: rgb(106, 94, 83);
+      color: rgb(42, 36, 32);
     }
     > div.input-and-validation-error > div.validation-error{
       background: rgba(170, 52, 44, 0.1);
       color: rgb(170, 52, 44);
     }
   }
+  // [claude comment] every form field looks the same: text, description, select and folder picker
   .standard-input.-TextInput, .standard-input.-EditorTextarea.quill .ql-editor{
     border-radius: 6px;
     background: rgb(246, 243, 236);
     color: rgb(42, 36, 32);
+    font-size: 15px;
     box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+    &:hover{ box-shadow: inset 0 0 0 1px rgb(190, 176, 154); }
+    &:focus{ box-shadow: inset 0 0 0 1px rgb(106, 94, 83); }
     &::placeholder{ color: rgb(150, 138, 125); }
+  }
+  .standard-input.-TextInput{
+    height: 40px;
+    padding: 0 16px;
   }
   .standard-input.-EditorTextarea.quill{
     > .ql-toolbar{
+      border-radius: 6px 6px 0 0;
       background: rgb(224, 216, 200);
+      box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
       .ql-stroke{ stroke: rgb(106, 94, 83); }
       .ql-fill, .ql-stroke.ql-fill{ fill: rgb(106, 94, 83); }
     }
+    > .ql-container > .ql-editor{ padding: 10px 16px; }
     > .ql-toolbar + .ql-container > .ql-editor{
-      border-top-left-radius: 0;
-      border-top-right-radius: 0;
+      @media(min-width: 551px){
+        margin-top: -1px;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+      }
     }
     > .ql-container > .ql-editor p{ color: inherit !important; }
   }
 
   .react-select{
     .react-select__control{
+      min-height: 40px;
+      border: none;
+      border-radius: 6px;
       background-color: rgb(246, 243, 236);
+      font-size: 15px;
       box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+      &:hover{ box-shadow: inset 0 0 0 1px rgb(190, 176, 154); }
+      &.react-select__control--is-focused, &.react-select__control--menu-is-open{ box-shadow: inset 0 0 0 1px rgb(106, 94, 83); }
     }
+    .react-select__value-container{ padding: 0 16px; }
+    .react-select__single-value, .react-select__input, .react-select__input-container, .react-select__placeholder{ margin: 0; }
     .react-select__single-value, .react-select__input, .react-select__input-container{ color: rgb(42, 36, 32); }
     .react-select__placeholder{ color: rgb(150, 138, 125); }
-    .react-select__menu{ background-color: rgb(244, 241, 234); }
-    .react-select__option{ color: rgb(42, 36, 32); }
+    .react-select__menu{
+      border-radius: 6px;
+      background-color: rgb(244, 241, 234);
+      font-size: 15px;
+      box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
+    }
+    .react-select__option{ padding: 8px 16px; color: rgb(42, 36, 32); }
     .react-select__option--is-focused{ background-color: rgb(224, 216, 200); }
     .react-select__option--is-selected, .react-select__option:active{ background-color: rgb(214, 204, 185); }
-    .react-select__indicator-separator{ background-color: rgb(211, 200, 182); }
+    .react-select__indicator-separator{ display: none; }
+    .react-select__indicator{ padding: 8px 12px; svg{ width: 16px; height: 16px; } }
     .react-select__indicator, .react-select__indicator:hover{ color: rgb(106, 94, 83) !important; }
   }
 
   .folder-tabs.-picker .picker-holder .folder-picker-button, form.standard-form .form-line.-folder .folder-tabs.-picker .picker-holder .folder-picker-button{
-    border-color: rgb(211, 200, 182);
+    height: 40px;
+    padding: 1px 10px 0 16px;
+    border: none;
+    border-radius: 6px;
     background: rgb(246, 243, 236);
     color: rgb(42, 36, 32);
-    &:hover, &:focus, &[aria-expanded="true"]{ background: rgb(244, 241, 234); }
-    .chevron{ color: rgb(106, 94, 83); }
+    font-size: 15px;
+    font-weight: 400;
+    box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+    &:hover{ box-shadow: inset 0 0 0 1px rgb(190, 176, 154); }
+    &:focus, &[aria-expanded="true"]{ box-shadow: inset 0 0 0 1px rgb(106, 94, 83); }
+    .chevron{ padding: 0; color: rgb(106, 94, 83); }
   }
 
   .standard-table{
@@ -1472,45 +1515,36 @@ body.-bright-theme .ReactModal__Content .standard-modal{
     .delete-account-description{ color: rgb(106, 94, 83); }
   }
 
-  // [claude comment] Edit course: Sharing and Manage tabs
-  .visibility, .link-and-embed, .coauthors, .delete-zone, .transfer{
-    h3{ color: rgb(106, 94, 83); }
-    h3 .status .saved{ color: rgb(77, 106, 67); }
-  }
+  // [claude comment] Edit course: Sharing tab, and deleting the course
+  .setting + .setting, .setting + .save-row{ border-top-color: rgb(211, 200, 182); }
   .note{ color: rgb(106, 94, 83); }
-  .visibility .option, .choices .choice{
+  .save-row .saved{ color: rgb(77, 106, 67); }
+  .choices .choice{
     border-color: rgb(211, 200, 182);
     background: rgb(244, 241, 234);
     color: rgb(42, 36, 32);
-    .option-description, .choice-description{ color: rgb(106, 94, 83); }
-    &:hover{ background: rgb(246, 243, 236); }
-    &.-selected, &.choice:hover{
+    .choice-description{ color: rgb(106, 94, 83); }
+    &:hover{
       border-color: rgb(181, 83, 47);
       background: rgba(181, 83, 47, 0.07);
-      .option-icon, .choice-icon{ color: rgb(181, 83, 47); }
+      .choice-icon{ color: rgb(181, 83, 47); }
     }
   }
-  .link-and-embed .copy-row{
-    input{
-      border-color: rgb(211, 200, 182);
+  .save-row .effects{ background: rgba(181, 83, 47, 0.08); }
+  .uses{
+    border-radius: 0 0 10px 10px;
+    background: rgb(226, 218, 203);
+    .copy-button{
       background: rgb(246, 243, 236);
       color: rgb(42, 36, 32);
-    }
-    .copy-button{
-      background: rgb(224, 216, 200);
-      color: rgb(42, 36, 32);
-      &:hover{ background: rgb(214, 204, 185); }
+      box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+      &:hover{ background: rgb(255, 253, 248); }
     }
   }
   .coauthors{
     ul.people li{
-      border-bottom-color: rgb(211, 200, 182);
       .role{ color: rgb(106, 94, 83); }
       .remove-button{ color: rgb(170, 52, 44); }
-    }
-    .pending-coauthor{
-      border-color: rgba(181, 83, 47, 0.35);
-      background: rgba(181, 83, 47, 0.07);
     }
     .add-coauthor{
       .react-select__control{
@@ -1528,35 +1562,62 @@ body.-bright-theme .ReactModal__Content .standard-modal{
       .react-select__menu-notice{ color: rgb(106, 94, 83) !important; }
     }
   }
-  .delete-zone{
-    .delete-link{ color: rgb(170, 52, 44); }
-    .confirm{
-      border-color: rgba(170, 52, 44, 0.3);
-      background: rgba(170, 52, 44, 0.07);
-    }
+  .standard-form .save-row .delete-link{
+    color: rgb(170, 52, 44);
+    font-weight: 600;
+    opacity: 1;
+    &:hover{ color: rgb(134, 38, 32); text-decoration: underline; }
+  }
+  .delete-course{
+    border-color: rgba(170, 52, 44, 0.3);
+    background: rgba(170, 52, 44, 0.07);
   }
   .public-folder-modal .explanation, .explanation, .cancel-button{ color: rgb(106, 94, 83); }
   .cancel-button:hover{ color: rgb(21, 17, 14); }
 
-  // [claude comment] Import/Export
-  .background.-blue .tab-text{
-    section.import-flashcards.-text textarea, textarea{
-      background: rgb(246, 243, 236);
+  // [claude comment] Edit course: Import/Export tab
+  .tab-import-export .kinds, .visibility .options{
+    background: rgb(224, 216, 200);
+    button{
+      font-weight: 600;
+      color: rgb(106, 94, 83);
+      &:hover{ color: rgb(21, 17, 14); }
+      &.-active{
+        background: rgb(246, 243, 236);
+        color: rgb(42, 36, 32);
+        box-shadow: 0 1px 2px rgba(42, 36, 32, 0.15);
+        i{ color: rgb(181, 83, 47); }
+      }
+    }
+  }
+  .tab-import-export{
+    textarea{
+      background: rgb(246, 243, 236) !important;
       color: rgb(42, 36, 32);
       box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
       &::placeholder{ color: rgb(150, 138, 125); }
     }
-    hr{ border-bottom-color: rgb(211, 200, 182); }
-    section.import-flashcards > article.instructions{
+    article.instructions{
       b{ color: rgb(181, 83, 47); }
       .copy-instructions-button{ background: rgb(92, 74, 61) !important; &.-copied{ background: rgb(96, 125, 86) !important; } }
       > div.first-column{ border-right-color: rgb(211, 200, 182); }
     }
+    .export-note{ color: rgb(106, 94, 83); }
+    .button.-blue{ background: rgb(92, 74, 61); }
   }
   .error{ color: rgb(170, 52, 44); }
 
-  // [claude comment] Learning settings
+  // [claude comment] My learning
   .validation-error, .reset-warning{ color: rgb(170, 52, 44); }
+  .setting-button{
+    background: rgb(224, 216, 200);
+    color: rgb(42, 36, 32);
+    font-weight: 600;
+    &:hover{ background: rgb(214, 204, 185); }
+    &.-danger{ color: rgb(170, 52, 44); }
+    &.-confirm, &.-confirm:hover{ background: rgb(181, 83, 47); color: white; }
+    &.-confirm.-danger, &.-confirm.-danger:hover{ background: rgb(170, 52, 44); }
+  }
   .reset-warning{ background: rgba(170, 52, 44, 0.08); }
 
   // [claude comment] Bulk import courses
@@ -1571,7 +1632,11 @@ body.-bright-theme .ReactModal__Content .standard-modal{
     }
   }
   .title-start, .custom-format{
+    height: 40px;
+    padding: 0 16px;
     border-color: rgb(211, 200, 182);
+    border-radius: 6px;
+    font-size: 15px;
     background: rgb(246, 243, 236);
     color: rgb(42, 36, 32);
     &:focus{ border-color: rgb(106, 94, 83); }

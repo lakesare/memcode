@@ -6,16 +6,16 @@ import Loading from '~/components/Loading';
 
 import css from './index.scss';
 
-class TabManage extends React.Component {
+class DeleteCourse extends React.Component {
   static propTypes = {
     course: PropTypes.object.isRequired,
     currentUser: PropTypes.object.isRequired,
+    onCancel: PropTypes.func.isRequired,
     amountOfProblems: PropTypes.number,
     amountOfLearners: PropTypes.number
   }
 
   state = {
-    ifConfirmingDelete: false,
     speDelete: {}
   }
 
@@ -36,30 +36,18 @@ class TabManage extends React.Component {
   }
 
   render = () =>
-    <div className={css.tab}>
-      <section className="delete-zone">
-        <h3>Delete course</h3>
-        {
-          this.state.ifConfirmingDelete ?
-            <div className="confirm">
-              <p>Delete "{this.props.course.title}" with {this.whatGetsDeleted()}? This can't be undone.</p>
-              <div className="buttons">
-                <button type="button" className="button -red delete-button" disabled={this.state.speDelete.status === 'request'} onClick={this.apiDeleteCourse}>
-                  {this.state.speDelete.status === 'request' ? 'Deleting...' : 'Delete course'}
-                </button>
-                <button type="button" className="cancel-button" onClick={() => this.setState({ ifConfirmingDelete: false })}>Cancel</button>
-              </div>
-              <Loading enabledStatuses={['failure']} spe={this.state.speDelete}/>
-            </div> :
-            <>
-              <p className="note">Deletes the course with all of its flashcards, and everyone's progress in it.</p>
-              <button type="button" className="delete-link" onClick={() => this.setState({ ifConfirmingDelete: true })}>Delete course…</button>
-            </>
-        }
-      </section>
-    </div>
+    <section className={`delete-course ${css.deleteCourse}`}>
+      <p>Delete "{this.props.course.title}" with {this.whatGetsDeleted()}? This can't be undone.</p>
+      <div className="buttons">
+        <button type="button" className="button -red delete-button" disabled={this.state.speDelete.status === 'request'} onClick={this.apiDeleteCourse}>
+          {this.state.speDelete.status === 'request' ? 'Deleting...' : 'Delete course'}
+        </button>
+        <button type="button" className="cancel-button" onClick={this.props.onCancel}>Cancel</button>
+      </div>
+      <Loading enabledStatuses={['failure']} spe={this.state.speDelete}/>
+    </section>
 }
 
 export default connect((state) => ({
   currentUser: state.global.Authentication.currentUser
-}))(TabManage);
+}))(DeleteCourse);

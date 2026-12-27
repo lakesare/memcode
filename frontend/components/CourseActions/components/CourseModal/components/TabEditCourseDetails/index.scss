@@ -57,6 +57,18 @@
       .save-button{
         min-width: 140px;
       }
+      .delete-link{
+        margin-left: auto;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: #ff9a8f;
+        font-family: inherit;
+        font-size: 14px;
+        opacity: 0.8;
+        cursor: pointer;
+        &:hover{ opacity: 1; }
+      }
     }
   }
 

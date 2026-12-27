@@ -63,7 +63,7 @@ class SectionExportFlashcardsToText extends React.Component {
 
   render = () =>
     <section className="export-flashcards">
-      <h2 className="title">Export flashcards to text</h2>
+      <p className="export-note">All flashcards of this course as text, in the format that "Import from text" reads.</p>
 
       <button
         className="create-flashcards-button button -pink"

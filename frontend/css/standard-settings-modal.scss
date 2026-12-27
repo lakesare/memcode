@@ -10,13 +10,6 @@
   h2.standard-modal__title{
     margin-bottom: 10px;
   }
-  // [claude comment] the modal is one colour, so the selected tab is shown by its underline alone, without the tint of focus-styles.scss
-  .standard-tab-navigation > button{
-    margin-right: 28px;
-    padding: 10px 0;
-    &.-selected, &:focus{ background: none; }
-    &:focus-visible{ border-bottom-color: currentColor; }
-  }
   .standard-modal__main{
     padding: 22px 24px 28px;
     background: transparent;

@@ -1,22 +1,27 @@
 import api from '~/api';
 
 import TogglerAndModal from '~/components/TogglerAndModal';
+import Loading from '~/components/Loading';
 
 import css from './index.scss';
 
 const DEFAULT_REPEAT_EVERY_HOURS = 24;
 
 // [claude comment] how *this* user learns *this* course - unlike <SettingsModal/>, nothing here is global
-class LearningSettingsModal extends React.Component {
+class MyLearningModal extends React.Component {
   static propTypes = {
     toggler: PropTypes.element.isRequired,
     courseUserIsLearning: PropTypes.object.isRequired,
+    apiStopLearning: PropTypes.func.isRequired,
     MyActions: PropTypes.object.isRequired
   }
 
   state = {
     formState: this.formStateFromProps(),
-    validationError: null
+    validationError: null,
+    // [claude comment] which button waits for a second click - 'allDue' | 'stop' | null
+    confirming: null,
+    speMakeAllDue: {}
   }
 
   // [claude comment] repeatEveryHours is null in spaced repetition, so the mode gets its own form field
@@ -78,10 +83,41 @@ class LearningSettingsModal extends React.Component {
       });
   }
 
-  handleCancel = (closeModal) => {
-    this.setState({ formState: this.formStateFromProps(), validationError: null });
+  discardSchedule = () =>
+    this.setState({ formState: this.formStateFromProps(), validationError: null })
+
+  makeAllDue = (closeModal) =>
+    api.post.CourseUserIsLearningApi.makeAllProblemsDue(
+      (speMakeAllDue) => this.setState({ speMakeAllDue }),
+      { id: this.props.courseUserIsLearning.id }
+    )
+      .then(() => {
+        this.props.MyActions.apiGetCourses();
+        this.setState({ confirming: null });
+        closeModal();
+      })
+
+  stopLearning = (closeModal) => {
+    this.setState({ confirming: null });
     closeModal();
+    this.props.apiStopLearning();
   }
+
+  renderAction = ({ key, name, hint, confirmHint, label, className, ifBusy, onConfirm }) =>
+    <div className="setting" key={key}>
+      <span className="name_and_hint">
+        <span className="name">{name}</span>
+        <span className="hint">{this.state.confirming === key ? confirmHint : hint}</span>
+      </span>
+      {
+        this.state.confirming === key ?
+          <span className="confirm-buttons">
+            <button type="button" className="setting-button" onClick={() => this.setState({ confirming: null })}>Cancel</button>
+            <button type="button" className={`setting-button -confirm ${className}`} disabled={ifBusy} onClick={onConfirm}>{label}</button>
+          </span> :
+          <button type="button" className={`setting-button ${className}`} onClick={() => this.setState({ confirming: key })}>{label}</button>
+      }
+    </div>
 
   renderChoice = (name, fieldName, options) =>
     <span className="choice" role="radiogroup" aria-label={name}>
@@ -97,10 +133,9 @@ class LearningSettingsModal extends React.Component {
       )}
     </span>
 
-  renderSettingsTab = (closeModal) =>
+  renderSchedule = (closeModal) =>
     <>
       <section className="group">
-        <h3 className="group-title">This course only</h3>
         <div className="settings">
           <div className="setting">
             <span className="name_and_hint"><span className="name">Review schedule</span></span>
@@ -148,37 +183,55 @@ class LearningSettingsModal extends React.Component {
         </div>
       }
 
-      <section className="buttons">
-        <button
-          type="button"
-          className="button -white"
-          onClick={() => this.handleCancel(closeModal)}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          className={`button -purple ${this.isDirty() ? '' : '-disabled'}`}
-          disabled={!this.isDirty()}
-          onClick={() => this.handleSave(closeModal)}
-        >
-          Save
-        </button>
-      </section>
+      {
+        this.isDirty() &&
+        <section className="buttons">
+          <button type="button" className="button -white" onClick={this.discardSchedule}>Cancel</button>
+          <button type="button" className="button -purple" onClick={() => this.handleSave(closeModal)}>Save</button>
+        </section>
+      }
     </>
+
+  renderActions = (closeModal) =>
+    <section className="group">
+      <div className="settings">
+        {this.renderAction({
+          key:         'allDue',
+          name:        'Review everything now',
+          hint:        'Put every flashcard back into the review pile',
+          confirmHint: 'Every flashcard you learned becomes due right now',
+          label:       'Make all due',
+          className:   '',
+          ifBusy:      this.state.speMakeAllDue.status === 'request',
+          onConfirm:   () => this.makeAllDue(closeModal)
+        })}
+        {this.renderAction({
+          key:         'stop',
+          name:        'Stop learning',
+          hint:        'Memcode won\'t ask you to review this course',
+          confirmHint: 'Your progress is kept, in case you resume later',
+          label:       'Stop learning',
+          className:   '-danger',
+          ifBusy:      false,
+          onConfirm:   () => this.stopLearning(closeModal)
+        })}
+      </div>
+      <Loading enabledStatuses={['failure']} spe={this.state.speMakeAllDue}/>
+    </section>
 
   render = () =>
     <TogglerAndModal toggler={this.props.toggler}>{(closeModal) =>
       <section className={`standard-modal standard-settings-modal ${css.local}`}>
         <div className="standard-modal__header">
-          <h2 className="standard-modal__title">Learning Settings</h2>
+          <h2 className="standard-modal__title">My learning</h2>
         </div>
 
         <div className="standard-modal__main">
-          {this.renderSettingsTab(closeModal)}
+          {this.renderSchedule(closeModal)}
+          {this.renderActions(closeModal)}
         </div>
       </section>
     }</TogglerAndModal>
 }
 
-export default LearningSettingsModal;
+export default MyLearningModal;

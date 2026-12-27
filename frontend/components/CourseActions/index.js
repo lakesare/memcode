@@ -179,6 +179,7 @@ class CourseActions extends React.Component {
               coauthors={courseDto.coauthors}
               amountOfProblems={courseDto.amountOfProblems}
               amountOfLearners={courseDto.amountOfLearners}
+              onProblemsImported={this.props.onProblemsImported}
             />
           }
 

@@ -4,7 +4,7 @@ import TabNavigation   from '~/components/TabNavigation';
 
 import TabEditCourseDetails from './components/TabEditCourseDetails';
 import TabSharing from './components/TabSharing';
-import TabManage from './components/TabManage';
+import TabImportExport from './components/TabImportExport';
 
 import css from './index.scss';
 
@@ -18,21 +18,26 @@ class CourseModal extends React.Component {
     MyActions: PropTypes.object.isRequired,
     author: PropTypes.object,
     coauthors: PropTypes.array,
+    onCoauthorsChange: PropTypes.func,
     amountOfProblems: PropTypes.number,
     amountOfLearners: PropTypes.number,
-    initialTab: PropTypes.oneOf(['Details', 'Sharing', 'Manage']),
+    onProblemsImported: PropTypes.func,
+    initialTab: PropTypes.oneOf(['Details', 'Sharing', 'Import/Export']),
     currentUser: PropTypes.object.isRequired
   }
 
   state = {
     selectedTab: this.props.initialTab ? this.props.initialTab : 'Details',
-    // [claude comment] changed in the Sharing tab, which saves them at once - kept here so the modal shows them when opened again
+    // [claude comment] saved in the Sharing tab - kept here so the modal shows them when opened again
     coauthors: this.props.coauthors
   }
 
-  // [claude comment] only the author can delete the course
-  tabs = () =>
-    this.props.course.userId === this.props.currentUser.id ? ['Details', 'Sharing', 'Manage'] : ['Details', 'Sharing']
+  changeCoauthors = (coauthors) => {
+    this.setState({ coauthors });
+    if (this.props.onCoauthorsChange) this.props.onCoauthorsChange(coauthors);
+  }
+
+  tabs = () => ['Details', 'Import/Export', 'Sharing']
 
   renderTab = (tab, closeModal) => {
     if (tab === 'Details') {
@@ -40,6 +45,9 @@ class CourseModal extends React.Component {
         closeModal={closeModal}
         course={this.props.course}
         uiUpdateCourse={this.props.uiUpdateCourse}
+        ifCanDelete={this.props.course.userId === this.props.currentUser.id}
+        amountOfProblems={this.props.amountOfProblems}
+        amountOfLearners={this.props.amountOfLearners}
       />;
     } else if (tab === 'Sharing') {
       return <TabSharing
@@ -48,13 +56,14 @@ class CourseModal extends React.Component {
         amountOfProblems={this.props.amountOfProblems}
         author={this.props.author}
         coauthors={this.state.coauthors}
-        onCoauthorsChange={(coauthors) => this.setState({ coauthors })}
+        onCoauthorsChange={this.changeCoauthors}
       />;
     } else {
-      return <TabManage
+      return <TabImportExport
         course={this.props.course}
-        amountOfProblems={this.props.amountOfProblems}
-        amountOfLearners={this.props.amountOfLearners}
+        MyActions={this.props.MyActions}
+        onProblemsImported={this.props.onProblemsImported}
+        closeModal={closeModal}
       />;
     }
   }
@@ -62,7 +71,7 @@ class CourseModal extends React.Component {
   renderModal = (closeModal) =>
     <section className="standard-modal course-modal">
       <div className="standard-modal__header">
-        <h2 className="standard-modal__title">Edit course</h2>
+        <h2 className="standard-modal__title">{this.props.course.title}</h2>
         <TabNavigation
           selectTab={(selectedTab) => this.setState({ selectedTab })}
           selectedTab={this.state.selectedTab}

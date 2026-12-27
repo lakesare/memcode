@@ -167,7 +167,7 @@ class SectionImportFlashcardsFromText extends React.Component {
               color: '#d32f2f',
               marginBottom: '4px'
             }}>
-              Line {error.lineNumber} (<span style={{ color: 'white' }}>"{error.truncatedLine}"</span>): {error.message}
+              Line {error.lineNumber} (<span style={{ fontWeight: 600 }}>"{error.truncatedLine}"</span>): {error.message}
             </li>
           ))}
         </ul>
@@ -226,8 +226,6 @@ readOnly
 
   render = () =>
     <section className="import-flashcards -text">
-      <h2 className="title">Create flashcards from text</h2>
-
       {this.renderInstructions()}
 
       {this.renderPasteFlashcards()}
