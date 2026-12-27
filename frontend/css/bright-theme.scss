@@ -1,6 +1,5 @@
 @use '~/css/variables.scss';
 @use '~/css/menu.scss';
-@use '~/css/focusDot.scss';
 
 $yellowish: rgb(247, 248, 228);
 
@@ -129,6 +128,7 @@ body.-bright-theme{
 
       .focus-line{
         color: rgb(106, 94, 83);
+        .focus-dot::before{ background: rgb(96, 125, 86); }
         button.focus-dot:hover, button.focus-dot:focus-visible{ background: rgba(96, 125, 86, 0.2); }
         .unfocus-hint, .refocus{ color: rgb(96, 125, 86); }
         &.-off .focus-dot::before{ background: rgba(42, 36, 32, 0.2); }
@@ -532,7 +532,7 @@ body.-bright-theme{
         color: rgb(42, 36, 32);
         &:hover{ background: rgba(201, 188, 165, 0.55); }
         .focus-switch-dot{ background: rgba(42, 36, 32, 0.1); }
-        .focus-switch-dot.-on{ background: focusDot.$green; }
+        .focus-switch-dot.-on{ background: rgb(96, 125, 86); }
       }
     }
   }
@@ -836,7 +836,7 @@ body.-bright-theme{
         }
         // [claude comment] the colour of the "Off" switch below it
         &.toggle .focus-switch-dot{ background: rgba(42, 36, 32, 0.1); }
-        &.toggle .focus-switch-dot.-on{ background: focusDot.$green; }
+        &.toggle .focus-switch-dot.-on{ background: rgb(96, 125, 86); }
       }
     }
     .folder-input{
@@ -883,7 +883,7 @@ body.-bright-theme{
           &.-on{ background: rgba(96, 125, 86, 0.3); color: rgb(42, 36, 32); }
         }
         &.toggle .focus-switch-dot{ background: rgba(42, 36, 32, 0.1); }
-        &.toggle .focus-switch-dot.-on{ background: focusDot.$green; }
+        &.toggle .focus-switch-dot.-on{ background: rgb(96, 125, 86); }
       }
     }
     .folder-list .list-row{
@@ -981,6 +981,14 @@ body.-bright-theme{
   .-with-bg .page-layout > .aside .stats :is(.flashcards-learned, ul.memory-levels){ color: rgb(42, 36, 32); }
 }
 
+// [claude comment] the dot of the focused folder - lighter on the open folder, which is dark
+body.-bright-theme{
+  .folder-tabs .focus-dot, .folder-path .focus-dot{ background: rgb(96, 125, 86); }
+  .folder-tabs :is(.folder-tab.-active, .folder-tab.-open, .picker-item.-active), .folder-path :is(.pill.-active, .list-row.-active){
+    .focus-dot{ background: rgb(166, 184, 150); }
+  }
+}
+
 // [claude comment] /books - "main" in the selector outweighs the page's own main.main styles
 body.-bright-theme main .container.pdfs-page{
   .folders-drawer{ background: rgba(42, 36, 32, 0.05); }
@@ -1009,7 +1017,7 @@ body.-bright-theme main .container.pdfs-page{
       i{ color: rgb(106, 94, 83); }
       &.danger-text i{ color: rgb(170, 52, 44); }
       &.toggle .focus-switch-dot{ background: rgba(42, 36, 32, 0.15); }
-      &.toggle .focus-switch-dot.-on{ background: rgb(74, 222, 128); }
+      &.toggle .focus-switch-dot.-on{ background: rgb(96, 125, 86); }
     }
     .separator{ background: rgba(42, 36, 32, 0.12); }
     .question, .menu-heading{ color: rgb(106, 94, 83); }
@@ -1038,6 +1046,7 @@ body.-bright-theme main .container.pdfs-page{
       }
     }
   }
+  .top h1 .focus-dot{ background: rgb(96, 125, 86) !important; }
   .error{ color: rgb(170, 52, 44); }
 
   ul.pdfs li.pdf{
@@ -1646,7 +1655,7 @@ body.-bright-theme .ReactModal__Content .standard-modal{
   .instructions-button{
     color: rgb(106, 94, 83);
     &:hover, &.-open{ color: rgb(42, 36, 32); background: rgb(224, 216, 200); }
-    .dot{ box-shadow: 0 0 0 2px rgb(235, 229, 217); }
+    .dot{ background: rgb(96, 125, 86); box-shadow: 0 0 0 2px rgb(235, 229, 217); }
   }
   .standard-modal__header .instructions{
     .field-label, .instructions-actions .hint{ color: rgb(106, 94, 83); }
