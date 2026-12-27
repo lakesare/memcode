@@ -1597,11 +1597,13 @@ body.-bright-theme .ReactModal__Content .standard-modal{
       box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
       &::placeholder{ color: rgb(150, 138, 125); }
     }
-    article.instructions{
-      b{ color: rgb(181, 83, 47); }
-      .copy-instructions-button{ background: rgb(92, 74, 61) !important; &.-copied{ background: rgb(96, 125, 86) !important; } }
-      > div.first-column{ border-right-color: rgb(211, 200, 182); }
+    .example .lines{ background: rgb(226, 218, 203); }
+    .copy-instructions-button{
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:hover{ background: rgb(214, 204, 185); }
     }
+    .parsing-errors{ color: rgb(170, 52, 44); }
     .export-note{ color: rgb(106, 94, 83); }
     .button.-blue{ background: rgb(92, 74, 61); }
   }

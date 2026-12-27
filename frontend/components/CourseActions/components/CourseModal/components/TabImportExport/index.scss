@@ -26,28 +26,65 @@
     }
   }
 
-  article.instructions{
-    display: flex;
-    gap: 20px;
-    font-size: 13px;
-    b{
-      font-weight: 300;
-      color: variables.$purple;
+  .import-from-text{
+    h3{
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 22px;
+      label{ font: inherit; }
     }
-    > div.first-column, > div.second-column{ width: 50%; }
-    > div.first-column{
-      padding-right: 20px;
-      border-right: 1px solid rgba(223, 201, 247, 0.06);
-      p{
-        margin: 0;
-        margin-bottom: 6px;
-        &:last-child{ margin-bottom: 0; }
+    .example .lines{
+      padding: 12px 16px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.18);
+      code{
+        display: block;
+        font-size: 13px;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+        + code{ margin-top: 8px; }
       }
     }
-    textarea{
-      height: 93px;
-      margin-top: 4px;
+    .copy-instructions-button{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      margin-top: 10px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      i{ font-size: 16px; }
+      &:hover{ background: rgba(255, 255, 255, 0.18); }
     }
+    .paste-flashcards{ margin-top: 28px; }
+    .paste-flashcards textarea{
+      min-height: 110px;
+      padding: 10px 16px;
+      background: rgba(0, 0, 0, 0.2);
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      &::placeholder{ color: rgba(255, 255, 255, 0.4); }
+    }
+    .parsing-errors{
+      margin-top: 12px;
+      color: rgb(252, 126, 126);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      p{ margin: 0; }
+      ul{ margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+      b{ font-weight: 600; }
+    }
+    .save-row{ margin-top: 24px; }
   }
 
   textarea{
@@ -62,22 +99,9 @@
     color: white;
     &::placeholder{ color: white; }
   }
-  .paste-flashcards{ margin-top: 24px; }
   .create-flashcards-button{ margin-top: 24px; }
   .export-note{
     margin: 0;
     font-size: 14px;
-  }
-
-  @media(max-width: 500px){
-    article.instructions{
-      flex-wrap: wrap;
-      gap: 10px;
-      > div.first-column, > div.second-column{
-        width: 100%;
-        padding-right: 0;
-        border-right: none;
-      }
-    }
   }
 }

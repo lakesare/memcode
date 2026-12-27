@@ -1,6 +1,12 @@
 import api from '~/api';
+import Icon from '~/components/Icon';
 import Loading from '~/components/Loading';
 import instructionsForLLM from '~/../services/instructionsForLLM';
+
+const example = [
+  'question-answer ||| What was the first antibiotic? ||| Penicillin.',
+  'cloze-deletion ||| Penicillin was discovered by <mark class="answer">Fleming</mark>. ||| In 1928.'
+];
 
 class SectionImportFlashcardsFromText extends React.Component {
   static propTypes = {
@@ -130,110 +136,64 @@ class SectionImportFlashcardsFromText extends React.Component {
     this.setState({ flashcardsToBeImported, parsingErrors });
   }
 
+  renderExample = () =>
+    <div className="example">
+      <h3>Example</h3>
+      <div className="lines">
+        {/* [claude comment] <wbr/> lets a line also break after an html tag, not only at spaces */}
+        {example.map((line) => <code key={line}>{line.split(/(?<=>)/).map((part) => <React.Fragment key={part}>{part}<wbr/></React.Fragment>)}</code>)}
+      </div>
+      <button type="button" className="copy-instructions-button" onClick={this.copyLLMInstructionsToClipboard}>
+        <Icon name="content_copy"/>
+        {this.state.instructionsCopied ? 'Copied' : 'Copy instructions for an LLM'}
+      </button>
+    </div>
+
   renderPasteFlashcards = () =>
     <div className="paste-flashcards">
+      <h3><label htmlFor="flashcards-to-import">Your flashcards</label></h3>
       <textarea
-        placeholder="Paste your flashcards here"
+        id="flashcards-to-import"
+        placeholder="Paste them here, one per line"
         onChange={this.uiSetAndValidateNewFlashcards}
       />
     </div>
 
-  renderCreateFlashcardsButton = () => (
-    this.state.flashcardsToBeImported.length > 0 ?
-      <button
-        className="create-flashcards-button button -pink"
-        type="button"
-        onClick={this.apiImportFlashcards}
-      >
-        Create {this.state.flashcardsToBeImported.length} flashcards
-      </button> :
-      <button
-        className="create-flashcards-button button -pink -disabled"
-        type="button"
-      >Create flashcards</button>
-  )
-
   renderParsingErrors = () => {
-    if (this.state.parsingErrors.length === 0) return null;
     const n = this.state.parsingErrors.length;
-    return (
-      <div className="parsing-errors">
-        <h3 style={{ color: '#d32f2f', fontSize: '16px', marginBottom: '10px', marginTop: '10px', fontWeight: 'bold' }}>
-          ⚠️ Couldn't parse some lines ({n === 1 ? "1 line" : `${n} lines`})
-        </h3>
-        <ul style={{ listStyle: 'none' }}>
-          {this.state.parsingErrors.map((error, index) => (
-            <li key={index} style={{
-              color: '#d32f2f',
-              marginBottom: '4px'
-            }}>
-              Line {error.lineNumber} (<span style={{ fontWeight: 600 }}>"{error.truncatedLine}"</span>): {error.message}
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
+    if (n === 0) return null;
+    return <div className="parsing-errors">
+      <p>{n === 1 ? '1 line isn\'t a flashcard yet:' : `${n} lines aren't flashcards yet:`}</p>
+      <ul>
+        {this.state.parsingErrors.map((error) =>
+          <li key={error.lineNumber}>Line {error.lineNumber} (<b>"{error.truncatedLine}"</b>): {error.message}</li>
+        )}
+      </ul>
+    </div>;
   }
 
-  renderInstructions = () =>
-    <article className="instructions">
-      <div className="first-column">
-        <p>
-          <b>Create flashcards</b><br/>
-          In bulk by pasting their html below. Useful for asking your LLM to create flashcards.<br/>
-        </p>
-        <p>
-          <b>Format expected</b><br/>
-          type of a flashcard ||| question ||| answer
-        </p>
-        <p>
-          <b>A type of a flashcard</b><br/>
-          To create a question-answer flashcard, write "question-answer ||| ... ||| ...".<br/>
-          To create a fill-in-answer flashcard, write "cloze-deletion ||| ... ||| ...".
-        </p>
-        <p>
-          <b>Instructions for LLM</b><br/>
-          Click <button
-            type="button"
-            className={`copy-instructions-button ${this.state.instructionsCopied ? '-copied' : ''}`}
-            onClick={this.copyLLMInstructionsToClipboard}
-            style={{
-              background: this.state.instructionsCopied ? '#4caf50' : '#007bff',
-              color: 'white',
-              border: 'none',
-              padding: '0px 8px',
-              borderRadius: '3px',
-              cursor: 'pointer',
-              fontSize: '12px',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            {this.state.instructionsCopied ? '✓ Copied!' : 'here'}
-          </button> to copy.
-        </p>
-      </div>
-
-      <div className="second-column">
-        <b>Example of valid text to insert</b>
-        <textarea value={
-`cloze-deletion  ||| Penicillin was discovered by Alexander <mark class="answer">Fleming</mark> in 1928. |||
-question-answer ||| What was the first antibiotic? ||| Penicillin.
-question-answer ||| What are antibiotics <i>only</i> effective against? ||| Bacteria.`}
-readOnly
-/>
-      </div>
-    </article>
+  renderCreateFlashcardsButton = () => {
+    const n = this.state.flashcardsToBeImported.length;
+    const ifCreating = this.state.speImport.status === 'request';
+    return <div className="save-row">
+      <button
+        className="button -purple -move-up-on-hover save-button"
+        type="button"
+        disabled={n === 0 || ifCreating}
+        onClick={this.apiImportFlashcards}
+      >
+        {ifCreating ? 'Creating...' : n === 0 ? 'Create flashcards' : `Create ${n} ${n === 1 ? 'flashcard' : 'flashcards'}`}
+      </button>
+    </div>;
+  }
 
   render = () =>
-    <section className="import-flashcards -text">
-      {this.renderInstructions()}
-
+    <section className="import-from-text">
+      {this.renderExample()}
       {this.renderPasteFlashcards()}
       {this.renderParsingErrors()}
       {this.renderCreateFlashcardsButton()}
-
-      <Loading spe={this.state.speImport}/>
-
+      <Loading enabledStatuses={['failure']} spe={this.state.speImport}/>
     </section>
 }
 

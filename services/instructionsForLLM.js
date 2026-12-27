@@ -1,4 +1,4 @@
-// [claude comment] how memcode's flashcards are written, for an LLM - copied by "Instructions for LLM" in the import modal, and used to suggest flashcards from a word marked in a book
+// [claude comment] how memcode's flashcards are written, for an LLM - copied by "Copy instructions for an LLM" in the import modal, and used to suggest flashcards from a word marked in a book
 const instructionsForLLM = `<instructions>
 Your task is to create flashcards for the spaced-repetition app.
 This website has two types of flashcards: "cloze-deletion" flashcards where the user has to input the word in a sentence, and "question-answer" flashcards (traditional flashcard structure where user has to answer a question).
