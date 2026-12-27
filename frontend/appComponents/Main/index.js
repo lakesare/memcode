@@ -1,6 +1,8 @@
 import orFalse from '~/services/orFalse';
 import MyDuck from '~/ducks/MyDuck';
 
+import { presetUrls, shownBackground } from '~/services/backgrounds';
+
 import ErrorBoundary from '~/components/ErrorBoundary';
 import Header from '~/appComponents/Header';
 
@@ -62,19 +64,23 @@ class Main extends React.Component {
 
   backgroundImageOverlay = () => {
     if (this.props.Settings.theme === 'bright') {
-      return 'linear-gradient(rgba(242, 236, 233, 0.82), rgba(242, 236, 233, 0.55)),';
+      return presetUrls.includes(this.props.Settings.backgroundImage) ?
+        'linear-gradient(rgba(235, 229, 217, 0.7), rgba(235, 229, 217, 0.55) 25%, rgba(235, 229, 217, 0.3) 60%),' :
+        'linear-gradient(rgba(235, 229, 217, 0.82), rgba(235, 229, 217, 0.55)),';
     }
-    return this.props.Settings.backgroundImage.includes('d46bf351cd6e') ?
+    return shownBackground(this.props.Settings).includes('d46bf351cd6e') ?
       'linear-gradient(rgba(0, 0, 0, 0.44), rgba(0, 0, 0, 0.1)),' :
       'linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.3)),';
   }
 
   // [claude comment] a background ending in .mp4 plays as a looping video, with the .webm next to it where the browser plays AV1 and the .webp shown until the video loads
-  ifVideoBackground = () =>
-    !!this.props.Settings.backgroundImage && this.props.Settings.backgroundImage.endsWith('.mp4')
+  ifVideoBackground = () => {
+    const background = shownBackground(this.props.Settings);
+    return !!background && background.endsWith('.mp4');
+  }
 
   renderVideoBackground = () => {
-    const mp4 = this.props.Settings.backgroundImage;
+    const mp4 = shownBackground(this.props.Settings);
     return <div className={css.videoBackground}>
       <video autoPlay muted loop playsInline poster={mp4.replace(/\.mp4$/, '.webp')}>
         <source src={mp4.replace(/\.mp4$/, '.webm')} type='video/webm; codecs="av01.0.08M.10"'/>
@@ -94,7 +100,7 @@ class Main extends React.Component {
       style={this.props.Settings.backgroundImage && !this.ifVideoBackground() ? {
         backgroundImage:
           this.backgroundImageOverlay() +
-          ` url("${this.props.Settings.backgroundImage}")`
+          ` url("${shownBackground(this.props.Settings)}")`
       } : {}}
     >
       {this.ifVideoBackground() && this.renderVideoBackground()}

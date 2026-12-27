@@ -2,6 +2,7 @@ import MyDuck from '~/ducks/MyDuck';
 import SettingsDuck from '~/ducks/SettingsDuck';
 import isPatreonUsername from '~/../services/isPatreonUsername';
 
+import { presetUrls, presetOf, shownBackground } from '~/services/backgrounds';
 import BackgroundUrlInput from '~/appComponents/BackgroundUrlInput';
 import StandardTooltip from '~/components/StandardTooltip';
 import Icon from '~/components/Icon';
@@ -131,9 +132,9 @@ class Subheader extends React.Component {
     ) ?
       <button
         type="button"
-        className={`button -white ${url === this.props.Settings.backgroundImage ? '-active' : ''}`}
+        className={url === shownBackground(this.props.Settings) ? '-active' : ''}
         onClick={() =>
-          url === this.props.Settings.backgroundImage ?
+          url === shownBackground(this.props.Settings) ?
             this.props.SettingsActions.updateSetting('backgroundImage', false) :
             this.props.SettingsActions.updateSetting('backgroundImage', url)
         }
@@ -150,16 +151,20 @@ class Subheader extends React.Component {
       <StandardTooltip
         tooltipEl={
           <div className="elements">
-            {this.renderElement('Waterfall', '/backgrounds/waterfall.mp4')}
+            <div className="choice">
+              {this.renderElement('None', false)}
+              {this.renderElement(presetOf(this.props.Settings.theme).label, presetOf(this.props.Settings.theme).url)}
+            </div>
             {/* {this.renderElement('Halloween', 'https://www.simplebooth.com/blog/wp-content/uploads/2019/10/black-cat-halloween-photo-booth-backdrop.png')} */}
             {
               this.ifCanSetAnyBackground() &&
               <BackgroundUrlInput
-                style={{ "width": 20, "paddingLeft": 3 }}
+                className="url-input"
+                placeholder="Paste an image or a link"
+                presetUrls={presetUrls}
                 onUploadingChange={(ifUploadingBackground) => this.setState({ ifUploadingBackground })}
               />
             }
-            {this.renderElement('╳', false)}
           </div>
         }
         tooltipProps={{

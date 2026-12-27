@@ -3,9 +3,8 @@ import TabNavigation from '~/components/TabNavigation';
 import SettingsDuck from '~/ducks/SettingsDuck';
 import isPatreonUsername from '~/../services/isPatreonUsername';
 import BackgroundUrlInput from '~/appComponents/BackgroundUrlInput';
+import { presetUrls, presetOf, shownBackground } from '~/services/backgrounds';
 import OfflineSettings from './components/OfflineSettings';
-
-const waterfallUrl = '/backgrounds/waterfall.mp4';
 
 class SettingsModal extends React.Component {
   static propTypes = {
@@ -30,7 +29,7 @@ class SettingsModal extends React.Component {
       {hint && <span className="hint">{hint}</span>}
     </span>
 
-  renderSetting = ({ name, hint, settingKey, options }) =>
+  renderSetting = ({ name, hint, settingKey, options, current = this.props.Settings[settingKey] }) =>
     <div className="setting" key={settingKey}>
       {this.renderNameAndHint(name, hint)}
       <span className="choice" role="radiogroup" aria-label={name}>
@@ -39,8 +38,8 @@ class SettingsModal extends React.Component {
             type="button"
             role="radio"
             key={label}
-            className={this.props.Settings[settingKey] === value ? '-active' : ''}
-            aria-checked={this.props.Settings[settingKey] === value}
+            className={current === value ? '-active' : ''}
+            aria-checked={current === value}
             onClick={() => this.props.SettingsActions.updateSetting(settingKey, value)}
           >{label}</button>
         )}
@@ -51,7 +50,7 @@ class SettingsModal extends React.Component {
   renderOwnBackground = () =>
     <label className="setting" key="ownBackground">
       {this.renderNameAndHint('Your own background', 'Paste or drop an image, or type a link')}
-      <BackgroundUrlInput className="text-input" placeholder="https://..." presetUrls={[waterfallUrl]}/>
+      <BackgroundUrlInput className="text-input" placeholder="https://..." presetUrls={presetUrls}/>
     </label>
 
   renderGroup = (title, rows) =>
@@ -85,8 +84,8 @@ class SettingsModal extends React.Component {
                 options: [{ value: 'bright', label: 'Bright' }, { value: 'followTheme', label: 'Dark' }]
               }),
               this.renderSetting({
-                name: 'Background', settingKey: 'backgroundImage',
-                options: [{ value: false, label: 'None' }, { value: waterfallUrl, label: 'Waterfall' }]
+                name: 'Background', settingKey: 'backgroundImage', current: shownBackground(this.props.Settings),
+                options: [{ value: false, label: 'None' }, { value: presetOf(this.props.Settings.theme).url, label: presetOf(this.props.Settings.theme).label }]
               }),
               this.props.currentUser && isPatreonUsername(this.props.currentUser.username) && this.renderOwnBackground()
             ])}
