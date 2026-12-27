@@ -72,7 +72,7 @@ header nav{
       background: rgba(243, 243, 249, 0.05);
     }
   }
-  .my-courses-toggler[aria-expanded=true] .link.courses{
+  .my-courses-toggler[aria-expanded=true] .link.courses, .my-courses-toggler .link.courses.-shining-back{
     background: rgba(243, 243, 249, 0.05);
   }
   .my-courses-toggler[aria-expanded=false] .link.courses:hover{

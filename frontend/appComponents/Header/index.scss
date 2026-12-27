@@ -48,6 +48,7 @@
   a.logo{
     display: flex;
     align-items: center;
+    text-transform: uppercase;
     @include clickShine.click-shine-faded-ends;
 
     img.christmas-icon{

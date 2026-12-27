@@ -50,7 +50,7 @@ class Logo extends React.Component {
   render = () =>
     <Link className={`logo ${this.state.ifShining ? '-shining' : ''}`} to={this.getLink()} onClick={() => clickShine(this, 'ifShining', 'logo')}>
       {this.renderSeasonalDecoration()}
-      MEMCODE
+      Memcode
     </Link>
 }
 

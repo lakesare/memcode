@@ -302,7 +302,10 @@ body.-bright-theme{
     color: rgb(106, 94, 83) !important;
   }
   header a.logo{
-    font-weight: 700 !important;
+    font-family: 'Fraunces', 'Literata', Georgia, serif;
+    font-weight: 600 !important;
+    text-transform: none;
+    @media(min-width: 440px){ font-size: 21px; }
   }
   strong, b{
     font-weight: 700;
@@ -616,7 +619,14 @@ body.-bright-theme{
   }
 
   .audio-button{
-    border-radius: 10px !important;
+    top: 4px; right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50% !important;
   }
   .button.total-n-to-review-button{
     border-radius: 50% !important;
@@ -645,6 +655,16 @@ body.-bright-theme{
   header nav .link{
     font-weight: 600 !important;
   }
+  header :is(.link.create, .link.courses, .header-tools .tool)::before{
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  }
+  header nav .my-courses-toggler{
+    &[aria-expanded=true] .link.courses, &[aria-expanded=false] .link.courses:hover, .link.courses.-shining-back{
+      background: rgb(224, 216, 200) !important;
+      opacity: 1;
+      .button.total-n-to-review-button.-zero.-not-loading{ background: rgb(206, 194, 173) !important; }
+    }
+  }
 
   .ProblemBeingSolved{
     div.instructions{
@@ -664,7 +684,7 @@ body.-bright-theme{
 
     button.audio-button{
       color: rgb(150, 138, 125);
-      &:hover, &:focus {
+      &:hover, &:focus-visible {
         color: rgb(106, 94, 83);
         background: rgb(229, 222, 208);
       }
@@ -967,8 +987,8 @@ body.-bright-theme main .container.pdfs-page{
   .done-shelf{
     &:hover{ background: rgba(42, 36, 32, 0.05); }
     &.-active{
-      background: rgb(211, 218, 196);
-      .shelf-caption{ color: rgb(21, 17, 14); }
+      background: rgb(172, 190, 152);
+      .shelf-caption, .shelf-caption .count{ color: rgb(21, 17, 14); }
     }
     .shelf-board{ background: rgba(42, 36, 32, 0.3); }
     .shelf-caption, .shelf-caption .count{ color: rgb(106, 94, 83); }
@@ -1024,8 +1044,8 @@ body.-bright-theme main .container.pdfs-page{
     background: rgb(224, 216, 200);
     &:hover{ background: rgba(201, 188, 165, 0.6); }
     &.-done{
-      background: rgb(211, 218, 196);
-      &:hover{ background: rgb(200, 209, 182); }
+      background: rgb(172, 190, 152);
+      &:hover{ background: rgb(160, 180, 139); }
     }
     &.-highlighted{ animation: book-highlight-bright 2.4s ease-out; }
     .open .cover{ background: rgb(92, 74, 61); }
@@ -1040,6 +1060,17 @@ body.-bright-theme main .container.pdfs-page{
       .progress{
         background: rgba(42, 36, 32, 0.12);
         div{ background: rgba(42, 36, 32, 0.5); }
+      }
+    }
+    &.-done .open{
+      .cover{ background: rgb(77, 106, 67); }
+      .info{
+        .source{ color: rgb(58, 70, 50); }
+        .stats{ opacity: 0.8; }
+        .progress{
+          background: rgba(77, 106, 67, 0.25);
+          div{ background: rgb(77, 106, 67); }
+        }
       }
     }
     .actions{
@@ -1062,8 +1093,8 @@ body.-bright-theme main .container.pdfs-page{
               .done-check i{ color: rgb(77, 106, 67); }
               .done-check:empty::before{ box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.4); }
               &[aria-checked="true"]{
-                background: rgb(211, 218, 196);
-                &:hover{ background: rgb(200, 209, 182); }
+                background: rgb(172, 190, 152);
+                &:hover{ background: rgb(160, 180, 139); }
               }
             }
             &.danger-text{ color: rgb(170, 52, 44); }
