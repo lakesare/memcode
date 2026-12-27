@@ -195,6 +195,7 @@ class SectionImportFlashcardsFromText extends React.Component {
           <b>Instructions for LLM</b><br/>
           Click <button
             type="button"
+            className={`copy-instructions-button ${this.state.instructionsCopied ? '-copied' : ''}`}
             onClick={this.copyLLMInstructionsToClipboard}
             style={{
               background: this.state.instructionsCopied ? '#4caf50' : '#007bff',

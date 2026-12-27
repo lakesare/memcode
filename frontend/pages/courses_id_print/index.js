@@ -43,7 +43,7 @@ class Page_courses_id_print extends React.Component {
   }
 
   render = () =>
-    <Main className={`${css.main} -bright-theme`}>
+    <Main className={`print-page ${css.main} -bright-theme`}>
       <CourseActions
         courseId={this.props.courseId}
         currentUser={this.props.currentUser}

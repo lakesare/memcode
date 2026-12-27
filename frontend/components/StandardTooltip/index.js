@@ -30,7 +30,7 @@ class StandardTooltip extends React.Component {
       {
         this.props.children ?
           this.props.children :
-          <button type="button" className={css.standardTooltipButton}>
+          <button type="button" className={`standard-tooltip-button ${css.standardTooltipButton}`}>
             <Icon name="info"/>
           </button>
       }

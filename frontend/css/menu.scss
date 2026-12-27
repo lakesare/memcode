@@ -22,12 +22,12 @@
 }
 
 @mixin bright-menu-box{
-  background: rgb(234, 225, 220);
-  box-shadow: 0 10px 30px rgba(65, 52, 44, 0.2);
+  background: rgb(224, 216, 200);
+  box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
 }
 
 @mixin bright-menu-item{
-  color: rgb(65, 52, 44);
-  &:hover{ background: rgba(214, 186, 175, 0.55); }
+  color: rgb(42, 36, 32);
+  &:hover{ background: rgba(201, 188, 165, 0.55); }
   &:disabled{ background: transparent; }
 }

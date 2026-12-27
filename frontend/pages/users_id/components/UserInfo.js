@@ -21,6 +21,7 @@ class UserInfo extends React.Component {
     bookStats: PropTypes.object,
     isCurrentUser: PropTypes.bool.isRequired,
     My: PropTypes.object.isRequired,
+    Settings: PropTypes.object.isRequired,
     // [claude comment] (folderId) => opens that folder in the courses - given on the user's own page, where the folders are
     onSelectFolder: PropTypes.func,
     // [claude comment] the folder the courses show - 'everything', 'unsorted' (courses in no folder) or a folder id; null while unknown
@@ -132,7 +133,7 @@ class UserInfo extends React.Component {
             hoverBackgroundColor: colors,
             hoverOffset: 0,
             // [claude comment] white at 70% over the page's background, as a solid color - a see-through white would take on the color of the slices it's drawn over
-            borderColor: 'rgb(183, 184, 189)',
+            borderColor: this.props.Settings.theme === 'bright' ? 'rgb(235, 229, 217)' : 'rgb(183, 184, 189)',
             // [claude comment] a pie of one slice would show its border as a line from the middle
             borderWidth: counts.filter((n) => n > 0).length > 1 ? 1 : 0
           }]
@@ -173,10 +174,11 @@ class UserInfo extends React.Component {
       nLearned += MyModel.getLearnedProblems(dto).length - nOfDue;
       nNotLearned += dto.problems.filter(MyModel.isProblemToLearn).length;
     });
+    const ifBright = this.props.Settings.theme === 'bright';
     const rows = [
-      { label: 'Due for review', n: nDue, color: 'rgb(212, 85, 18)' },
-      { label: 'Learned', n: nLearned, color: 'rgb(88, 187, 125)' },
-      { label: 'Not learned yet', n: nNotLearned, color: 'rgb(105, 104, 150)' }
+      { label: 'Due for review',  n: nDue,        color: ifBright ? 'rgb(181, 83, 47)'   : 'rgb(212, 85, 18)' },
+      { label: 'Learned',         n: nLearned,    color: ifBright ? 'rgb(132, 160, 117)' : 'rgb(88, 187, 125)' },
+      { label: 'Not learned yet', n: nNotLearned, color: ifBright ? 'rgb(201, 188, 165)' : 'rgb(105, 104, 150)' }
     ];
     return <div className="stats">
       <h1>
@@ -235,6 +237,7 @@ class UserInfo extends React.Component {
 
 export default connect(
   (state) => ({
-    My: state.global.My
+    My: state.global.My,
+    Settings: state.global.Settings
   })
 )(UserInfo);
