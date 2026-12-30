@@ -37,14 +37,9 @@ const WakeUpsPage: React.FC<WakeUpsPageProps> = ({ session, wakeUps, error, nOfH
   return (
     <div className="container">
       <section className="wake-ups">
-        <div className="top">
-          <h2>Wake-ups</h2>
-          <button type="button" className="green-button" onClick={() => add(moment().startOf('minute'))}>I woke up just now</button>
-        </div>
-
         {error && <div className="error" role="alert">{error}</div>}
 
-        {wakeUps && <MonthCalendar wakeUps={wakeUps} setDay={setDay}/>}
+        {wakeUps && <MonthCalendar wakeUps={wakeUps} addNow={() => add(moment().startOf('minute'))} setDay={setDay}/>}
 
         {
           analysis && wakeUps &&

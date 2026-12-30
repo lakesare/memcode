@@ -16,23 +16,19 @@ interface TdProps {
 }
 
 const Td = ({ hoveredCell, setHoveredCell, clickedCells, onCellClick, timeSlot, dateSlot, formState, events }: TdProps) => {
-  const renderEvent = (dateSlotId: number, timeSlotId: number) => {
-    const event = events.find((e) => e.dateSlotId === dateSlotId && e.timeSlotId === timeSlotId);
-    const shallIDisplayThisEvent = event && (event.type === "awake" || !formState.hidePaddingHours);
-    const isClicked = clickedCells.find((cell) => cell.dateSlotId === dateSlotId && cell.timeSlotId === timeSlotId);
-    if (shallIDisplayThisEvent) {
-      if (event.type === "awake" && isClicked) {
-        return null;
-      } else if (isClicked) {
-        return <div className="event -awake"/>;
-      }
+  const event = events.find((e) => e.dateSlotId === dateSlot.id && e.timeSlotId === timeSlot.id);
+  const clickedCell = clickedCells.find((cell) => cell.dateSlotId === dateSlot.id && cell.timeSlotId === timeSlot.id);
+  const ifAwake = event?.type === "awake";
+
+  const renderEvent = () => {
+    if (clickedCell) {
+      const ifFree = clickedCell.ifFree === undefined ? !ifAwake : clickedCell.ifFree;
+      return ifFree ? <div className="event -awake"/> : null;
+    } else if (event && (ifAwake || !formState.hidePaddingHours)) {
       return <div className={`event -${event.type} ${event.isPartial ? `-partial-${event.isPartial}` : ''}`}>
         {/* {event.text && parseFloat(event.text).toFixed(2)} */}
       </div>;
     } else {
-      if (isClicked) {
-        return <div className="event -awake"/>;
-      }
       return null;
     }
   }
@@ -41,9 +37,9 @@ const Td = ({ hoveredCell, setHoveredCell, clickedCells, onCellClick, timeSlot, 
     onMouseEnter={() => setHoveredCell({ timeSlotId: timeSlot.id, dateSlotId: dateSlot.id + 1 })} 
     onMouseLeave={() => setHoveredCell(null)}
     className={hoveredCell?.timeSlotId === timeSlot.id || hoveredCell?.dateSlotId === dateSlot.id + 1 ? 'hovered' : ''}
-    onClick={() => onCellClick({ timeSlotId: timeSlot.id, dateSlotId: dateSlot.id })}
+    onClick={() => onCellClick({ timeSlotId: timeSlot.id, dateSlotId: dateSlot.id, ifFree: !ifAwake })}
   >
-    {renderEvent(dateSlot.id, timeSlot.id)}
+    {renderEvent()}
   </td>
 }
 

@@ -1,0 +1,29 @@
+.my-page{
+  .tabs{
+    display: flex;
+    gap: 24px;
+    margin-top: -14px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #eee;
+    a{
+      margin-bottom: -1px;
+      padding: 8px 2px;
+      border-bottom: 2px solid transparent;
+      text-decoration: none;
+      font-weight: 500;
+      color: rgb(107, 114, 128);
+      &:hover{ color: rgb(31, 41, 55); }
+      &.active{
+        color: rgb(31, 41, 55);
+        border-bottom-color: rgb(34, 197, 94);
+      }
+    }
+  }
+
+  .account{ margin-left: auto; }
+
+  .account-page{
+    p{ margin: 0 0 16px; }
+    overflow-wrap: anywhere;
+  }
+}

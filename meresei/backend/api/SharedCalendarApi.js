@@ -27,7 +27,11 @@ const parseFormState = (formState) => {
 
 const parseClickedCells = (clickedCells) => {
   if (!Array.isArray(clickedCells) || clickedCells.length > 5000) return null;
-  const parsed = clickedCells.map((cell) => ({ dateSlotId: cell?.dateSlotId, timeSlotId: cell?.timeSlotId }));
+  const parsed = clickedCells.map((cell) => ({
+    dateSlotId: cell?.dateSlotId,
+    timeSlotId: cell?.timeSlotId,
+    ifFree:     typeof cell?.ifFree === 'boolean' ? cell.ifFree : undefined
+  }));
   return parsed.every((cell) => ifNumberBetween(cell.dateSlotId, -2, 400) && ifNumberBetween(cell.timeSlotId, -24, 24)) ? parsed : null;
 };
 

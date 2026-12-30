@@ -2,16 +2,6 @@ section.wake-ups{
   max-width: 700px;
   margin: 0 auto;
 
-  .top{
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 14px;
-    h2{ margin: 0; }
-  }
-
   .month-calendar{
     margin-bottom: 30px;
 
@@ -20,7 +10,20 @@ section.wake-ups{
       align-items: center;
       justify-content: center;
       gap: 10px;
-      margin-bottom: 6px;
+      position: relative;
+      margin-bottom: 10px;
+      .green-button{
+        position: absolute;
+        right: 0;
+      }
+      @media (max-width: 650px){
+        flex-wrap: wrap;
+        .green-button{
+          position: static;
+          order: -1;
+          width: 100%;
+        }
+      }
       .name{
         width: 150px;
         text-align: center;

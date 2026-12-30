@@ -5,6 +5,7 @@ import {
 } from '@mui/material';
 import { ExpandMore } from '@mui/icons-material';
 import { FormState } from '../TYPES';
+import useCollapsedSections from '../hooks/useCollapsedSections';
 
 const formatTimezone = (_n: number) => {
   const n = parseInt(_n.toString());
@@ -23,6 +24,7 @@ interface SettingsProps {
 }
 
 const Settings: React.FC<SettingsProps> = ({ formState, setFormState, userTimezone }) => {
+  const sectionProps = useCollapsedSections();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const name = e.target.name;
@@ -35,7 +37,7 @@ const Settings: React.FC<SettingsProps> = ({ formState, setFormState, userTimezo
   };
 
   return <section className="settings">
-    <Accordion defaultExpanded className="your-biology">
+    <Accordion {...sectionProps('your-biology')}>
       <AccordionSummary expandIcon={<ExpandMore/>}>
         Your Biology
       </AccordionSummary>
@@ -87,7 +89,7 @@ const Settings: React.FC<SettingsProps> = ({ formState, setFormState, userTimezo
       </AccordionDetails>
     </Accordion>
 
-    <Accordion defaultExpanded className="current-schedule">
+    <Accordion {...sectionProps('current-schedule')}>
       <AccordionSummary expandIcon={<ExpandMore/>}>
         Current Schedule
       </AccordionSummary>
@@ -113,7 +115,7 @@ const Settings: React.FC<SettingsProps> = ({ formState, setFormState, userTimezo
       </AccordionDetails>
     </Accordion>
 
-    <Accordion defaultExpanded className="display-options">
+    <Accordion {...sectionProps('display-options')}>
       <AccordionSummary expandIcon={<ExpandMore/>}>
         Display options
       </AccordionSummary>

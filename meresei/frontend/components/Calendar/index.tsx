@@ -104,7 +104,8 @@ const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone, startDate,
     const timezonedCursor = cursor - timezoneDiff;
     return {
       dateSlotId: Math.trunc(timezonedCursor / 24),
-      timeSlotId: timezonedCursor % 24
+      timeSlotId: timezonedCursor % 24,
+      ifFree: clickedCell.ifFree
     }
   })
 
@@ -119,7 +120,7 @@ const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone, startDate,
       if (clickedIndex > -1) {
         return [...prevClicked.slice(0, clickedIndex), ...prevClicked.slice(clickedIndex + 1)];
       } else {
-        return [...prevClicked, { timeSlotId: newTimeSlotId, dateSlotId: newDateSlotId }];
+        return [...prevClicked, { timeSlotId: newTimeSlotId, dateSlotId: newDateSlotId, ifFree: clickedCell.ifFree }];
       }
     });
   }

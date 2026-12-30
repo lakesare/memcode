@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import moment from "moment";
 import 'moment-timezone';
@@ -13,12 +13,13 @@ interface HomePageProps {
   formState: FormState;
   setFormState: React.Dispatch<React.SetStateAction<FormState>>;
   settingsError: string | null;
+  startDate: string;
+  clickedCells: Cell[];
+  setClickedCells: React.Dispatch<React.SetStateAction<Cell[]>>;
 }
 
-const HomePage: React.FC<HomePageProps> = ({ session, ifNewAccount, formState, setFormState, settingsError }) => {
+const HomePage: React.FC<HomePageProps> = ({ session, ifNewAccount, formState, setFormState, settingsError, startDate, clickedCells, setClickedCells }) => {
   const userTimezone : number = moment.tz(moment.tz.guess()).utcOffset() / 60;
-  const [startDate] = useState(() => moment().format('YYYY-MM-DD'));
-  const [clickedCells, setClickedCells] = useState<Cell[]>([]);
 
   return (
     <div className="container">

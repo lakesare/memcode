@@ -7,10 +7,11 @@ import Day from './Day';
 
 interface MonthCalendarProps {
   wakeUps: WakeUp[];
+  addNow: () => void;
   setDay: (day: Moment, wokeUpAts: Moment[]) => void;
 }
 
-const MonthCalendar: React.FC<MonthCalendarProps> = ({ wakeUps, setDay }) => {
+const MonthCalendar: React.FC<MonthCalendarProps> = ({ wakeUps, addNow, setDay }) => {
   const [month, setMonth] = useState(() => moment().startOf('month'));
   const [hint, setHint] = useState<string | null>(null);
 
@@ -35,6 +36,7 @@ const MonthCalendar: React.FC<MonthCalendarProps> = ({ wakeUps, setDay }) => {
         <IconButton aria-label="Previous month" onClick={() => changeMonth(-1)}><ChevronLeft/></IconButton>
         <span className="name">{month.format('MMMM YYYY')}</span>
         <IconButton aria-label="Next month" disabled={month.isSame(moment(), 'month')} onClick={() => changeMonth(1)}><ChevronRight/></IconButton>
+        <button type="button" className="green-button" onClick={addNow}>I woke up just now</button>
       </div>
 
       <div className="days">

@@ -34,6 +34,7 @@ interface TimeSlot {
 interface Cell {
   timeSlotId: number;
   dateSlotId: number;
+  ifFree?: boolean;
 }
 
 interface Session {
