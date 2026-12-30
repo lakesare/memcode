@@ -1,6 +1,6 @@
 import React from 'react';
 import './index.scss';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import analytics from './services/analytics';
 import Header from './components/Header';
 import HomePage from './pages/home';
@@ -26,24 +26,33 @@ function App() {
   const { wakeUps, error: wakeUpsError, add, setDay } = useWakeUps(session);
   const { formState, setFormState, error: settingsError } = useSettings(session, wakeUps && wakeUps.length > 0 ? wakeUps[0].wokeUpAt : null);
 
-  const changeSession = (newSession: Session | null) => {
+  const [ifNewAccount, setIfNewAccount] = React.useState(false);
+
+  const signIn = (newSession: Session, ifNew: boolean) => {
     sessionStore.write(newSession);
     setSession(newSession);
+    setIfNewAccount(ifNew);
+  };
+
+  const signOut = () => {
+    sessionStore.write(null);
+    setSession(null);
+    setIfNewAccount(false);
   };
 
   return (
     <div className="App">
       <BrowserRouter>
         <PageViewTracker />
-        <Header session={session} signOut={() => changeSession(null)} />
+        <Header session={session} signOut={signOut} />
         <Routes>
-          <Route path="/" element={<HomePage session={session} formState={formState} setFormState={setFormState} settingsError={settingsError} />} />
+          <Route path="/" element={<HomePage session={session} ifNewAccount={ifNewAccount} formState={formState} setFormState={setFormState} settingsError={settingsError} />} />
           <Route path="/cure" element={<SleepTrackerPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/wake-ups" element={<WakeUpsPage session={session} wakeUps={wakeUps} error={wakeUpsError} nOfHoursInDay={nOfHoursInDayToFloat(formState.nOfHoursInDay, formState.nOfMinutesInDay)} add={add} setDay={setDay} />} />
           <Route path="/calendar/:id" element={<SharedPage />} />
-          <Route path="/login" element={<AccountPage key="login" mode="login" session={session} signIn={changeSession} />} />
-          <Route path="/signup" element={<AccountPage key="signup" mode="signup" session={session} signIn={changeSession} />} />
+          <Route path="/login" element={<AccountPage session={session} signIn={signIn} />} />
+          <Route path="/signup" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
     </div>

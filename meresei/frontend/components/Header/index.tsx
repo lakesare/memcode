@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { IconButton } from '@mui/material';
 import { Menu as MenuIcon, Close as CloseIcon } from '@mui/icons-material';
 import { Session } from '../../TYPES';
@@ -11,7 +11,6 @@ interface HeaderProps {
 }
 
 const Header: React.FC<HeaderProps> = ({ session, signOut }) => {
-  const { pathname } = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleMobileMenu = () => {
@@ -67,7 +66,7 @@ const Header: React.FC<HeaderProps> = ({ session, signOut }) => {
                 <NavLink to="/wake-ups" className="nav-link" onClick={closeMobileMenu}>Wake-ups</NavLink>
                 <button type="button" className="nav-link" title={session.email} onClick={() => { closeMobileMenu(); signOut(); }}>Log out</button>
               </> :
-              <NavLink to="/login" className={`nav-link ${pathname === '/signup' ? 'active' : ''}`} onClick={closeMobileMenu}>Log in</NavLink>
+              <NavLink to="/login" className="nav-link" onClick={closeMobileMenu}>Log in</NavLink>
           }
         </nav>
       </div>

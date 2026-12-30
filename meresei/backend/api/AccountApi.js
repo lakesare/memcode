@@ -2,17 +2,24 @@ import bcrypt from 'bcrypt';
 import knex from '#~/db/knex.js';
 import token from '../services/token.js';
 
-const normalizeEmail = (email) =>
-  typeof email === 'string' ? email.trim().toLowerCase() : '';
-
-const signup = async (request, response) => {
-  const email    = normalizeEmail(request.body['email']);
-  const password = request.body['password'];
+const loginOrSignup = async (request, response) => {
+  const email    = typeof request.body['email'] === 'string' ? request.body['email'].trim().toLowerCase() : '';
+  const password = typeof request.body['password'] === 'string' ? request.body['password'] : '';
 
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return response.validation('Please enter a valid email');
   }
-  if (typeof password !== 'string' || password.length < 8) {
+
+  const existingUser = await knex('mereseiUser').where({ email }).first();
+  if (existingUser) {
+    if (await bcrypt.compare(password, existingUser.passwordHash)) {
+      return response.success({ token: token.sign(existingUser), email, ifNew: false });
+    } else {
+      return response.validation('Wrong password for this email');
+    }
+  }
+
+  if (password.length < 8) {
     return response.validation('Password must be at least 8 characters');
   }
   if (Buffer.byteLength(password) > 72) {
@@ -20,28 +27,15 @@ const signup = async (request, response) => {
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const [user] = await knex('mereseiUser')
+  const [newUser] = await knex('mereseiUser')
     .insert({ email, passwordHash })
     .onConflict('email').ignore()
     .returning(['id', 'email']);
-  if (!user) {
-    return response.validation('This email already has an account');
+  if (!newUser) {
+    return response.validation('Please try again');
   }
 
-  response.success({ token: token.sign(user), email: user.email });
+  response.success({ token: token.sign(newUser), email, ifNew: true });
 };
 
-const login = async (request, response) => {
-  const email    = normalizeEmail(request.body['email']);
-  const password = request.body['password'];
-
-  const user = await knex('mereseiUser').where({ email }).first();
-  const ifCorrect = user && typeof password === 'string' && await bcrypt.compare(password, user.passwordHash);
-  if (!ifCorrect) {
-    return response.validation('Wrong email or password');
-  }
-
-  response.success({ token: token.sign(user), email: user.email });
-};
-
-export default { signup, login };
+export default { loginOrSignup };
