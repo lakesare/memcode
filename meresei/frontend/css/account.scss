@@ -1,0 +1,38 @@
+.green-button{
+  padding: 9px 18px;
+  border: none;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  &:disabled{
+    opacity: 0.6;
+    cursor: default;
+  }
+  background-color: rgb(21, 128, 61);
+  color: white;
+  &:hover:not(:disabled){ background-color: rgb(22, 101, 52); }
+}
+
+.error{
+  color: rgb(185, 28, 28);
+}
+
+.save-status{
+  margin-bottom: 20px;
+  text-align: center;
+  font-size: 15px;
+  a{ color: inherit; }
+}
+
+.account-form{
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 340px;
+  margin: 60px auto 0;
+  h2, p{ margin: 0; }
+  a{ color: inherit; }
+}

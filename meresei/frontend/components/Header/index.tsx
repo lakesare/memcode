@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { IconButton } from '@mui/material';
 import { Menu as MenuIcon, Close as CloseIcon } from '@mui/icons-material';
+import { Session } from '../../TYPES';
 import './index.scss';
 
-const Header: React.FC = () => {
+interface HeaderProps {
+  session: Session | null;
+  signOut: () => void;
+}
+
+const Header: React.FC<HeaderProps> = ({ session, signOut }) => {
+  const { pathname } = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleMobileMenu = () => {
@@ -54,6 +61,14 @@ const Header: React.FC = () => {
           <NavLink to="/" className="nav-link" onClick={closeMobileMenu}>Home</NavLink>
           <NavLink to="/cure" className="nav-link" onClick={closeMobileMenu}>Cure</NavLink>
           <NavLink to="/about" className="nav-link" onClick={closeMobileMenu}>About</NavLink>
+          {
+            session ?
+              <>
+                <NavLink to="/wake-ups" className="nav-link" onClick={closeMobileMenu}>Wake-ups</NavLink>
+                <button type="button" className="nav-link" title={session.email} onClick={() => { closeMobileMenu(); signOut(); }}>Log out</button>
+              </> :
+              <NavLink to="/login" className={`nav-link ${pathname === '/signup' ? 'active' : ''}`} onClick={closeMobileMenu}>Log in</NavLink>
+          }
         </nav>
       </div>
     </header>

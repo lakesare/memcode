@@ -374,6 +374,34 @@ CREATE TABLE simulated_review (
 CREATE INDEX simulated_review_started_at ON simulated_review (started_at);
 CREATE INDEX simulated_review_visitor_id ON simulated_review (visitor_id);
 
+CREATE TABLE meresei_user (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE meresei_settings (
+  user_id INTEGER PRIMARY KEY REFERENCES meresei_user (id) ON DELETE CASCADE,
+  settings JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE meresei_wake_up (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES meresei_user (id) ON DELETE CASCADE,
+  woke_up_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, woke_up_at)
+);
+
+CREATE TABLE meresei_shared_calendar (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER REFERENCES meresei_user (id) ON DELETE CASCADE,
+  calendar JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Default category values
 INSERT INTO "public"."course_category_group" ("id", "name") VALUES
 ('2', 'Hard Sciences'),

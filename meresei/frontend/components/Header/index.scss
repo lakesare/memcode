@@ -28,6 +28,15 @@
     display: flex;
     gap: 2rem;
     
+    button.nav-link {
+      border: none;
+      background: none;
+      font-family: inherit;
+      font-size: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
     .nav-link {
       text-decoration: none;
       color: #333;

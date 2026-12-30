@@ -30,6 +30,7 @@ const Settings: React.FC<SettingsProps> = ({ formState, setFormState, userTimezo
     setFormState((prevState) => ({
       ...prevState,
       [name]: value,
+      ...(name === 'wakingTime' ? { wakingDayOffset: 0 } : {})
     }));
   };
 

@@ -8,11 +8,13 @@ import nOfHoursInDayToFloat from './services/nOfHoursInDayToFloat';
 interface CalendarProps {
   formState: FormState;
   userTimezone: number;
+  startDate: string;
+  clickedCells: Cell[];
+  setClickedCells?: React.Dispatch<React.SetStateAction<Cell[]>>;
 }
 
-const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone }) => {
+const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone, startDate, clickedCells, setClickedCells }) => {
   const [hoveredCell, setHoveredCell] = useState<Cell | null>(null);
-  const [clickedCells, setClickedCells] = useState<Cell[]>([]);
 
   const shallIDisplayThisRow = (rowIndex: number) : boolean => {
     let display = true;
@@ -26,14 +28,14 @@ const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone }) => {
   }
 
   const dateSlots: DateSlot[] = Array.from({ length: parseInt(formState.daysToGenerate) }, (_, i) => ({
-    moment: moment().add(i, 'days'),
+    moment: moment(startDate).add(i, 'days'),
     id: i
   }));
   const timeSlots: TimeSlot[] = Array.from({ length: 24 }, (_, i) => ({
     id: i
   }));
 
-  const startHourFloat = wakingTimeToFloat(formState.wakingTime);
+  const startHourFloat = formState.wakingDayOffset * 24 + wakingTimeToFloat(formState.wakingTime);
 
   const nOfHoursInDayFloat = nOfHoursInDayToFloat(formState.nOfHoursInDay, formState.nOfMinutesInDay)
 
@@ -48,7 +50,7 @@ const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone }) => {
     const eventsArray: Event[] = [];
     let cursor = startHourFloat - timezoneDiff;
 
-    while (cursor <= daysToGenerate * 24) {
+    while (nOfHoursInDayFloat >= 1 && cursor <= daysToGenerate * 24) {
       let needToAddPartialHour = Math.abs(Math.ceil(cursor) - cursor) > 0.1;
       if (needToAddPartialHour) {
         eventsArray.push({
@@ -107,6 +109,7 @@ const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone }) => {
   })
 
   const onCellClick = (clickedCell: Cell) => {
+    if (!setClickedCells) return;
     setClickedCells((prevClicked: Cell[]) => {
       const cursor = clickedCell.dateSlotId * 24 + clickedCell.timeSlotId;
       const timezonedCursor = cursor + timezoneDiff;
@@ -121,7 +124,7 @@ const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone }) => {
     });
   }
 
-  return <section className="calendar">
+  return <section className={`calendar ${setClickedCells ? '-editable' : ''}`}>
     <table>
       <thead>
         <tr>
