@@ -39,20 +39,4 @@ const getChartLines = (dates: Date[], cycleLength: number, firstDay: Moment): Po
   return lines;
 };
 
-const getNightBars = (wokeUpAt: string | Date, nOfHoursAsleep: number, firstDay: Moment) => {
-  const { day, hour } = toPoint(wokeUpAt, firstDay);
-  const bars = [];
-  let end   = hour;
-  let inDay = day;
-  let left  = Math.min(nOfHoursAsleep, 72);
-  while (left > 0.01) {
-    const start = Math.max(0, end - left);
-    bars.push({ day: inDay, from: start, to: end });
-    left -= end - start;
-    end = 24;
-    inDay -= 1;
-  }
-  return bars;
-};
-
-export { toPoint, getChartLines, getNightBars };
+export { getChartLines };

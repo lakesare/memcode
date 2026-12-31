@@ -12,6 +12,7 @@ interface FormState {
   hideEveningHours: string;
   hidePaddingHours: boolean;
   shouldColorNightHours: boolean;
+  ifShowPreviousDay?: boolean;
 }
 
 interface Event {

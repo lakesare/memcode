@@ -48,7 +48,7 @@ const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone, startDate,
 
   const events = useMemo(() => {
     const eventsArray: Event[] = [];
-    let cursor = startHourFloat - timezoneDiff;
+    let cursor = startHourFloat - timezoneDiff - (formState.ifShowPreviousDay ? nOfHoursInDayFloat : 0);
 
     while (nOfHoursInDayFloat >= 1 && cursor <= daysToGenerate * 24) {
       let needToAddPartialHour = Math.abs(Math.ceil(cursor) - cursor) > 0.1;

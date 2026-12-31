@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import moment, { Moment } from 'moment';
-import { Navigate, NavLink } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Cell, FormState, Session, WakeUp } from '../../TYPES';
 import getPersonalTime from '../../services/getPersonalTime';
 import getRhythmSettings from '../../services/getRhythmSettings';
 import rememberedTimes from '../../services/rememberedTimes';
 import Sky from './components/Sky';
-import Rhythm from './components/Rhythm';
-import Planner from './components/Planner';
+import MyCalendar from './components/MyCalendar';
+import Tracker from './components/Tracker';
 
 interface MyPageProps {
-  tab: 'rhythm' | 'calendar' | 'account';
+  ifAccount: boolean;
   session: Session | null;
   signOut: () => void;
   ifNewAccount: boolean;
@@ -31,7 +31,7 @@ interface MyPageProps {
 }
 
 const MyPage: React.FC<MyPageProps> = (props) => {
-  const { tab, session, wakeUps, formState, setFormState, settingsError } = props;
+  const { ifAccount, session, wakeUps, formState, setFormState, settingsError } = props;
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -72,22 +72,27 @@ const MyPage: React.FC<MyPageProps> = (props) => {
     <main className="my-page">
       <Sky phase={phase} personalTime={personalTime} ifReady={ifReady || personalTime !== null} addNow={() => props.add(moment().startOf('minute'))}/>
 
-      <nav className="tabs" aria-label="My page">
-        <NavLink to="/" end>My rhythm</NavLink>
-        <NavLink to="/my-calendar">Calendar</NavLink>
-        <NavLink to="/account" className="account">Account</NavLink>
-      </nav>
-
       <div className="content">
+        <Link className="account-link" to={ifAccount ? '/' : '/account'}>{ifAccount ? 'Back to my page' : 'Account'}</Link>
         {props.ifNewAccount && <p className="welcome" role="status">Welcome! This is a new account for <b>{session.email}</b>. Everything you change here is saved.</p>}
         {settingsError && <p className="error" role="alert">{settingsError}</p>}
 
-        {tab === 'rhythm' && ifReady && <Rhythm formState={formState} setFormState={setFormState} wakeUps={wakeUps || []} error={props.wakeUpsError} setDay={props.setDay}/>}
-        {tab === 'calendar' && <Planner formState={formState} setFormState={setFormState} startDate={props.startDate} clickedCells={props.clickedCells} setClickedCells={props.setClickedCells}/>}
         {
-          tab === 'account' &&
+          !ifAccount && ifReady &&
+          <>
+            <MyCalendar
+              formState={formState} setFormState={setFormState} now={now} startDate={props.startDate}
+              clickedCells={props.clickedCells} setClickedCells={props.setClickedCells}
+            />
+            <Tracker
+              formState={formState} setFormState={setFormState} startDate={props.startDate}
+              wakeUps={wakeUps || []} error={props.wakeUpsError} setDay={props.setDay}
+            />
+          </>
+        }
+        {
+          ifAccount &&
           <section>
-            <h2>Account</h2>
             <p>You are logged in as <b>{session.email}</b>.</p>
             <button type="button" className="quiet-button" onClick={props.signOut}>Log out</button>
           </section>

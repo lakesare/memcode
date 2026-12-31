@@ -45,9 +45,9 @@ function App() {
     setClickedCells([]);
   };
 
-  const renderMyPage = (tab: 'rhythm' | 'calendar' | 'account') =>
+  const renderMyPage = (ifAccount: boolean) =>
     <MyPage
-      tab={tab} session={session} signOut={signOut} ifNewAccount={ifNewAccount}
+      ifAccount={ifAccount} session={session} signOut={signOut} ifNewAccount={ifNewAccount}
       formState={formState} setFormState={setFormState} ifSettingsReady={ifSettingsReady} settingsError={settingsError}
       wakeUps={wakeUps} wakeUpsError={wakeUpsError} add={add} setDay={setDay}
       startDate={startDate} clickedCells={clickedCells} setClickedCells={setClickedCells}
@@ -59,9 +59,8 @@ function App() {
         <PageViewTracker />
         <Header session={session} />
         <Routes>
-          <Route path="/" element={session ? renderMyPage('rhythm') : <HomePage formState={formState} setFormState={setFormState} startDate={startDate} clickedCells={clickedCells} setClickedCells={setClickedCells} />} />
-          <Route path="/my-calendar" element={renderMyPage('calendar')} />
-          <Route path="/account" element={renderMyPage('account')} />
+          <Route path="/" element={session ? renderMyPage(false) : <HomePage formState={formState} setFormState={setFormState} startDate={startDate} clickedCells={clickedCells} setClickedCells={setClickedCells} />} />
+          <Route path="/account" element={renderMyPage(true)} />
           <Route path="/wake-ups" element={<Navigate to="/" replace />} />
           <Route path="/cure" element={<SleepTrackerPage />} />
           <Route path="/about" element={<AboutPage />} />

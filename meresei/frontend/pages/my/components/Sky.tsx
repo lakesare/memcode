@@ -2,6 +2,19 @@ import React from 'react';
 import moment from 'moment';
 import { PersonalTime, Phase } from '../../../TYPES';
 import formatDuration from '../../../services/formatDuration';
+import Engraving from './Engraving';
+import sun from '../images/sun.webp';
+import sunFill from '../images/sun-fill.webp';
+import moon from '../images/moon.webp';
+import moonFill from '../images/moon-fill.webp';
+import moonDisc from '../images/moon-disc.webp';
+import moonFace from '../images/moon-face.webp';
+import hills from '../images/hills.webp';
+import hillsFill from '../images/hills-fill.webp';
+import star1 from '../images/star-1.webp';
+import star2 from '../images/star-2.webp';
+import star3 from '../images/star-3.webp';
+import star4 from '../images/star-4.webp';
 
 interface SkyProps {
   phase: Phase;
@@ -10,13 +23,17 @@ interface SkyProps {
   addNow: () => void;
 }
 
-const phases: Phase[] = ['morning', 'day', 'evening', 'night'];
+const starImages = [star3, star4, star1, star3, star4, star3, star2, star4];
 
-const stars = Array.from({ length: 110 }, (_, i) => ({
-  left: (i * 61.803) % 100,
-  top:  (i * 37.71 + (i % 7) * 5) % 74,
-  size: 1 + (i % 5 === 0 ? 1.5 : i % 3 === 0 ? 0.8 : 0)
-})).filter((star) => star.left < 22 || star.left > 78 || star.top < 28);
+const stars = Array.from({ length: 44 }, (_, i) => {
+  const ifBig = [2, 6].includes(i % 8);
+  return {
+    src:  starImages[i % 8],
+    left: (i * 61.803 + 3) % 100,
+    top:  (i * 38.2 + (i % 5) * 4) % 64,
+    size: ifBig ? 34 + (i % 3) * 7 : 9 + (i % 4) * 3
+  };
+}).filter((star) => star.left < 24 || star.left > 76 || star.top < 24);
 
 const onArc = (progress: number) => ({
   left: `${50 - 50 * Math.cos(Math.PI * progress)}%`,
@@ -25,7 +42,12 @@ const onArc = (progress: number) => ({
 
 const formatTime = (date: Date) => moment(date).format('HH:mm');
 
-const titles = { morning: 'Your morning', day: 'Your day', evening: 'Your evening', night: 'Your night' };
+const renderDuration = (hours: number) =>
+  <h1>
+    {formatDuration(hours).split(' ').map((part) =>
+      <span key={part} className="part">{parseInt(part)}<small>{part.replace(/\d+/, '')}</small></span>
+    )}
+  </h1>;
 
 const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
   const time = personalTime;
@@ -38,22 +60,22 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
         <div className="title">Your sun hasn't risen yet</div>
         <h1 className="question">When did you wake up?</h1>
         <button type="button" className="sky-button -main" onClick={addNow}>Just now</button>
-        <p>Or click a day below and type the time.</p>
+        <p>Or type it below, under “When I woke up”.</p>
       </>;
     } else if (time.ifAwake) {
       const ifLongAwake = time.hoursIntoDay > 6;
       return <>
-        <div className="title">{titles[phase]}{time.ifPredicted && ', if you kept to your rhythm'}</div>
-        <h1>{formatDuration(time.hoursLeft)}</h1>
+        {renderDuration(time.hoursLeft)}
         <p>{time.hoursLeft < 1 ? 'left. Get ready for bed, even if it’s light outside.' : 'until you go to sleep'}</p>
+        {time.ifPredicted && <p className="guess">if you kept to your rhythm</p>}
         {(time.ifPredicted || ifLongAwake) && <button type="button" className={`sky-button ${time.ifPredicted ? '-main' : ''}`} onClick={addNow}>I woke up just now</button>}
       </>;
     } else {
       const ifMayGetUp = time.progress > 0.8;
       return <>
-        <div className="title">{titles.night}{time.ifPredicted && ', if you kept to your rhythm'}</div>
-        <h1>{formatDuration(time.hoursLeft)}</h1>
+        {renderDuration(time.hoursLeft)}
         <p>{ifMayGetUp ? 'of sleep left. If you feel rested, you can get up.' : 'of sleep left. If you woke up, go back to sleep.'}</p>
+        {time.ifPredicted && <p className="guess">if you kept to your rhythm</p>}
         <button type="button" className={`sky-button ${ifMayGetUp ? '-main' : ''}`} onClick={addNow}>I woke up just now</button>
       </>;
     }
@@ -65,20 +87,36 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
 
   return (
     <section className="sky">
-      {phases.map((other) => <div key={other} className={`light -${other} ${other === phase ? '-current' : ''}`}/>)}
-      <div className="stars">
-        {stars.map((star, i) => <span key={i} style={{ left: `${star.left}%`, top: `${star.top}%`, width: star.size, height: star.size }}/>)}
+      <div className="stars" aria-hidden="true">
+        {stars.map((star, i) => <Engraving key={i} src={star.src} className={`star ${star.top >= 24 ? '-low' : ''}`} style={{ left: `${star.left}%`, top: `${star.top}%`, width: star.size, height: star.size }}/>)}
       </div>
 
       <div className="arc" aria-hidden="true">
         {hourDots.map((dot) => <span key={dot} className={`hour ${dot <= progress ? '-passed' : ''}`} style={onArc(dot)}/>)}
-        {ifReady && <div className={phase === 'night' ? 'moon' : 'sun'} style={onArc(progress)}/>}
+        {
+          ifReady &&
+          <div className={`body ${phase === 'night' ? '-moon' : '-sun'}`} style={onArc(progress)}>
+            {
+              phase === 'night' ?
+                <>
+                  <Engraving src={moonDisc} className="disc"/>
+                  <Engraving src={moonFace} className="face"/>
+                  <Engraving src={moonFill} className="fill"/>
+                  <Engraving src={moon} className="ink"/>
+                </> :
+                <>
+                  <Engraving src={sunFill} className="fill"/>
+                  <Engraving src={sun} className="ink"/>
+                </>
+            }
+          </div>
+        }
       </div>
 
-      <svg className="hills" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
-        <path className="far" d="M0 50 C 180 6, 330 14, 540 44 S 900 66, 1200 14 V 120 H 0 Z"/>
-        <path className="near" d="M0 100 C 240 84, 470 116, 720 100 S 1050 90, 1200 104 V 120 H 0 Z"/>
-      </svg>
+      <div className="hills" aria-hidden="true">
+        <Engraving src={hillsFill} className="fill"/>
+        <Engraving src={hills} className="ink"/>
+      </div>
 
       <div className="now">{renderText()}</div>
 
