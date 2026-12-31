@@ -118,6 +118,9 @@
     &.-desktop{
       padding-bottom: 4px;
     }
+    .arrows-instruction{
+      @media(max-width: 1250px){ display: block; }
+    }
   }
 
   div.buttons{
