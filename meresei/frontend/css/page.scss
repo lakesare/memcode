@@ -134,20 +134,26 @@ body{
     .body{
       position: absolute;
       transform: translate(-50%, -50%);
-      .engraving{ position: absolute; inset: 0; }
-      .ink{ background: var(--engraving); }
+      .engraving{
+        position: absolute;
+        inset: -10%;
+        mask-size: 83.333% 83.333%;
+        mask-position: center;
+        background: radial-gradient(circle closest-side, var(--paint) 85%, transparent 86%);
+      }
+      .ink{ --paint: var(--engraving); }
     }
     .-sun{
       width: 150px;
       height: 150px;
-      .fill{ background: var(--sun-fill); }
+      .fill{ --paint: var(--sun-fill); }
     }
     .-moon{
       width: 112px;
       height: 112px;
-      .disc{ background: #24346f; }
-      .face{ background: #a9b1d6; }
-      .fill{ background: #f1e3bb; }
+      .disc{ --paint: #24346f; }
+      .face{ --paint: #a9b1d6; }
+      .fill{ --paint: #f1e3bb; }
     }
 
     .land{
