@@ -1,0 +1,124 @@
+@use '~/css/variables.scss';
+
+:local(.modal){
+  .background.-blue{
+    // Support both direct children (old structure) and nested in tabs (new structure)
+    > section.import-flashcards, > section.export-flashcards,
+    .tab-text section.import-flashcards, .tab-text section.export-flashcards,
+    .tab-excel section.import-flashcards, .tab-excel section.export-flashcards {
+      padding: 0 20px;
+      > h2.title{
+        font-size: 22px;
+        text-align: center;
+      }
+      > article.instructions{
+        margin-top: 26px;
+
+        // color: rgb(199, 196, 196);
+        font-size: 13px;
+
+        b{
+          font-weight: 300;
+          color: variables.$purple;
+        }
+
+        display: flex;
+        gap: 20px;
+        > div.first-column{
+          width: 50%;
+          border-right: 1px solid rgba(223, 201, 247, 0.06);
+
+          p{
+            margin: 0;
+            margin-bottom: 6px;
+            &:last-child{ margin-bottom: 0; }
+          }
+        }
+        > div.second-column{
+          width: 50%;
+          img{
+            max-width: 400px;
+            width: 100%;
+            opacity: 0.96;
+            &:hover{ opacity: 1; }    
+          }
+          figcaption{
+            margin-bottom: 5px;          
+          }
+        }
+      }
+      > div.upload-excel-file-input-and-label{
+        margin-top: 30px;
+        > label{
+          max-width: 300px;
+          margin: 0 auto;
+
+          border: 1px solid rgb(28, 38, 60);
+          max-width: 300px;
+
+          font-weight: bold;
+          text-transform: uppercase;
+          font-size: 12px;
+          letter-spacing: 1px;
+
+          padding: 10px 20px;
+          cursor: pointer;
+          user-select: none;
+
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          > i{
+            padding-right: 20px;
+          }
+        }
+      }
+      > button.create-flashcards-button{
+        margin: 0 auto;
+        margin-top: 30px;
+      }
+    }
+    // Text import sections (both old structure and new nested structure)
+    > section.import-flashcards.-text,
+    .tab-text section.import-flashcards.-text {
+      textarea{
+        width: 100%;
+        background: #ffffff3d;
+        border-radius: 4px;
+        padding: 10px;
+        white-space: nowrap;
+        line-height: 22px;
+        field-sizing: content; // doesnt work for Firefox, but should already work for other browsers
+        resize: vertical;
+        color: white;
+        &::placeholder{
+          color: white;
+        }
+      }
+      .instructions textarea{
+        margin-top: 4px;
+        height: 93px;
+      }
+    }
+    // HR elements (both old structure and new nested structure)
+    > hr,
+    .tab-text hr,
+    .tab-excel hr {
+      margin-top: 30px;
+      margin-bottom: 30px;
+      border: none;
+      border-bottom: 3px dashed rgba(223, 201, 247, 0.06);
+    }
+  }
+
+  @media (max-width: 500px) {
+    article.instructions{
+      flex-wrap: wrap;
+      gap: 10px !important;
+      > div.first-column, div.second-column{
+        border-right: none !important;
+        width: 100% !important;
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+@use '~/css/variables.scss';
+
+:local(.main){
+  // will be moved to `.standard-` at some point
+  > .container{
+    display: flex;
+    margin-top: 30px;
+    > nav.navigation-admin{
+      flex-grow: 0;
+      flex-shrink: 0;
+      width: 130px;
+      min-height: 400px;
+      margin-right: 30px;
+      margin-bottom: 60px;
+      a{
+        display: block;
+        padding: 10px;
+        &:hover, &.active{
+          background: rgba(68, 67, 67, 0.274);
+        }
+      }
+    }
+    > section.actual-main{
+      flex-grow: 1;
+      flex-shrink: 1;
+      padding-bottom: 30px;
+      > h1.standard-admin-title{
+        font-size: 30px;
+      }
+      > div.standard-admin-sections{
+        margin-top: 20px;
+        > section.standard-admin-section{
+          margin-top: 30px;
+          > h2.standard-admin-section-title{
+            background: rgba(68, 67, 67, 0.274);
+            padding: 15px 20px;
+            padding-top: 11px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-transform: uppercase;
+          }
+        }
+      }
+    }
+  } 
+}

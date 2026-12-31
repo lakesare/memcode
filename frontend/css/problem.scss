@@ -1,0 +1,50 @@
+@use '~/css/variables.scss';
+
+section.problem{
+  display: flex;
+  gap: 20px; // Creates 20px gap between columns (equivalent to 10px padding on each side)
+  .first-column, .second-column{
+    width: 50%;
+    flex-grow: 0;
+    flex-shrink: 1;
+  }
+  
+  // On mobile when columns stack vertically, use smaller gap
+  @media (max-width: 900px) {
+    gap: 0;
+  }
+
+  // Css for quill editors only in flashcards
+  .ql-editor{
+    border-radius: 2px;
+
+    img, .placeholder-for-loading-image{
+      display: block;
+      margin: 0 auto;
+    }
+    .placeholder-for-loading-image{
+      width: fit-content;
+    }
+  }
+
+  // Css for particular flashcard types
+  $answer-background: rgba(45, 245, 83, 0.9);
+  &.-withInlinedAnswers{
+    mark.answer{
+      border: 2px solid $answer-background;
+      padding: 1px 2px;
+      border-radius: 2px;
+    }
+    .ql-editor{
+      border: 2px solid rgb(170, 160, 247);
+    }
+  }
+  &.-withSeparateAnswer{
+    .first-column .ql-editor{
+      border: 2px solid rgb(170, 160, 247);
+    }
+    .second-column .ql-editor{
+      border: 2px solid $answer-background;
+    }
+  }
+}

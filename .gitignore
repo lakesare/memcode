@@ -1,0 +1,11 @@
+/node_modules
+
+/frontend/webpackedFiles/*
+
+/env.js
+npm-debug.log
+.DS_Store
+
+lakesare.secrets.js
+/meresei/frontend/node_modules
+/meresei/frontend/dist

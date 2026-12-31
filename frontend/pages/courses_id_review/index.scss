@@ -1,0 +1,20 @@
+:local(.main){
+  .ProblemBeingSolved{
+    padding-bottom: 90px;
+  }
+  &.-is-embed{
+    header,
+    section.course-actions{
+      display: none !important;
+    }
+    .review-container .problem{ margin-top: 30px; }
+    .self-score{ margin-top: 35px; }
+    .next-button{ margin-top: 30px; }
+  }
+  footer{
+    display: none;
+  }
+  .loading.loading-flashcards{
+    margin-top: 100px;
+  }
+}

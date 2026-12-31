@@ -1,0 +1,56 @@
+.standard-navigation_and_courses{
+  margin-top: 30px;
+  padding-bottom: 30px;
+  display: flex;
+  > .left{
+    width: 250px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    // border-right: 1px solid rgba(223, 201, 247, 0.06);
+
+    margin-right: 45px;
+    padding-bottom: 40px;
+    margin-bottom: 50px;
+  }
+  > .right{
+    // helps .loading to stay wide
+    width: 100%;
+    div.title_and_sorting{
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      > h1.title{
+        font-size: 32px;
+        letter-spacing: 0.3px;
+      }
+      .sort-by-dropdown-wrapper{
+        font-size: 14px;
+      }
+    }
+  }
+}
+
+.standard-navigation_and_courses{
+  @media(max-width: 1200px){
+    .left{
+      width: 190px;
+      margin-right: 15px;
+    }
+  }
+
+  @media(max-width: 900px){
+    // flex-wrap: wrap;
+    .left{
+      display: none;
+    }
+  }
+
+  @media(max-width: 470px){
+    .right{
+      width: 100%;
+      .layout-div{
+        display: none;
+      }
+    }
+  }
+}

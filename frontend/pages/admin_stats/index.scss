@@ -1,0 +1,354 @@
+:local(.adminStatsPage) {
+  
+  .overviewGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+
+    .statCard {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      transition: box-shadow 0.2s;
+      
+      &:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      }
+
+      .statNumber {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #2c5aa0;
+        margin-bottom: 8px;
+      }
+
+      .statLabel {
+        color: #666;
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+    }
+  }
+
+
+  .chartSection {
+    .registrationChart {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 20px;
+      
+      .chartHeader {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        
+        h3 {
+          margin: 0;
+          color: #333;
+          font-size: 1.1rem;
+        }
+        
+        .expandButton {
+          background: #2c5aa0;
+          color: white;
+          border: none;
+          padding: 8px 16px;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 0.9rem;
+          transition: background 0.2s;
+          
+          &:hover {
+            background: #1e3f73;
+          }
+        }
+      }
+
+      .chartContainer {
+        overflow-x: auto;
+      }
+    }
+  }
+
+  .statsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+    
+    &.threeColumn {
+      grid-template-columns: repeat(3, 1fr);
+      
+      @media (max-width: 1200px) {
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      }
+      
+      @media (max-width: 768px) {
+        grid-template-columns: 1fr;
+      }
+    }
+  }
+
+  .statsCard {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 20px;
+    
+    h3 {
+      margin: 0 0 15px 0;
+      color: #333;
+      font-size: 1.1rem;
+      border-bottom: 2px solid #2c5aa0;
+      padding-bottom: 8px;
+    }
+
+    .avgRating {
+      text-align: center;
+      padding: 20px;
+      
+      .avgNumber {
+        font-size: 3rem;
+        font-weight: bold;
+        color: #2c5aa0;
+        margin-right: 10px;
+      }
+      
+      .avgStars {
+        font-size: 2rem;
+      }
+    }
+  }
+
+  .scrollableTable {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #eee;
+    border-radius: 4px;
+  }
+
+  .timelineContainer {
+    .showMoreContainer {
+      text-align: center;
+      margin-top: 20px;
+      
+      .showMoreButton {
+        background: #2c5aa0;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: background 0.2s;
+        
+        &:hover {
+          background: #1e3f73;
+        }
+      }
+    }
+    
+    .timelineTable {
+      .timeCell {
+        white-space: nowrap;
+        font-size: 0.85rem;
+        color: #666;
+      }
+      
+      .userCell, .courseCell {
+        a {
+          color: #2c5aa0;
+          text-decoration: none;
+          font-weight: 500;
+          
+          &:hover {
+            text-decoration: underline;
+          }
+        }
+      }
+      
+      .contentCell {
+        max-width: 300px;
+        
+        .flashcardContent {
+          cursor: pointer;
+          line-height: 1.4;
+          color: #555;
+          border-radius: 4px;
+          transition: all 0.2s ease;
+          position: relative;
+          img{
+            max-width: 100%;
+          }
+          
+          &.collapsed {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            padding: 8px;
+            
+            &:hover {
+              background: #e9ecef;
+            }
+          }
+          
+          &.expanded {
+            background: #fff;
+            border: 2px solid #2c5aa0;
+            padding: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+          }
+          
+          
+          .fullContent {
+            max-height: none;
+            
+            .flashcardDivider {
+              border: none;
+              border-top: 2px solid #dee2e6;
+              margin: 12px 0;
+            }
+          }
+          
+          .truncatedContent {
+            // Styling for collapsed state already handled by parent
+          }
+        }
+      }
+      
+      .resultCell {
+        text-align: center;
+        
+        .reviewResult {
+          font-size: 1.2rem;
+          font-weight: bold;
+          padding: 4px 8px;
+          border-radius: 4px;
+          
+          &.correct {
+            color: #28a745;
+            background: #d4edda;
+          }
+          
+          &.incorrect {
+            color: #dc3545;
+            background: #f8d7da;
+          }
+        }
+      }
+    }
+  }
+
+  .dataTable {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    
+    th, td {
+      text-align: left;
+      padding: 12px 8px;
+      border-bottom: 1px solid #eee;
+    }
+    
+    th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #555;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    td {
+      color: #333;
+      
+      a {
+        color: #2c5aa0;
+        text-decoration: none;
+        
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+      
+      .noData {
+        color: #999;
+        font-style: italic;
+      }
+    }
+    
+    tr {
+      background: #fff;
+    }
+    
+    tr:hover {
+      background: #f8f9fa;
+    }
+  }
+
+  // Responsive design
+  @media (max-width: 768px) {
+    .overviewGrid {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      
+      .statCard {
+        padding: 15px;
+        
+        .statNumber {
+          font-size: 2rem;
+        }
+      }
+    }
+
+
+    .statsGrid {
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+
+    .statsCard {
+      padding: 15px;
+      
+      .avgRating {
+        padding: 15px;
+        
+        .avgNumber {
+          font-size: 2.5rem;
+        }
+      }
+    }
+
+    .dataTable {
+      font-size: 0.9rem;
+      
+      th, td {
+        padding: 8px 6px;
+      }
+    }
+  }
+
+  @media (max-width: 480px) {
+    .overviewGrid {
+      grid-template-columns: repeat(2, 1fr);
+      
+      .statCard .statNumber {
+        font-size: 1.8rem;
+      }
+    }
+
+
+    .dataTable {
+      font-size: 0.8rem;
+      
+      th, td {
+        padding: 6px 4px;
+      }
+    }
+  }
+}

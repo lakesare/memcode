@@ -1,0 +1,200 @@
+@use '~/css/variables.scss';
+
+:local(main.main){
+  > nav{
+    > ul.tab-links{
+      // background: rgb(14, 16, 49);
+
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 1.1px;
+      > li{
+        padding: 13px 20px;
+        margin: 0px 5px;
+        cursor: pointer;
+        border-radius: 2px;
+        &.-active{
+          background: rgba(244, 242, 242, 0.05);
+        }
+        &.-not-active{
+          &:hover{
+            background: rgba(244, 242, 242, 0.02);
+          }
+        }
+      }
+    }
+    > section.instructions{
+      margin-top: 20px;
+      margin-bottom: 20px;
+      font-size: 15px;
+      text-align: center;
+      line-height: 23px;
+      letter-spacing: 0.2px;
+      font-family: 'Open Sans';
+      em{
+        font-style: normal;
+        text-transform: uppercase;
+        font-weight: 400;
+      }
+      em.review{ color: variables.$review-button-color; }
+      em.learn{ color: variables.$learn-button-color; }
+    }
+  }
+
+  > section.tab-content{
+    margin-top: 40px;
+    padding-bottom: 80px;
+
+    div.problem-wrapper-wrapper{
+      position: relative;
+      div.problem-wrapper{
+        padding: 23px;
+        margin: 0 auto;
+        margin-bottom: 10px;
+        border-radius: 5px;
+        background: rgba(247, 247, 253, 0.04);
+        .quill{
+          height: 100%;
+        }
+        .ql-editor, .ql-editor *{ cursor: pointer !important; }
+        &.-ignored{
+          background: rgb(23, 23, 22);
+          section.problem{
+            opacity: 0.4;
+            filter: grayscale(100%);
+          }
+        }
+        &.-learned{
+          background: variables.$learn-button-color;
+          cursor: pointer;
+          &:hover{
+            opacity: 0.8;
+            transition-duration: 300ms;
+          }
+        }
+        &.-yet-to-learn{
+          cursor: pointer;
+          &:hover{
+            background: rgb(25, 70, 71);
+            transition-duration: 300ms;
+          }
+        }
+      }
+          
+      // 3-dot menu positioned in top right corner (now external to problem-wrapper)
+      .three-dots-menu {
+        position: absolute;
+        top: 0;
+        right: 0px;
+        background: rgba(221, 221, 221, 0.09);
+        border-radius: 3px;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffffb2;
+        opacity: 0.7;
+        z-index: 1000;
+        cursor: pointer;
+        
+        &:hover, &[aria-expanded=true] {
+          opacity: 1;
+          background: rgba(221, 221, 221, 0.5);
+          color: white;
+        }
+        i {
+          font-size: 13px;
+        }
+      }
+      
+      // Options dropdown styling
+      .options-dropdown {
+        .separator {
+          height: 1px;
+          background: rgba(255, 255, 255, 0.2);
+          margin: 4px 0;
+        }
+        
+        .option {
+          padding: 8px 12px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          font-size: 12px;
+          color: white;
+          
+          // First item gets top border radius
+          &:first-child {
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+          }
+          
+          // Last item gets bottom border radius
+          &:last-child {
+            border-bottom-left-radius: 4px;
+            border-bottom-right-radius: 4px;
+          }
+          
+          &:hover {
+            background: rgba(255, 255, 255, 0.1);
+          }
+          
+          &.-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
+          
+          &.delete-option {
+            color: rgb(255, 100, 100);
+            
+            &:hover {
+              background: rgba(255, 100, 100, 0.1);
+            }
+          }
+          
+          i {
+            margin-right: 8px;
+            width: 14px;
+          }
+        }
+      }
+    }
+  }
+
+  @media(max-width: 900px){
+    > header section.search{
+      display: none;
+    }
+    nav ul.tab-links{ display: none; }
+    .problem-wrapper{
+      section.problem{
+        display: block;
+        div.first-column,
+        div.second-column{
+          width: 100%;
+        }
+        div.first-column{
+          padding-right: 0;
+        }
+        div.second-column{
+          padding-left: 0;
+          padding-top: 20px;
+        }
+      }
+    }
+  }
+
+  @media(max-width: 600px){
+    .tab-content{
+      padding: 0;
+    }
+    div.problem-wrapper{
+      padding: 20px !important;
+    }
+  }
+}

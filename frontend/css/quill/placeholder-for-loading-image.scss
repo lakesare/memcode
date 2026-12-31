@@ -1,0 +1,40 @@
+// placeholder for when image is uploading.
+// a dashed border crawls around the image.
+.placeholder-for-loading-image{
+  --ants-color: rgb(169, 155, 255);
+
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+  vertical-align: top;
+
+  img{
+    display: block;
+    max-width: 100%;
+    // [claude comment] without this, clicking a still-uploading image doesn't show the resize handles
+    pointer-events: none;
+  }
+  // [claude comment] without this, a still-uploading image doesn't follow the mouse while being resized
+  &[style*="width"] img{
+    width: 100%;
+  }
+
+  &::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, var(--ants-color) 50%, transparent 50%) repeat-x,
+      linear-gradient(90deg, var(--ants-color) 50%, transparent 50%) repeat-x,
+      linear-gradient(0deg, var(--ants-color) 50%, transparent 50%) repeat-y,
+      linear-gradient(0deg, var(--ants-color) 50%, transparent 50%) repeat-y;
+    background-size: 12px 2px, 12px 2px, 2px 12px, 2px 12px;
+    background-position: 0 0, 0 100%, 0 0, 100% 0;
+    animation: placeholder-for-loading-image-ants 0.6s linear infinite;
+  }
+}
+
+@keyframes placeholder-for-loading-image-ants{
+  to{ background-position: 12px 0, -12px 100%, 0 -12px, 100% 12px; }
+}

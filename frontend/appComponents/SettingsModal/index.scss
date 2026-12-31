@@ -1,0 +1,116 @@
+
+:local(.local){
+  max-width: 500px;
+
+  .standard-modal__main{
+    min-height: 500px;
+  }
+
+  h2.title{
+    margin-bottom: 10px;
+  }
+
+  // UI tab
+  .ui-tab{
+    section.part-of-the-website:first-child{ margin-top: 0; }
+    section.part-of-the-website{
+      margin-top: 30px;
+
+      div.setting{
+        margin-bottom: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        display: flex;
+        align-items: center;
+        border-radius: 3px;
+        .comment{
+          width: 100%;
+          padding-left: 10px;
+          overflow-wrap: anywhere;
+        }
+        .react-select{
+          margin-left: 20px;
+          min-width: 200px;
+        }
+      }
+    }
+
+    .buttons{
+      display: flex;
+      justify-content: space-between;
+      width: 300px;
+      margin: 0 auto;
+      margin-top: 30px;
+    }
+  }
+
+  // Profile tab
+  .standard-form{
+    .form-line{
+      margin-bottom: 20px;
+    }
+    .file-input-container{
+      display: flex;
+      align-items: center;
+      gap: 15px;
+
+      .file-preview{ flex-shrink: 0; }
+
+      .file-input-wrapper{
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .file-input-button{
+          flex-shrink: 0;
+          padding: 8px 16px;
+          font-size: 14px;
+          cursor: pointer;
+          &:hover{ background-color: rgba(255, 255, 255, 0.1); }
+        }
+      }
+    }
+
+    .form-buttons{
+      display: flex;
+      justify-content: space-between;
+      width: 300px;
+      margin: 0 auto;
+      margin-top: 30px;
+    }
+  }
+
+  // Manage tab
+  .manage-tab{
+    h2.title{ margin-top: 30px; }
+    h2.title:first-child{ margin-top: 0; }
+
+    .delete-account-title{ color: rgb(252, 126, 126); }
+    .delete-account-description{
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .delete-account-countdown{
+      > p{ margin-top: 25px; font-weight: 600; }
+      > button{ margin-top: 15px; }
+    }
+    > button{ margin-top: 20px; }
+  }
+
+  @media (max-width: 400px){
+    .ui-tab{
+      .setting{
+        flex-wrap: wrap;
+        padding: 10px 20px;
+      }
+      .react-select{
+        width: 100%;
+        margin-left: 0 !important;
+        margin-top: 10px !important;
+      }
+      .comment{ padding-left: 0 !important; }
+    }
+  }
+
+}

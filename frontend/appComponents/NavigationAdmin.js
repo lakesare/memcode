@@ -1,0 +1,12 @@
+import { NavLink } from 'react-router';
+
+class NavigationAdmin extends React.Component {
+  render = () =>
+    <nav className="navigation-admin">
+      <NavLink end to="/admin">Stats</NavLink>
+      <NavLink to="/admin/notifications">Notifications</NavLink>
+      <NavLink to="/admin/users">Users</NavLink>
+    </nav>
+}
+
+export default NavigationAdmin;

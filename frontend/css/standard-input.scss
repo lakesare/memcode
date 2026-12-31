@@ -1,0 +1,31 @@
+@use '~/css/variables.scss';
+
+.extendable-pretty-input{
+  width: 100%;
+  padding: 10px 20px;
+  background: variables.$color-main-3;
+  color: white;
+  font-size: 15px;
+  border-radius: 2px;
+  &::placeholder{
+    color: rgb(136, 140, 202);
+  }
+}
+
+.standard-input{
+  &.-TextInput{
+    @extend .extendable-pretty-input;
+  }
+  &.-EditorTextarea{
+    &.quill{
+      max-width: 100%;
+      .ql-container{
+        // border: 1px solid rgb(195, 195, 195) !important;
+      }
+      .ql-editor{
+        @extend .extendable-pretty-input;
+        min-height: 70px;
+      }
+    }
+  }
+}
