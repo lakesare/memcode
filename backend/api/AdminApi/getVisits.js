@@ -24,7 +24,7 @@ const getVisits = async (request, response) => {
   const site = request.body['site'] === 'meresei' ? 'meresei' : 'memcode';
 
   const views = (await knex.raw(`
-    SELECT visitor_id, user_id, path, if_visit_start, referrer, utm_source, user_agent, ip_address, if_interacted, created_at FROM page_view
+    SELECT visitor_id, user_id, meresei_user_id, path, if_visit_start, referrer, utm_source, user_agent, ip_address, if_interacted, created_at FROM page_view
     WHERE created_at > now() - make_interval(days => :days::int) AND site = :site
       AND visitor_id NOT IN (
         SELECT DISTINCT page_view.visitor_id FROM page_view JOIN "user" ON "user".id = page_view.user_id
@@ -45,8 +45,16 @@ const getVisits = async (request, response) => {
   };
   const unite = (a, b) => { parentOf[rootOf(a)] = rootOf(b); };
 
+  const mereseiLogins = site === 'meresei' ? (await knex.raw(`
+    SELECT user_id, visitor_id, created_at FROM meresei_login WHERE created_at > now() - make_interval(days => :days::int) ORDER BY created_at
+  `, { days })).rows : [];
+
   const userOfVisitor = {};
   views.forEach((view) => { if (view.user_id) userOfVisitor[view.visitor_id] = view.user_id; });
+  if (site === 'meresei') {
+    mereseiLogins.forEach((login) => { if (login.visitor_id) userOfVisitor[login.visitor_id] = login.user_id; });
+    views.forEach((view) => { if (view.meresei_user_id) userOfVisitor[view.visitor_id] = view.meresei_user_id; });
+  }
   const visitorOfUser = {};
   const visitorOfIp = {};
   views.forEach((view) => {
@@ -66,23 +74,25 @@ const getVisits = async (request, response) => {
     const root = rootOf(view.visitor_id);
     if (!personOfRoot[root]) {
       personOfRoot[root] = {
-        visitorIds:   [],
-        userIds:      [],
-        ipAddresses:  [],
-        userAgents:   [],
-        referrers:    [],
-        sources:      [],
-        startedAt:    view.created_at,
-        endedAt:      view.created_at,
-        ifInteracted: null,
-        pages:        [],
-        actions:      []
+        visitorIds:     [],
+        userIds:        [],
+        mereseiUserIds: [],
+        ipAddresses:    [],
+        userAgents:     [],
+        referrers:      [],
+        sources:        [],
+        startedAt:      view.created_at,
+        endedAt:        view.created_at,
+        ifInteracted:   null,
+        pages:          [],
+        actions:        []
       };
       persons.push(personOfRoot[root]);
     }
     const person = personOfRoot[root];
     pushDistinct(person.visitorIds, view.visitor_id);
     pushDistinct(person.userIds, view.user_id);
+    if (site === 'meresei') pushDistinct(person.mereseiUserIds, userOfVisitor[view.visitor_id]);
     pushDistinct(person.ipAddresses, view.ip_address);
     pushDistinct(person.userAgents, view.user_agent);
     if (view.if_visit_start) {
@@ -117,6 +127,30 @@ const getVisits = async (request, response) => {
     GROUP BY user_id, date_trunc('hour', reviewed_at)
     ORDER BY at
   `, { userIds, days })).rows;
+
+  const mereseiUserIds = [...new Set(persons.flatMap((person) => person.mereseiUserIds))];
+  const mereseiUsers = mereseiUserIds.length === 0 ? [] : await knex('mereseiUser').whereIn('id', mereseiUserIds).select('id', 'email', 'createdAt');
+  const mereseiActions = mereseiUserIds.length === 0 ? [] : (await knex.raw(`
+    SELECT id AS user_id, 'signed up' AS kind, 1 AS n, created_at AS at FROM meresei_user
+    WHERE id = ANY(:mereseiUserIds) AND created_at > now() - make_interval(days => :days::int)
+    UNION ALL
+    SELECT user_id, 'logged in', 1, created_at FROM meresei_login
+    WHERE user_id = ANY(:mereseiUserIds) AND created_at > now() - make_interval(days => :days::int)
+    UNION ALL
+    SELECT user_id, 'wrote down wake-ups', count(*), min(created_at) FROM meresei_wake_up
+    WHERE user_id = ANY(:mereseiUserIds) AND created_at > now() - make_interval(days => :days::int)
+    GROUP BY user_id, date_trunc('hour', created_at)
+    UNION ALL
+    SELECT user_id, 'copied a calendar link', 1, created_at FROM meresei_shared_calendar
+    WHERE user_id = ANY(:mereseiUserIds) AND created_at > now() - make_interval(days => :days::int)
+    UNION ALL
+    SELECT user_id, 'last changed the settings', 1, updated_at FROM meresei_settings
+    WHERE user_id = ANY(:mereseiUserIds) AND updated_at > now() - make_interval(days => :days::int)
+  `, { mereseiUserIds, days })).rows;
+  mereseiActions.forEach((action) => {
+    const person = persons.find((p) => p.mereseiUserIds.includes(action.user_id));
+    if (person) person.actions.push({ kind: action.kind, courseId: null, n: parseInt(action.n), at: action.at });
+  });
 
   const personOfUser = {};
   const personOfVisitor = {};
@@ -170,7 +204,7 @@ const getVisits = async (request, response) => {
   persons.sort((a, b) => new Date(b.endedAt) - new Date(a.endedAt));
   const seenUntilColumn = site === 'meresei' ? 'mereseiVisitsSeenUntil' : 'visitsSeenUntil';
   const admin = await knex('user').where({ id: request.currentUser.id }).select(seenUntilColumn).first();
-  response.success({ days, persons, users, courses, folders, seenUntil: admin[seenUntilColumn] });
+  response.success({ days, persons, users, mereseiUsers, courses, folders, seenUntil: admin[seenUntilColumn] });
 };
 
 export default getVisits;

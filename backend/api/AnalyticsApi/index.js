@@ -1,4 +1,5 @@
 import knex from '#~/db/knex.js';
+import mereseiToken from '../../../meresei/backend/services/token.js';
 
 const ifBot = (userAgent) =>
   !userAgent || /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit/i.test(userAgent);
@@ -12,16 +13,24 @@ const ipAddressOf = (request) => {
   return forwardedFor ? forwardedFor.split(',').pop().trim() : request.socket.remoteAddress;
 };
 
+const mereseiUserIdOf = async (request) => {
+  const payload = mereseiToken.verify((request.headers['authorization'] || '').split('Bearer ')[1]);
+  const user = payload ? await knex('mereseiUser').where({ id: payload.id }).first('id') : null;
+  return user ? user.id : null;
+};
+
 // body: { visitorId, path, ifVisitStart, referrer, utmSource, site }
 const trackPageView = async (request, response) => {
   const visitorId = textOrNull(request.body['visitorId'], 64);
   const path = textOrNull(request.body['path'], 500);
   if (!visitorId || !path || ifBot(request.headers['user-agent'])) return response.success({});
   const ifVisitStart = request.body['ifVisitStart'] === true;
+  const site = request.body['site'] === 'meresei' ? 'meresei' : 'memcode';
   const [pageView] = await knex('pageView').insert({
     visitorId,
     path,
-    site: request.body['site'] === 'meresei' ? 'meresei' : 'memcode',
+    site,
+    mereseiUserId: site === 'meresei' ? await mereseiUserIdOf(request) : null,
     userId: request.currentUser ? request.currentUser.id : null,
     ifVisitStart,
     referrer: ifVisitStart ? textOrNull(request.body['referrer'], 500) : null,

@@ -41,8 +41,10 @@ const actionText = (action, courseTitleOf, folderNameOfId) => {
   const course = action.courseId ? <Link to={untracked(`/courses/${action.courseId}`)}>{courseTitleOf(action.courseId)}</Link> : null;
   const data = action.data ? action.data : {};
   const folder = data.folderId ? `"${folderNameOfId(data.folderId)}"` : null;
-  if (action.kind === 'signed up') {
-    return 'signed up';
+  if (['signed up', 'logged in', 'copied a calendar link', 'last changed the settings'].includes(action.kind)) {
+    return action.kind;
+  } else if (action.kind === 'wrote down wake-ups') {
+    return `wrote down ${action.n} wake-up${action.n === 1 ? '' : 's'}`;
   } else if (action.kind === 'started learning') {
     return <>started learning {course}</>;
   } else if (action.kind === 'created a course') {
@@ -81,6 +83,10 @@ const percentOf = (n, total) =>
 const funnelSteps = [
   ['visited', 'Visited the site (interacted, not a likely bot)'],
   ['signed_up', 'Signed up'],
+  ['wrote_a_wake_up', 'Wrote down a wake-up'],
+  ['wrote_5_wake_ups', 'Wrote down 5 wake-ups or more'],
+  ['copied_a_link', 'Copied a calendar link'],
+  ['came_back_on_a_later_day', 'Came back on a later day, logged in'],
   ['made_a_course', 'Created a course'],
   ['created_a_flashcard', 'Created a flashcard'],
   ['learned_a_flashcard', 'Learned a flashcard'],
@@ -97,6 +103,7 @@ class Page_admin_analytics extends React.Component {
     speGetVisits: {},
     speGetAnalytics: {},
     speGetOldUsers: {},
+    speGetMereseiAccounts: {},
     seenUntil: null
   }
 
@@ -109,6 +116,8 @@ class Page_admin_analytics extends React.Component {
       api.get.AdminApi.getVisits((spe) => this.setState({ speGetVisits: spe }), { days: this.state.days, site: this.props.site });
     } else if (this.state.tab === 'old users') {
       api.get.AdminApi.getOldUsers((spe) => this.setState({ speGetOldUsers: spe }), { days: this.state.days });
+    } else if (this.state.tab === 'accounts') {
+      api.get.AdminApi.getMereseiAccounts((spe) => this.setState({ speGetMereseiAccounts: spe }));
     } else {
       api.get.AdminApi.getAnalytics((spe) => this.setState({ speGetAnalytics: spe }), { days: this.state.days, site: this.props.site });
     }
@@ -133,7 +142,7 @@ class Page_admin_analytics extends React.Component {
     api.post.AdminApi.markVisitsSeen(false, { until, site: this.props.site });
   }
 
-  renderTimeline = ({ persons, users, courses, folders, seenUntil }) => {
+  renderTimeline = ({ persons, users, mereseiUsers, courses, folders, seenUntil }) => {
     const courseTitleOf = (id) => {
       const course = courses.find((c) => c.id === id);
       return course ? course.title : `course ${id}`;
@@ -183,6 +192,7 @@ class Page_admin_analytics extends React.Component {
         <tbody>
           {shownPersons.map((person, index) => {
             const user = person.userIds.length > 0 ? users.find((u) => u.id === person.userIds[person.userIds.length - 1]) : null;
+            const accounts = mereseiUsers.filter((account) => person.mereseiUserIds.includes(account.id));
             const items = [...person.pages.map((page) => ({ page, at: page.at })), ...person.actions.map((action) => ({ action, at: action.at }))]
               .sort((a, b) => new Date(a.at) - new Date(b.at) || (a.page ? -1 : 1));
             return <React.Fragment key={index}>{items.map((item, i) =>
@@ -192,7 +202,9 @@ class Page_admin_analytics extends React.Component {
                   <td rowSpan={items.length} className={`who ${ifNew(items[0].at) ? '-new' : ''}`}>
                     {user ?
                       <Link to={untracked(`/users/${user.id}`)} className="user"><img src={getUserAvatar(user)} alt=""/>{user.username}</Link> :
-                      <span className="anonymous" title={person.visitorIds.join(', ')}>visitor {person.visitorIds[0].slice(0, 4)}</span>}
+                      accounts.length > 0 ?
+                        accounts.map((account) => <div key={account.id} className="account">{account.email}<div className="since">account since {formatDay(account.createdAt)} {new Date(account.createdAt).getFullYear()}</div></div>) :
+                        <span className="anonymous" title={person.visitorIds.join(', ')}>visitor {person.visitorIds[0].slice(0, 4)}</span>}
                     {person.userAgents.map((userAgent) =>
                       <div key={userAgent} className="user-agent" title={userAgent}>{browserOf(userAgent)}</div>
                     )}
@@ -259,9 +271,32 @@ class Page_admin_analytics extends React.Component {
     </table>;
   }
 
+  renderMereseiAccounts = ({ accounts }) => {
+    const formatWhen = (date) => `${formatDay(date)} ${new Date(date).getFullYear()}, ${formatTime(date)}`;
+    return <table className="old-users">
+      <thead>
+        <tr><th>Account</th><th>Signed up</th><th>Last active</th><th className="n">Active days</th><th className="n">Log-ins</th><th>Last log-in</th><th className="n">Wake-ups</th><th className="n">Links</th></tr>
+      </thead>
+      <tbody>
+        {accounts.map((account) =>
+          <tr key={account.id}>
+            <td className="who">{account.email}</td>
+            <td className="date">{formatWhen(account.createdAt)}</td>
+            <td className="date">{formatWhen(account.lastSeenAt)}</td>
+            <td className="n">{account.nOfActiveDays}</td>
+            <td className="n">{account.nOfLogins || ''}</td>
+            <td className="date">{account.lastLoginAt ? formatWhen(account.lastLoginAt) : ''}</td>
+            <td className="n">{account.nOfWakeUps || ''}</td>
+            <td className="n">{account.nOfLinks || ''}</td>
+          </tr>
+        )}
+      </tbody>
+    </table>;
+  }
+
   renderFunnel = (funnel) =>
     <section>
-      <h2>{this.ifMemcode() ? 'People who signed up in these days' : 'People who visited in these days'}</h2>
+      <h2>People who signed up in these days</h2>
       <table>
         <tbody>
           {funnelSteps.filter(([key]) => key in funnel).map(([key, label]) =>
@@ -279,14 +314,14 @@ class Page_admin_analytics extends React.Component {
     <section>
       <h2>Where visits come from</h2>
       <table>
-        <thead><tr><th>Source</th><th className="n">Visits</th><th className="n">Visitors</th>{this.ifMemcode() && <th className="n">Signed up</th>}</tr></thead>
+        <thead><tr><th>Source</th><th className="n">Visits</th><th className="n">Visitors</th><th className="n">Signed up</th></tr></thead>
         <tbody>
           {sources.map((source) =>
             <tr key={source.source}>
               <td>{source.source}</td>
               <td className="n">{source.n_of_visits}</td>
               <td className="n">{source.n_of_visitors}</td>
-              {this.ifMemcode() && <td className="n">{source.n_signed_up}</td>}
+              <td className="n">{source.n_signed_up}</td>
             </tr>
           )}
         </tbody>
@@ -313,7 +348,7 @@ class Page_admin_analytics extends React.Component {
     <section>
       <h2>Per day</h2>
       <table>
-        <thead><tr><th>Day</th><th className="n">Visitors</th><th className="n">Visits</th><th className="n">Pages viewed</th>{this.ifMemcode() && <th className="n">Sign-ups</th>}</tr></thead>
+        <thead><tr><th>Day</th><th className="n">Visitors</th><th className="n">Visits</th><th className="n">Pages viewed</th><th className="n">Sign-ups</th></tr></thead>
         <tbody>
           {perDay.map((day) =>
             <tr key={day.day}>
@@ -321,7 +356,7 @@ class Page_admin_analytics extends React.Component {
               <td className="n">{day.n_of_visitors}</td>
               <td className="n">{day.n_of_visits}</td>
               <td className="n">{day.n_of_page_views}</td>
-              {this.ifMemcode() && <td className="n">{day.n_of_sign_ups}</td>}
+              <td className="n">{day.n_of_sign_ups}</td>
             </tr>
           )}
         </tbody>
@@ -332,20 +367,22 @@ class Page_admin_analytics extends React.Component {
     <PageAdmin title={this.ifMemcode() ? 'Analytics' : 'Meresei analytics'}>
       <div className={css.adminAnalyticsPage}>
         <div className="tabs">
-          {[['timeline', 'Timeline'], ['old users', 'Old users'], ['summaries', 'Summaries']].filter(([tab]) => this.ifMemcode() || tab !== 'old users').map(([tab, name]) =>
+          {[['timeline', 'Timeline'], this.ifMemcode() ? ['old users', 'Old users'] : ['accounts', 'Accounts'], ['summaries', 'Summaries']].map(([tab, name]) =>
             <button key={tab} type="button" className={this.state.tab === tab ? '-active' : ''} onClick={() => this.selectTab(tab)}>{name}</button>
           )}
           {!this.ifMemcode() && <a className="no-tracking" href="https://meresei.com/?no-tracking" target="_blank" rel="noopener noreferrer">Stop tracking this browser on meresei.com</a>}
         </div>
-        <div className="days">
+        {this.state.tab !== 'accounts' && <div className="days">
           {[7, 30, 90].map((days) =>
             <button key={days} type="button" className={this.state.days === days ? '-active' : ''} onClick={() => this.selectDays(days)}>Last {days} days</button>
           )}
-        </div>
+        </div>}
         {this.state.tab === 'timeline' &&
           <Loading spe={this.state.speGetVisits}>{this.renderTimeline}</Loading>}
         {this.state.tab === 'old users' &&
           <Loading spe={this.state.speGetOldUsers}>{this.renderOldUsers}</Loading>}
+        {this.state.tab === 'accounts' &&
+          <Loading spe={this.state.speGetMereseiAccounts}>{this.renderMereseiAccounts}</Loading>}
         {this.state.tab === 'summaries' &&
         <Loading spe={this.state.speGetAnalytics}>{({ perDay, sources, referrers, landingPages, funnel }) =>
           <>

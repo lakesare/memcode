@@ -1,3 +1,5 @@
+import session from './session';
+
 const readOrMake = (storage: Storage, key: string, make: () => string): string => {
   try {
     const existing = storage.getItem(key);
@@ -10,13 +12,18 @@ const readOrMake = (storage: Storage, key: string, make: () => string): string =
   }
 };
 
-const post = (method: string, body: object) =>
-  fetch(`/api/AnalyticsApi.${method}`, {
+const post = (method: string, body: object) => {
+  const currentSession = session.read();
+  return fetch(`/api/AnalyticsApi.${method}`, {
     method: 'POST',
     keepalive: true,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(currentSession ? { Authorization: `Bearer ${currentSession.token}` } : {})
+    },
     body: JSON.stringify(body)
   });
+};
 
 const ifNotTracked = (): boolean => {
   try {
@@ -67,4 +74,6 @@ const pageView = (path: string) => {
   armInteraction(pageViewIdPromise);
 };
 
-export default { pageView };
+const visitorIdIfTracked = () => ifNotTracked() ? null : visitorId();
+
+export default { pageView, visitorIdIfTracked };

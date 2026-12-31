@@ -7,6 +7,7 @@ import getAnalytics from './getAnalytics.js';
 import getVisits from './getVisits.js';
 import markVisitsSeen from './markVisitsSeen.js';
 import getOldUsers from './getOldUsers.js';
+import getMereseiAccounts from './getMereseiAccounts.js';
 
 export default {
   deleteUser,
@@ -17,5 +18,6 @@ export default {
   getAnalytics,
   getVisits,
   markVisitsSeen,
-  getOldUsers
+  getOldUsers,
+  getMereseiAccounts
 };

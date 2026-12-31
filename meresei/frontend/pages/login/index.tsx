@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Phase, Session } from '../../TYPES';
+import analytics from '../../services/analytics';
 import api from '../../services/api';
 import { Frieze } from '../../components/Scenery';
 
@@ -21,7 +22,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ phase, session, signIn }) => {
     if (isLoading) return;
     setIsLoading(true);
     setError(null);
-    api.post('AccountApi.loginOrSignup', { email, password })
+    api.post('AccountApi.loginOrSignup', { email, password, visitorId: analytics.visitorIdIfTracked() })
       .then(({ ifNew, ...newSession }) => signIn(newSession as Session, ifNew))
       .catch((e) => {
         setError(e.message);

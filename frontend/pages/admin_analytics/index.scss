@@ -62,6 +62,10 @@
         img{ width: 20px; height: 20px; border-radius: 50%; }
       }
       .anonymous{ opacity: 0.5; }
+      .account{
+        overflow-wrap: anywhere;
+        .since{ margin-top: 2px; font-size: 12px; opacity: 0.5; }
+      }
       .user-agent, .ip-address{
         margin-top: 2px;
         font-size: 12px;

@@ -13,6 +13,8 @@ const loginOrSignup = async (request, response) => {
   const existingUser = await knex('mereseiUser').where({ email }).first();
   if (existingUser) {
     if (await bcrypt.compare(password, existingUser.passwordHash)) {
+      const visitorId = typeof request.body['visitorId'] === 'string' ? request.body['visitorId'].slice(0, 64) : null;
+      await knex('mereseiLogin').insert({ userId: existingUser.id, visitorId });
       return response.success({ token: token.sign(existingUser), email, ifNew: false });
     } else {
       return response.validation('Wrong password for this email');

@@ -402,6 +402,16 @@ CREATE TABLE meresei_shared_calendar (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE meresei_login (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES meresei_user (id) ON DELETE CASCADE,
+  visitor_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE page_view ADD COLUMN meresei_user_id INTEGER REFERENCES meresei_user (id) ON DELETE SET NULL;
+CREATE INDEX page_view_meresei_user_id ON page_view (meresei_user_id);
+
 -- Default category values
 INSERT INTO "public"."course_category_group" ("id", "name") VALUES
 ('2', 'Hard Sciences'),
