@@ -11,7 +11,9 @@ import Roles from '~/services/Roles';
 import MyModel from '~/models/MyModel';
 
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
+import { Link } from 'react-router';
 import Main from '~/appComponents/Main';
+import LockedNotice from '~/appComponents/LockedNotice';
 import Loading from '~/components/Loading';
 import Problem from '~/components/Problem';
 import CourseActions from '~/components/CourseActions';
@@ -99,6 +101,27 @@ class Page_courses_id extends React.Component {
         (problems) => [...problems, optimisticProblem]
       )
     });
+  }
+
+  uiAddOptimisticCopy = (optimisticProblem, originalId) => {
+    this.setState({
+      speGetProblems:
+      _update(this.state.speGetProblems, `payload.problems`,
+        (problems) => {
+          const index = problems.findIndex((problem) => problem.id === originalId);
+          return [...problems.slice(0, index + 1), optimisticProblem, ...problems.slice(index + 1)];
+        }
+      )
+    });
+  }
+
+  // [claude comment] the server puts a new flashcard last, so the copy gets its place next to the original by a reorder, and is checked so it stands out
+  uiUpdateOptimisticCopyIntoOld = (optimisticId, createdProblem) => {
+    const problems = this.state.speGetProblems.payload.problems;
+    const index = problems.findIndex((problem) => problem._optimistic_id === optimisticId);
+    this.uiUpdateOptimisticProblemIntoOld(optimisticId, createdProblem);
+    const displayIndex = this.props.Settings.flashcardOrder ? problems.length - 1 - index : index;
+    this.setState({ idsOfCheckedProblems: [createdProblem.id], lastClickedIndex: displayIndex }, this.apiReorderProblems);
   }
 
   uiUpdateOptimisticProblemIntoOld = (optimisticId, createdProblem) => {
@@ -202,20 +225,45 @@ class Page_courses_id extends React.Component {
     this.setState({ lastClickedIndex: index });
   }
 
-  renderOldProblemsToEdit = () => {
+  // [claude comment] the same array as long as what it's made of is the same, so OldProblem.shouldComponentUpdate can skip the flashcards that didn't change
+  getCreatedCoursesForSelect = () => {
+    const inputs = [this.props.My.courses, this.props.My.courseFolders, this.props.My.coursePlacements, this.props.Settings.focusedFolderId, this.props.courseId];
+    if (!this.createdCoursesForSelectInputs || inputs.some((input, index) => input !== this.createdCoursesForSelectInputs[index])) {
+      this.createdCoursesForSelectInputs = inputs;
+      this.createdCoursesForSelect = this.computeCreatedCoursesForSelect();
+    }
+    return this.createdCoursesForSelect;
+  }
+
+  // [claude comment] OldProblem and its Checkbox only read ids and positions from problems, so the array is kept while just the content of a flashcard changes
+  getProblemsInOrder = (problems) => {
+    const key = problems.map((problem) => (problem._optimistic_id ? `optimistic-${problem._optimistic_id}` : problem.id)).join(',');
+    if (key !== this.problemsInOrderKey) {
+      this.problemsInOrderKey = key;
+      this.problemsInOrder = problems;
+    }
+    return this.problemsInOrder;
+  }
+
+  computeCreatedCoursesForSelect = () => {
     const createdCourseDtos = this.props.My.courses
       .filter((courseDto) => {
         const ifAuthor = courseDto.course.user_id === this.props.currentUser.id;
         const ifCurrentCourse = courseDto.course.id === this.props.courseId;
         return ifAuthor && !ifCurrentCourse;
       });
-    const focusedCourseDtos = MyModel.filterCoursesByFocus(createdCourseDtos, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
+    const focusedCourseDtos = MyModel.filterCoursesByFolder(createdCourseDtos, this.props.Settings.focusedFolderId, this.props.My);
     const unfocusedCourseDtos = createdCourseDtos.filter((courseDto) => !focusedCourseDtos.includes(courseDto));
-    const createdCoursesForSelect = [...focusedCourseDtos, ...unfocusedCourseDtos]
+    return [...focusedCourseDtos, ...unfocusedCourseDtos]
       .map((courseDto) => ({ value: courseDto.course.id, label: courseDto.course.title }));
+  }
+
+  renderOldProblemsToEdit = () => {
+    const createdCoursesForSelect = this.getCreatedCoursesForSelect();
 
     return <Loading spe={this.state.speGetProblems} enabledStatuses={['success', 'failure']}>{({ problems }) => {
       const displayOrderedProblems = !this.props.Settings.flashcardOrder ? problems : problems.slice(0).reverse();
+      const problemsInOrder = this.getProblemsInOrder(displayOrderedProblems);
 
       return <DragDropContext onDragEnd={this.onDragEnd}>
         <Droppable droppableId="problems">{(provided) =>
@@ -230,7 +278,7 @@ class Page_courses_id extends React.Component {
                 problem={problem}
                 index={index}
                 updateOldProblem={this.updateOldProblem}
-                problems={displayOrderedProblems}
+                problems={problemsInOrder}
                 idsOfCheckedProblems={this.state.idsOfCheckedProblems}
                 updateIdsOfCheckedProblems={(ids) => this.setState({ idsOfCheckedProblems: ids })}
                 uiRemoveOldProblems={this.uiRemoveOldProblems}
@@ -238,8 +286,8 @@ class Page_courses_id extends React.Component {
                 flashcardOrder={this.props.Settings.flashcardOrder}
                 lastClickedIndex={this.state.lastClickedIndex}
                 setLastClickedIndex={this.setLastClickedIndex}
-                uiAddOptimisticProblem={this.uiAddOptimisticProblem}
-                uiUpdateOptimisticProblemIntoOld={this.uiUpdateOptimisticProblemIntoOld}
+                uiAddOptimisticCopy={this.uiAddOptimisticCopy}
+                uiUpdateOptimisticCopyIntoOld={this.uiUpdateOptimisticCopyIntoOld}
                 isShiftPressed={this.state.isShiftPressed}
                 hoveredIndex={this.state.hoveredIndex}
                 setHoveredIndex={this.setHoveredIndex}
@@ -305,7 +353,30 @@ class Page_courses_id extends React.Component {
       }</Loading>
     </div>
 
-  render = () =>
+  // [claude comment] 'private' or 'missing' when the course can't be shown to the viewer - from the reasons mustBeAbleToReadCourse (backend/services/auth.js) gives
+  courseNotice = () => {
+    const spe = this.state.speGetProblems;
+    if (spe.status !== 'failure') {
+      return null;
+    } else if (spe.error === 'Course not found') {
+      return 'missing';
+    } else if (spe.error === 'Authentication required' || spe.error === 'You do not have permission to access this course') {
+      return 'private';
+    } else {
+      return null;
+    }
+  }
+
+  renderCourseNotice = (notice) =>
+    <div className={`container ${css.notice}`}>
+      <LockedNotice title={notice === 'private' ? 'This course is private' : 'This course doesn\'t exist anymore'}>
+        {notice === 'private' ? 'Its author keeps it to themselves for now.' : 'It may have been deleted.'}
+        {notice === 'private' && !this.props.currentUser && ' If it\'s yours, sign in to see it.'}
+        {' '}<Link to="/courses">Browse public courses →</Link>
+      </LockedNotice>
+    </div>
+
+  renderCourse = () =>
     <Main dontLinkToLearnOrReview={this.props.courseId}>
       <CourseActions
         courseId={this.props.courseId}
@@ -324,6 +395,15 @@ class Page_courses_id extends React.Component {
           this.renderShowProblems()
       }</Loading>
     </Main>
+
+  render = () => {
+    const notice = this.courseNotice();
+    if (notice) {
+      return <Main>{this.renderCourseNotice(notice)}</Main>;
+    } else {
+      return this.renderCourse();
+    }
+  }
 }
 
 export default withRouter(connect(

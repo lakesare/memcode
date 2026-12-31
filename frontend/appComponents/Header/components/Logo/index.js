@@ -2,6 +2,7 @@ import orFalse from '~/services/orFalse';
 import Urls from '~/services/Urls';
 import { Link } from 'react-router';
 import getSeasonalTheme from '~/services/getSeasonalTheme';
+import clickShine, { resumeClickShine } from '~/services/clickShine';
 
 import halloweenLogo from './halloweenLogo.png';
 import christmasLogo from './christmasLogo.png';
@@ -9,6 +10,18 @@ import christmasLogo from './christmasLogo.png';
 class Logo extends React.Component {
   static propTypes = {
     currentUser: orFalse(PropTypes.object).isRequired
+  }
+
+  state = {
+    ifShining: false
+  }
+
+  componentDidMount = () => {
+    resumeClickShine(this, 'ifShining', 'logo');
+  }
+
+  componentWillUnmount = () => {
+    clearTimeout(this.ifShiningTimeout);
   }
 
   getLink = () => {
@@ -35,9 +48,9 @@ class Logo extends React.Component {
   }
 
   render = () =>
-    <Link className="logo" to={this.getLink()}>
+    <Link className={`logo ${this.state.ifShining ? '-shining' : ''}`} to={this.getLink()} onClick={() => clickShine(this, 'ifShining', 'logo')}>
       {this.renderSeasonalDecoration()}
-      MEMCODE
+      Memcode
     </Link>
 }
 

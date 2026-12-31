@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "memread",
+  "version": "1.2.0",
+  "description": "Save any article with one click, and read it later in a clean reader on any device - mark what matters, and turn marks into flashcards.",
+  "homepage_url": "https://www.memcode.com/books",
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "save-to-memcode@memcode.com",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "websiteContent",
+          "browsingActivity"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.memcode.com/*"
+  ],
+  "optional_host_permissions": [
+    "http://localhost/*"
+  ],
+  "background": {
+    "scripts": [
+      "browserShim.js",
+      "iconAnimation.js",
+      "background.js"
+    ],
+    "service_worker": "serviceWorker.js"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    },
+    "default_title": "Save to memread",
+    "default_area": "navbar",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.memcode.com/*"
+      ],
+      "js": [
+        "browserShim.js",
+        "memcodeLogin.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html"
+  }
+}

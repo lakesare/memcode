@@ -1,0 +1,107 @@
+@use '~/css/variables.scss';
+
+:local(.tab){
+  .kinds{
+    display: flex;
+    gap: 2px;
+    margin-bottom: 24px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.22);
+    button{
+      flex: 1;
+      min-height: 34px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 13px;
+      cursor: pointer;
+      &:hover{ color: #fff; }
+      &.-active{
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+      }
+    }
+  }
+
+  .import-from-text{
+    h3{
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 22px;
+      label{ font: inherit; }
+    }
+    .example .lines{
+      padding: 12px 16px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.18);
+      code{
+        display: block;
+        font-size: 13px;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+        + code{ margin-top: 8px; }
+      }
+    }
+    .copy-instructions-button{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      margin-top: 10px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      i{ font-size: 16px; }
+      &:hover{ background: rgba(255, 255, 255, 0.18); }
+    }
+    .paste-flashcards{ margin-top: 28px; }
+    .paste-flashcards textarea{
+      min-height: 110px;
+      padding: 10px 16px;
+      background: rgba(0, 0, 0, 0.2);
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      &::placeholder{ color: rgba(255, 255, 255, 0.4); }
+    }
+    .parsing-errors{
+      margin-top: 12px;
+      color: rgb(252, 126, 126);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      p{ margin: 0; }
+      ul{ margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+      b{ font-weight: 600; }
+    }
+    .save-row{ margin-top: 24px; }
+  }
+
+  textarea{
+    width: 100%;
+    background: #ffffff3d;
+    border-radius: 4px;
+    padding: 10px;
+    white-space: nowrap;
+    line-height: 22px;
+    field-sizing: content; // doesnt work for Firefox, but should already work for other browsers
+    resize: vertical;
+    color: white;
+    &::placeholder{ color: white; }
+  }
+  .create-flashcards-button{ margin-top: 24px; }
+  .export-note{
+    margin: 0;
+    font-size: 14px;
+  }
+}

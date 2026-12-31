@@ -60,5 +60,18 @@ export default [
       'no-unused-vars': ['error', { args: 'none', ignoreRestSiblings: true }],
       'no-prototype-builtins': 'off'
     }
+  },
+  {
+    files: ['browser-extension/**/*.js'],
+    ...js.configs.recommended,
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: 'script',
+      globals: { ...globals.browser, ...globals.webextensions }
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      'no-unused-vars': ['error', { args: 'none', ignoreRestSiblings: true }]
+    }
   }
 ];

@@ -1,0 +1,33 @@
+// [claude comment] the folder menus of FolderTabs; also the tippy dropdowns of standard-menu.scss
+@mixin menu-box{
+  padding: 4px;
+  border-radius: 10px;
+  background: #1f2340;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+@mixin menu-item{
+  min-height: 38px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  &:hover{ background: rgba(255, 255, 255, 0.1); }
+  &:disabled{ opacity: 0.35; cursor: default; background: transparent; }
+}
+
+@mixin bright-menu-box{
+  background: rgb(224, 216, 200);
+  box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
+}
+
+@mixin bright-menu-item{
+  color: rgb(42, 36, 32);
+  &:hover{ background: rgba(201, 188, 165, 0.55); }
+  &:disabled{ background: transparent; }
+}

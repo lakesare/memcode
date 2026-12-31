@@ -43,4 +43,3 @@ const autoTrimOf = (pdfjs, pdfDocument) => {
 };
 
 export { autoTrimOf };
-export default autoTrimOf;

@@ -2,6 +2,7 @@ import CourseCategoryModel from '~/models/CourseCategoryModel';
 import CourseCategoryGroupModel from '~/models/CourseCategoryGroupModel';
 
 import { Link } from 'react-router';
+import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
@@ -49,7 +50,7 @@ class CourseCategories extends React.Component {
       {
         this.ifCategoryIsSelected(category) &&
         <Link className="cross" to={window.location.pathname}>
-          <i className="material-icons">clear</i>
+          <Icon name="clear"/>
         </Link>
       }
     </li>
@@ -74,7 +75,7 @@ class CourseCategories extends React.Component {
       {
         this.props.isSelectedCategoryActive &&
         <Link className="cross" to={`${window.location.pathname}?categoryId=all`}>
-          <i className="material-icons">clear</i>
+          <Icon name="clear"/>
         </Link>
       }
     </li>

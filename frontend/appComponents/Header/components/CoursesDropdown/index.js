@@ -1,10 +1,11 @@
 import withRouter from '~/services/withRouter';
+import clickShine from '~/services/clickShine';
 
 import StandardTooltip from '~/components/StandardTooltip';
 import CourseCard from './components/CourseCard';
 
 import MyModel from '~/models/MyModel';
-import MyDuck from '~/ducks/MyDuck';
+import SettingsDuck from '~/ducks/SettingsDuck';
 
 import css from './index.scss';
 
@@ -13,12 +14,21 @@ class CoursesDropdown extends React.Component {
     location: PropTypes.object.isRequired,
     My: PropTypes.object.isRequired,
     Settings: PropTypes.object.isRequired,
-    MyActions: PropTypes.object.isRequired
+    SettingsActions: PropTypes.object.isRequired
   }
 
   state = {
     searchString: '',
-    isDropdownVisible: ''
+    isDropdownVisible: '',
+    ifShining: false,
+    ifShiningBack: false,
+    unfocused: null
+  }
+
+  // [claude comment] the glare sweeps to the right as the list opens and back to the left as it closes
+  shine = (ifBack) => {
+    this.setState(ifBack ? { ifShining: false } : { ifShiningBack: false });
+    clickShine(this, ifBack ? 'ifShiningBack' : 'ifShining');
   }
 
   componentDidMount = () => {
@@ -33,6 +43,8 @@ class CoursesDropdown extends React.Component {
 
   componentWillUnmount = () => {
     document.removeEventListener('keydown', this.uiHideDropdownOnEsc, false);
+    clearTimeout(this.ifShiningTimeout);
+    clearTimeout(this.ifShiningBackTimeout);
   }
 
   uiHideDropdownOnEsc = (event) => {
@@ -55,49 +67,72 @@ class CoursesDropdown extends React.Component {
     )
 
   getCourseDtos = () => {
-    let courseDtos = this.props.My.courses.map(MyModel.dtoToCourseCardProps);
+    let courseDtos = this.props.My.courses
+      .map(MyModel.dtoToCourseCardProps);
 
-    // Apply focus filtering (category or substring)
-    courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
+    courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings, this.props.My);
 
     MyModel.sortByHowMuchToDo(courseDtos);
     return courseDtos;
   }
 
-  getPinnedCourses = () => {
-    let pinned = this.props.My.courses.filter((dto) =>
-      this.props.Settings.pinnedCourseIds.includes(dto.course.id)
-    );
-
-    // Apply focus filtering (category or substring)
-    pinned = MyModel.filterCoursesByFocus(pinned, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
-
-    pinned = pinned
-      .map(MyModel.dtoToCourseCardProps)
-      .sort((a, b) => a.course.title.localeCompare(b.course.title));
-    return pinned;
+  // [claude comment] what the list and the review count are narrowed to: { kind: 'course' | 'folder', id, name }, or null
+  focusOf = () => {
+    const { focusedCourseId, focusedFolderId } = this.props.Settings;
+    if (focusedCourseId) {
+      const dto = this.props.My.courses.find((someDto) => someDto.course.id === focusedCourseId);
+      return { kind: 'course', id: focusedCourseId, name: dto ? dto.course.title : `#${focusedCourseId}` };
+    }
+    const folder = focusedFolderId && this.props.My.courseFolders ? this.props.My.courseFolders.find((f) => f.id === focusedFolderId) : null;
+    return folder ? { kind: 'folder', id: folder.id, name: folder.name } : null;
   }
 
+  unfocus = (focus) => {
+    this.props.SettingsActions.updateSetting('focusedCourseId', null);
+    this.props.SettingsActions.updateSetting('focusedFolderId', null);
+    this.setState({ unfocused: focus });
+  }
+
+  refocus = () => {
+    const focus = this.state.unfocused;
+    this.props.SettingsActions.updateSetting(focus.kind === 'course' ? 'focusedCourseId' : 'focusedFolderId', focus.id);
+    this.setState({ unfocused: null });
+  }
+
+  // [claude comment] the focus is only switched off through the dot, so that it isn't switched off by accident
+  renderFocusLine = (focus) =>
+    <div className="focus-line">
+      <button type="button" className="focus-dot" aria-label="Unfocus" onClick={() => this.unfocus(focus)}/>
+      <span className="focused-on">Focused on the {focus.kind} "{focus.name}"</span>
+      <span className="unfocus-hint">Unfocus, show all courses</span>
+    </div>
+
+  renderUnfocusedLine = (focus) =>
+    <div className="focus-line -off">
+      <span className="focus-dot" aria-hidden="true"/>
+      <span className="focused-on">Showing all courses ·</span>
+      <button type="button" className="refocus" onClick={this.refocus}>Focus on "{focus.name}" again</button>
+    </div>
+
   renderDropdown = () => {
+    const focus = this.focusOf();
+    const courseDtos = this.getCourseDtos();
     if (!this.props.My.coursesAlreadyFetched) {
       return <div style={{ padding: "5px 10px", fontSize: "12px" }}>Loading courses...</div>;
-    } else if (this.getCourseDtos().length === 0) {
-      return <div style={{ padding: "5px 10px", fontSize: "12px" }}>
-        You are not learning any courses at the moment.<br/>
-        When you start learning some course, it will appear in this dropdown.
-      </div>
+    } else if (courseDtos.length === 0) {
+      return focus ?
+        <div className={css.tooltip}>
+          {this.renderFocusLine(focus)}
+          <div className="empty-focus">{focus.kind === 'course' ? 'You are not learning this course.' : 'You are not learning any course in this folder.'}</div>
+        </div> :
+        <div style={{ padding: "5px 10px", fontSize: "12px" }}>
+          You are not learning any courses at the moment.<br/>
+          When you start learning some course, it will appear in this dropdown.
+        </div>;
     } else {
       return <div className={css.tooltip}>
-        <div className="pinned-courses">
-          {this.getPinnedCourses().map((courseDto) =>
-            <CourseCard
-              key={courseDto.course.id}
-              courseDto={courseDto}
-              pinned
-            />
-          )}
-        </div>
-
+        {focus && this.renderFocusLine(focus)}
+        {!focus && this.state.unfocused && this.renderUnfocusedLine(this.state.unfocused)}
         <div className="search-courses">
           <input
             className="standard-input -TextInput"
@@ -106,17 +141,10 @@ class CoursesDropdown extends React.Component {
             onChange={(e) => this.setState({ searchString: e.target.value })}
             autoComplete="off"
           />
-          <button
-            type="button"
-            className={`button -white sync-button ${this.props.My.speCourses.status === 'request' ? '-saving' : ''} ${this.props.My.speCourses.status === 'success' ? '-just-saved' : ''}`}
-            onClick={this.props.MyActions.apiGetCourses}
-          >
-            Sync
-          </button>
         </div>
 
         <div className="all-courses">
-          {this.filterCoursesForSearchString(this.getCourseDtos()).map((courseDto) =>
+          {this.filterCoursesForSearchString(courseDtos).map((courseDto) =>
             <CourseCard
               key={courseDto.course.id}
               courseDto={courseDto}
@@ -131,8 +159,7 @@ class CoursesDropdown extends React.Component {
   renderNOfProblemsToReview = () => {
     let courses = this.props.My.courses;
 
-    // Apply focus filtering (category or substring)
-    courses = MyModel.filterCoursesByFocus(courses, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
+    courses = MyModel.filterCoursesByFocus(courses, this.props.Settings, this.props.My);
 
     const dtosToReview = MyModel.getDtosToReview(courses);
     const nOfProblems = MyModel.countAllProblemsToReview(dtosToReview);
@@ -149,21 +176,26 @@ class CoursesDropdown extends React.Component {
         className: 'standard-tooltip -no-padding -bright my-courses-dropdown',
         interactive: true,
         placement: 'bottom-end',
-        // trigger: 'click',
         arrow: false,
         // plugins: [hideOnEsc],
         onShow: () => {
           // This is primarily for courses to renew!
-          this.setState({ searchString: '' });
+          this.setState({ searchString: '', unfocused: null });
+          this.shine(false);
         },
+        onHide: () => this.shine(true),
         // visible: this.state.isDropdownVisible,
         // onClickOutside: this.uiHideDropdown
-        trigger: 'mouseenter click'
+        trigger: 'click'
       }}
-      width={window.innerWidth >= 500 ? 420 : 800}
+      width={Math.min(420, document.documentElement.clientWidth - 10)}
     >
       <div className="my-courses-toggler">
-        <button type="button" className="button link courses" onClick={this.state.isDropdownVisible ? this.uiHideDropdown : this.uiShowDropdown}>
+        <button
+          type="button"
+          className={`button link courses ${this.state.ifShining ? '-shining' : ''} ${this.state.ifShiningBack ? '-shining-back' : ''}`}
+          onClick={() => { if (this.state.isDropdownVisible) { this.uiHideDropdown(); } else { this.uiShowDropdown(); } }}
+        >
           Courses
 
           {this.renderNOfProblemsToReview()}
@@ -179,6 +211,6 @@ export default withRouter(connect(
     Settings: state.global.Settings
   }),
   (dispatch) => ({
-    MyActions: dispatch(MyDuck.getActions)
+    SettingsActions: SettingsDuck.getActions(dispatch)
   })
 )(CoursesDropdown));

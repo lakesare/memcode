@@ -155,7 +155,10 @@ class InlinedAnswersReview extends React.Component {
 
     const ifProblemChanged =
       prevProps.problemId !== this.props.problemId;
-    if (ifProblemChanged) this.attachOnchangeToInputs();
+    const ifModeChanged =
+      prevProps.clozeDeletionMode !== this.props.clozeDeletionMode;
+    if (ifProblemChanged || ifModeChanged) this.attachOnchangeToInputs();
+    if (ifModeChanged && nextStatus === 'seeingAnswer') succumb(this.getArrayOfAnswerInputs(), 'clicking');
   }
 
   getArrayOfAnswerInputs = () =>

@@ -3,11 +3,50 @@
 @use 'snow-theme.scss';
 @use 'ql-toolbar.scss';
 @use 'placeholder-for-loading-image.scss';
+@use 'formula-editor.scss';
 
 @import '~quill-resize-module/dist/resize.css';
 
 .quill{
   position: relative;
+  .ql-resize-overlay{
+    border: none;
+    outline: 1px solid rgb(140, 130, 255);
+    transform: translateX(1px);
+    animation: ql-resize-overlay-appear 0.12s ease-out;
+    .ql-resize-handle{
+      width: 18px;
+      height: 18px;
+      background: none;
+      border: none;
+      opacity: 1;
+      &::after{
+        content: '';
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 10px;
+        height: 10px;
+        box-sizing: border-box;
+        border-radius: 2px;
+        background: white;
+        border: 2px solid rgb(140, 130, 255);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        transition: transform 0.1s;
+      }
+      &:hover::after{
+        transform: scale(1.3);
+      }
+      &.tl{ top: -9px; left: -9px; }
+      &.tr{ top: -9px; right: -9px; }
+      &.br{ bottom: -9px; right: -9px; }
+      &.bl{ bottom: -9px; left: -9px; }
+    }
+  }
+  @keyframes ql-resize-overlay-appear{
+    from{ opacity: 0; }
+    to{ opacity: 1; }
+  }
   &.-readOnly{
     cursor: default;
     a, input {
@@ -15,8 +54,7 @@
     }
   }
   > .ql-toolbar{
-    height: 30px;
-    overflow-y: auto;
+    min-height: 30px;
   }
   > .ql-container > .ql-editor{
     min-height: 70px;
@@ -31,16 +69,22 @@
     word-break: break-word;
 
     font-family: 'Open Sans';
+    color: rgb(238, 236, 246);
 
-    // color: rgb(206, 199, 245);
+    ::selection{
+      background: rgba(255, 255, 255, 0.2);
+    }
+    img::selection{
+      background: rgba(140, 130, 255, 0.45);
+    }
+
     // We need !important-s because we have to override styles copypasted by users
     code, span, em, strong, b, a, sup, sub, blockquote, mark, p, ul, ol, u{
-      color: rgb(238, 236, 246) !important;
+      color: inherit !important;
       background: rgba(0, 0, 0, 0) !important;
     }
 
     strong{
-      font-family: inherit;
       font-weight: inherit;
       color: variables.$green !important;
     }
@@ -55,18 +99,17 @@
     pre.ql-syntax, .ql-code-block-container, code{
       background: rgba(183, 225, 246, 0.06) !important;
       color: rgb(167, 209, 219) !important;
-    }
-    pre.ql-syntax, .ql-code-block-container, code{
-      font-size: 0.95em;
       white-space: pre-wrap;
       border-radius: 3px;
     }
     pre.ql-syntax, .ql-code-block-container{
       margin: 5px 0;
       padding: 5px 10px;
+      font-size: 0.88em;
     }
     code{
       padding: 2px 4px;
+      font-size: 0.85em;
     }
 
     sup, sub{
@@ -78,20 +121,45 @@
     ol{
       list-style-type: decimal;
     }
-    blockquote{
+    blockquote, [data-quote]{
       font-size: 14px;
-      border-left: 1px solid rgba(206, 199, 245, 0.62);
-      color: rgb(238, 236, 246) !important;
+      // [claude comment] the space before the text is a transparent border rather than padding, so a quoted nested list item keeps the padding-left of its .ql-indent-N class
+      border-left: 16px solid transparent;
+      box-shadow: -1px 0 0 rgba(206, 199, 245, 0.62);
       background: rgba(21, 23, 45, 0.38) !important;
-      padding: 4px 16px;
-
-      // [claude comment] quill makes every quote line its own <blockquote>, so vertical padding is dropped between consecutive quote lines - otherwise pressing enter adds 8px of gap and splits the background into separate boxes
-      & + blockquote{
-        padding-top: 0;
+      padding-top: 4px;
+      padding-right: 16px;
+      padding-bottom: 4px;
+    }
+    // [claude comment] every quoted line is its own element, and quoted list items sit inside an <ol>, so consecutive quoted lines drop the padding between them to form one box
+    blockquote + blockquote, [data-quote] + [data-quote], [data-quote] + ol > [data-quote]:first-child, ol:has(> [data-quote]:last-child) + [data-quote]{
+      padding-top: 0;
+    }
+    blockquote:has(+ blockquote), [data-quote]:has(+ [data-quote]), [data-quote]:has(+ ol > [data-quote]:first-child), ol:has(+ [data-quote]) > [data-quote]:last-child{
+      padding-bottom: 0;
+    }
+    .ql-code-block-container:has(> [data-quote]){
+      margin: 0;
+      padding: 5px 10px;
+      border: solid transparent;
+      border-width: 8px 8px 8px 16px;
+      border-radius: 0;
+      background: linear-gradient(rgba(183, 225, 246, 0.06), rgba(183, 225, 246, 0.06)) padding-box, rgba(21, 23, 45, 0.38) border-box !important;
+      font-size: 12.3px;
+      box-shadow: -1px 0 0 rgba(206, 199, 245, 0.62);
+      > [data-quote]{
+        font-size: inherit;
+        border-left: none;
+        box-shadow: none;
+        background: none !important;
+        padding: 0;
       }
-      &:has(+ blockquote){
-        padding-bottom: 0;
-      }
+    }
+    [data-quote] + .ql-code-block-container:has(> [data-quote]), ol:has(> [data-quote]:last-child) + .ql-code-block-container:has(> [data-quote]){
+      border-top-width: 0;
+    }
+    .ql-code-block-container:has(> [data-quote]):has(+ [data-quote], + ol > [data-quote]:first-child){
+      border-bottom-width: 0;
     }
 
     img{
@@ -106,5 +174,8 @@
     padding-right: 10px;
     line-height: 20px;
     color: rgb(172, 181, 218);
+  }
+  > .ql-container > .ql-editor.ql-blank:has([data-quote])::before{
+    content: none;
   }
 }

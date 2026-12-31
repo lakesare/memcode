@@ -1,175 +1,118 @@
-import React, { useState, useMemo } from 'react';
-import { FormState, Event, DateSlot, TimeSlot, Cell } from '../../TYPES';
-import moment from "moment";
-import Td from './components/Td';
-import wakingTimeToFloat from './services/wakingTimeToFloat';
-import nOfHoursInDayToFloat from './services/nOfHoursInDayToFloat';
+import React, { useState } from 'react';
+import moment from 'moment';
+import { Cell, FormState } from '../../TYPES';
+import getRhythmSettings from '../../services/getRhythmSettings';
+import stepTime from '../../services/stepTime';
+import CopyLink from './CopyLink';
+import NumberInput from './NumberInput';
+import Timeline from './Timeline';
 
 interface CalendarProps {
   formState: FormState;
-  userTimezone: number;
+  setFormState: React.Dispatch<React.SetStateAction<FormState>>;
+  now: Date;
+  startDate: string;
+  clickedCells: Cell[];
+  setClickedCells: React.Dispatch<React.SetStateAction<Cell[]>>;
 }
 
-const Calendar: React.FC<CalendarProps> = ({ formState, userTimezone }) => {
-  const [hoveredCell, setHoveredCell] = useState<Cell | null>(null);
-  const [clickedCells, setClickedCells] = useState<Cell[]>([]);
+const limits: Record<string, [number, number]> = {
+  nOfHoursAwake:    [1, 98],
+  paddingTop:       [0, 24],
+  paddingBottom:    [0, 24],
+  hideMorningHours: [0, 23],
+  hideEveningHours: [0, 23],
+  displayTimezone:  [-12, 14]
+};
 
-  const shallIDisplayThisRow = (rowIndex: number) : boolean => {
-    let display = true;
-    if (formState.hideMorningHours && rowIndex < parseInt(formState.hideMorningHours)) {
-      display = false;
+const nOfDaysAtOnce = 30;
+const maxNOfDays    = 360;
+
+const shortestDay = 12 * 60;
+const longestDay  = 99 * 60 + 59;
+
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+
+const Calendar: React.FC<CalendarProps> = ({ formState, setFormState, now, startDate, clickedCells, setClickedCells }) => {
+  const { nOfHoursAwake, nOfHoursInDay } = getRhythmSettings(formState);
+  const userTimezone = moment().utcOffset() / 60;
+  const [ifOptions, setIfOptions] = useState(false);
+  const [nOfDays, setNOfDays]     = useState(nOfDaysAtOnce);
+  const shownFormState = { ...formState, daysToGenerate: String(nOfDays) };
+
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const name  = e.target.name;
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setFormState((prevState) => ({
+      ...prevState,
+      [name]: value,
+      ...(name === 'wakingTime' ? { wakingDayOffset: 0 } : {})
+    }));
+  };
+
+  const onStep = (name: string, direction: 1 | -1, caret: number): [number, number] | null => {
+    if (name === 'wakingTime') {
+      const stepped = stepTime(formState.wakingTime, caret, direction);
+      if (!stepped) return null;
+      setFormState({ ...formState, wakingTime: stepped.text, wakingDayOffset: 0 });
+      return stepped.selection;
+    } else if (name === 'nOfHoursInDay' || name === 'nOfMinutesInDay') {
+      const typed   = (parseInt(formState.nOfHoursInDay) || 0) * 60 + (parseInt(formState.nOfMinutesInDay) || 0);
+      const minutes = clamp(typed + direction * (name === 'nOfHoursInDay' ? 60 : 1), shortestDay, longestDay);
+      setFormState({
+        ...formState,
+        nOfHoursInDay:   String(Math.floor(minutes / 60)),
+        nOfMinutesInDay: String(minutes % 60).padStart(2, '0')
+      });
+    } else {
+      const byDefault: Record<string, number> = { hideMorningHours: 0, hideEveningHours: 23, displayTimezone: userTimezone, nOfHoursAwake: 16 };
+      const typed      = parseFloat(String(formState[name as keyof FormState]));
+      const [min, max] = limits[name];
+      const current    = Number.isNaN(typed) ? (byDefault[name] || 0) : typed;
+      setFormState({ ...formState, [name]: String(clamp(current + direction, min, max)) });
     }
-    if (formState.hideEveningHours && rowIndex > parseInt(formState.hideEveningHours)) {
-      display = false;
-    }
-    return display;
-  }
+    return [0, 5];
+  };
 
-  const dateSlots: DateSlot[] = Array.from({ length: parseInt(formState.daysToGenerate) }, (_, i) => ({
-    moment: moment().add(i, 'days'),
-    id: i
-  }));
-  const timeSlots: TimeSlot[] = Array.from({ length: 24 }, (_, i) => ({
-    id: i
-  }));
+  const input = (name: keyof FormState, label: string, placeholder?: string) =>
+    <NumberInput name={name} label={label} placeholder={placeholder} value={formState[name] as string} onChange={onChange} onStep={onStep}/>;
 
-  const startHourFloat = wakingTimeToFloat(formState.wakingTime);
+  return (
+    <section className="calendar">
+      <p className="sentence">
+        My day is {input('nOfHoursInDay', 'Hours in your day')} h {input('nOfMinutesInDay', 'Minutes in your day')} min long, and I'm awake for {input('nOfHoursAwake', 'Hours awake')} h of it.
+        <br/>
+        {['Today', 'Tomorrow'][formState.wakingDayOffset] || `On ${moment(startDate).add(formState.wakingDayOffset, 'days').format('MMMM D')}`} I wake up at {input('wakingTime', 'Waking time', '07:30')}.
+      </p>
 
-  const nOfHoursInDayFloat = nOfHoursInDayToFloat(formState.nOfHoursInDay, formState.nOfMinutesInDay)
+      <Timeline
+        formState={shownFormState} nOfHoursAwake={nOfHoursAwake} nOfHoursInDay={nOfHoursInDay}
+        startDate={startDate} userTimezone={userTimezone} now={now} clickedCells={clickedCells} setClickedCells={setClickedCells}
+        showMore={nOfDays < maxNOfDays ? { label: `Next ${nOfDaysAtOnce} days`, onClick: () => setNOfDays(nOfDays + nOfDaysAtOnce) } : undefined}
+      />
 
-  const nOfHoursAwake = parseInt(formState.nOfHoursAwake);
-  const paddingTop = parseInt(formState.paddingTop);
-  const paddingBottom = parseInt(formState.paddingBottom);
-  const daysToGenerate = parseInt(formState.daysToGenerate)
+      <div className="toolbar">
+        <span className="key -awake">awake</span>
+        <span className="key -asleep">asleep</span>
+        <button type="button" className="text-button" aria-expanded={ifOptions} onClick={() => setIfOptions(!ifOptions)}>{ifOptions ? 'Fewer options' : 'More options'}</button>
+        <CopyLink calendar={{ formState, clickedCells, startDate, userTimezone }} nOfDaysShown={nOfDays}/>
+      </div>
 
-  const timezoneDiff = formState.displayTimezone ? userTimezone - formState.displayTimezone : 0;
-
-  const events = useMemo(() => {
-    const eventsArray: Event[] = [];
-    let cursor = startHourFloat - timezoneDiff;
-
-    while (cursor <= daysToGenerate * 24) {
-      let needToAddPartialHour = Math.abs(Math.ceil(cursor) - cursor) > 0.1;
-      if (needToAddPartialHour) {
-        eventsArray.push({
-          dateSlotId: Math.trunc(Math.floor(cursor) / 24),
-          timeSlotId: Math.floor(cursor % 24),
-          type: paddingTop > 0 ? "paddingTop" : "awake",
-          isPartial: "top",
-          text: (cursor % 24).toString()
-        });
+      {
+        ifOptions &&
+        <div className="options">
+          <p>
+            I need {input('paddingTop', 'Hours after waking up')} h to wake up properly and {input('paddingBottom', 'Hours before sleep')} h to wind down.
+            <label className="checkbox"><input type="checkbox" name="hidePaddingHours" checked={formState.hidePaddingHours} onChange={onChange}/> Leave them empty</label>
+          </p>
+          <p>
+            Show hours from {input('hideMorningHours', 'First hour to show', '0')} to {input('hideEveningHours', 'Last hour to show', '23')}, in UTC {input('displayTimezone', 'Timezone', `${userTimezone >= 0 ? '+' : '−'}${Math.abs(userTimezone)}`)}.
+            <label className="checkbox"><input type="checkbox" name="shouldColorNightHours" checked={formState.shouldColorNightHours} onChange={onChange}/> Highlight 00:00 to 06:00</label>
+          </p>
+        </div>
       }
-      for (let i = 0; i < paddingTop; i++) {
-        eventsArray.push({
-          dateSlotId: Math.trunc(Math.ceil(cursor) / 24),
-          timeSlotId: Math.ceil(cursor) % 24,
-          type: "paddingTop",
-        });
-        cursor += 1;
-      }
-
-      for (let i = 0; i < nOfHoursAwake - paddingTop - paddingBottom; i++) {
-        eventsArray.push({
-          dateSlotId: Math.trunc(Math.ceil(cursor) / 24),
-          timeSlotId: Math.ceil(cursor) % 24,
-          type: "awake",
-          text: (cursor % 24).toString()
-        });
-        cursor += 1;
-      }
-
-      for (let i = 0; i < paddingBottom; i++) {
-        eventsArray.push({
-          dateSlotId: Math.trunc(Math.ceil(cursor) / 24),
-          timeSlotId: Math.ceil(cursor) % 24,
-          type: "paddingBottom",
-        });
-        cursor += 1;
-      }
-      let needToAddPartialHourBottom = Math.abs(Math.ceil(cursor) - cursor) > 0.1;
-      console.log({cursor, needToAddPartialHourBottom, eventsArray});
-      if (needToAddPartialHourBottom && eventsArray[eventsArray.length - 1]) {
-        eventsArray[eventsArray.length - 1].isPartial = "bottom";
-      }
-      cursor += nOfHoursInDayFloat - nOfHoursAwake;
-    }
-
-    return eventsArray;
-  }, [formState]);
-
-  const timezonedClickedCells = clickedCells.map((clickedCell) => {
-    const cursor = clickedCell.dateSlotId * 24 + clickedCell.timeSlotId;
-    const timezonedCursor = cursor - timezoneDiff;
-    return {
-      dateSlotId: Math.trunc(timezonedCursor / 24),
-      timeSlotId: timezonedCursor % 24
-    }
-  })
-
-  const onCellClick = (clickedCell: Cell) => {
-    setClickedCells((prevClicked: Cell[]) => {
-      const cursor = clickedCell.dateSlotId * 24 + clickedCell.timeSlotId;
-      const timezonedCursor = cursor + timezoneDiff;
-      const newDateSlotId = Math.trunc(timezonedCursor / 24);
-      const newTimeSlotId = timezonedCursor % 24;
-      const clickedIndex = prevClicked.findIndex((cell) => cell.timeSlotId === newTimeSlotId && cell.dateSlotId === newDateSlotId);
-      if (clickedIndex > -1) {
-        return [...prevClicked.slice(0, clickedIndex), ...prevClicked.slice(clickedIndex + 1)];
-      } else {
-        return [...prevClicked, { timeSlotId: newTimeSlotId, dateSlotId: newDateSlotId }];
-      }
-    });
-  }
-
-  return <section className="calendar">
-    <table>
-      <thead>
-        <tr>
-          <th className="empty-corner"></th>
-          {dateSlots.map((dateSlot) =>
-            <th key={dateSlot.id} className={"date " + (hoveredCell?.dateSlotId === dateSlot.id + 1 ? 'hovered' : '')}>
-              <div className={`weekday -${dateSlot.moment.format('ddd')}`}>
-                {dateSlot.moment.format('ddd')}
-              </div>
-              <div className="date">
-                {dateSlot.moment.format('MMM D')}
-              </div>
-            </th>
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {timeSlots.map((timeSlot) => (
-          shallIDisplayThisRow(timeSlot.id) &&
-          <tr key={timeSlot.id}>
-            <th
-              className={`
-                time-slot
-                ${formState.shouldColorNightHours && (timeSlot.id >= 0 && timeSlot.id <= 6) ? 'deep-night' : ''}
-                ${hoveredCell?.timeSlotId === timeSlot.id ? 'hovered' : ''}
-              `}
-            >
-              {`${timeSlot.id < 10 ? '0' : ''}${timeSlot.id}:00`}
-            </th>
-
-            {dateSlots.map((dateSlot) =>
-              <Td
-                key={`${timeSlot.id}-${dateSlot.id}`}
-                hoveredCell={hoveredCell}
-                setHoveredCell={setHoveredCell}
-                clickedCells={timezonedClickedCells}
-                onCellClick={onCellClick}
-                timeSlot={timeSlot}
-                dateSlot={dateSlot}
-                formState={formState}
-                events={events}
-              />
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </section>
-}
+    </section>
+  );
+};
 
 export default Calendar;

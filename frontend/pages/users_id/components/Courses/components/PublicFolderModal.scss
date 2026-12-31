@@ -1,0 +1,81 @@
+@use '~/css/variables.scss';
+
+:local(.modal){
+  .standard-modal.public-folder-modal{
+    max-width: 560px;
+    .standard-modal__header{
+      padding: 24px 28px 4px;
+      h2.standard-modal__title{ font-size: 24px; margin-bottom: 14px; }
+    }
+    .standard-modal__main{
+      padding: 22px 28px 26px;
+    }
+
+    .explanation{
+      margin: 0 0 18px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    // [claude comment] the same cards as "Who can see this course" in the course's Sharing tab
+    .choices{
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .choice{
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 18px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      color: #fff;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      &:hover{
+        border-color: variables.$purple;
+        background: rgba(170, 160, 247, 0.1);
+        .choice-icon{ opacity: 1; color: variables.$purple; }
+      }
+      .choice-icon{
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        height: 22px;
+        font-size: 20px;
+        opacity: 0.6;
+      }
+      .choice-text{
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .choice-title{
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 22px;
+      }
+      .choice-description{
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+    }
+
+    .cancel-button{
+      margin-top: 18px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.7);
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      &:hover{ color: #fff; }
+    }
+  }
+}

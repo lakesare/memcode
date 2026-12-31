@@ -1,4 +1,5 @@
 import TtsService from '~/services/ttsService';
+import Icon from '~/components/Icon';
 import css from '../AudioButton/index.scss';
 
 class SequenceAudioButton extends React.Component {
@@ -88,7 +89,7 @@ class SequenceAudioButton extends React.Component {
         type="button"
         disabled={isLoading}
       >
-        {isLoading ? <i className="fa fa-spinner fa-spin"/> : <i className="material-icons -yes">volume_up</i>}
+        {isLoading ? <i className="fa fa-spinner fa-spin"/> : <Icon name="volume_up" className="-yes"/>}
       </button>
     );
   }

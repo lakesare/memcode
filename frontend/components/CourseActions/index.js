@@ -11,7 +11,6 @@ import Loading         from '~/components/Loading';
 
 import CourseModal from './components/CourseModal';
 import CuilButtons from './components/CuilButtons';
-import ImportExportModal from '~/appComponents/ImportExportModal';
 import CourseDescriptionAndStats from './components/CourseDescriptionAndStats';
 
 import css from './index.scss';
@@ -30,7 +29,14 @@ class CourseActions extends React.Component {
     updateCurrentProblem: PropTypes.func,
     onProblemsImported: PropTypes.func,
     restartReview: PropTypes.func,
-    restartFailedReview: PropTypes.func
+    restartFailedReview: PropTypes.func,
+    // [claude comment] on a test drive: testDriveProgress.countsOf(courseId), or { ifPresentation: true }
+    testDrive: PropTypes.object
+  }
+
+  state = {
+    // [claude comment] the edit modal opened on its Sharing tab, from "Public"/"Private" under the title (CourseMeta)
+    ifSharingOpen: false
   }
 
   apiStartLearning = () =>
@@ -132,7 +138,6 @@ class CourseActions extends React.Component {
         // <CourseDescriptionAndStats
         //   currentUser={this.props.currentUser}
         //   courseDto={courseDto}
-        //   ifWithDescriptionPlaceholder={this.canIEditCourse()}
         //   My={this.props.My}
         // />
       }
@@ -163,69 +168,19 @@ class CourseActions extends React.Component {
           </h1>
 
           {
-            (
-              this.props.type === 'editOrShow' ||
-              this.props.type === 'learn'
-            ) &&
-            <section className="category_and_author">
-              <div className="category">
-                <span className="in-or-by">In</span>
-                <Link to={`/courses?categoryId=${courseDto.courseCategory.id}`}>
-                  {courseDto.courseCategory.name}
-                </Link>
-              </div>
-
-              <div className="author">
-                <span className="in-or-by">By</span>
-                <Link to={`/users/${courseDto.author.id}`}>
-                  {courseDto.author.username}
-                </Link>
-              </div>
-            </section>
-          }
-
-          {
-            (
-              this.props.type === 'editOrShow' ||
-              this.props.type === 'learn'
-            ) &&
-            this.canIEditCourse() &&
-            <section className="edit-invite-buttons">
-              <CourseModal
-                toggler={
-                  <button className="button edit-button" type="button">
-                    <i className="fa fa-hand-pointer-o"/> EDIT
-                  </button>
-                }
-                course={courseDto.course}
-                uiUpdateCourse={this.uiUpdateCourse}
-                MyActions={this.props.MyActions}
-                author={courseDto.author}
-                coauthors={courseDto.coauthors}
-              />
-
-              <ImportExportModal
-                course={courseDto.course}
-                MyActions={this.props.MyActions}
-                onProblemsImported={this.props.onProblemsImported}
-                toggler={
-                  <button className="button invite-coauthor-button" type="button">
-                    <i className="fa fa-download"/> IMPORT
-                  </button>
-                }
-              />
-            </section>
-          }
-
-          {
-            this.props.type === 'editOrShow' &&
-            !courseDto.course.ifPublic &&
-            <StandardTooltip
-              tooltipEl={"Only you and coauthors of this course can access this course."}
-              tooltipProps={{ placement: 'bottom' }}
-            >
-              <div className="course-label -private">PRIVATE</div>
-            </StandardTooltip>
+            this.state.ifSharingOpen &&
+            <CourseModal
+              initialTab="Sharing"
+              onClose={() => this.setState({ ifSharingOpen: false })}
+              course={courseDto.course}
+              uiUpdateCourse={this.uiUpdateCourse}
+              MyActions={this.props.MyActions}
+              author={courseDto.author}
+              coauthors={courseDto.coauthors}
+              amountOfProblems={courseDto.amountOfProblems}
+              amountOfLearners={courseDto.amountOfLearners}
+              onProblemsImported={this.props.onProblemsImported}
+            />
           }
 
           {
@@ -261,6 +216,7 @@ class CourseActions extends React.Component {
           updateCurrentProblem={this.props.updateCurrentProblem}
           ignoreCurrentFlashcard={this.props.ignoreCurrentFlashcard}
           restartReview={this.props.restartReview}
+          testDrive={this.props.testDrive}
           restartFailedReview={this.props.restartFailedReview}
 
           canIEditCourse={this.canIEditCourse()}
@@ -281,8 +237,8 @@ class CourseActions extends React.Component {
           <CourseDescriptionAndStats
             currentUser={this.props.currentUser}
             courseDto={courseDto}
-            ifWithDescriptionPlaceholder={this.canIEditCourse()}
             My={this.props.My}
+            onOpenSharing={this.canIEditCourse() ? () => this.setState({ ifSharingOpen: true }) : undefined}
           />
         }
 

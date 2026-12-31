@@ -16,6 +16,8 @@ class CourseCreationModal extends React.Component {
     toggler: PropTypes.element.isRequired,
     history: PropTypes.object.isRequired,
     MyActions: PropTypes.object.isRequired,
+    // [claude comment] the folder of the user page the course goes into
+    folderId: PropTypes.number
   }
 
   state = {
@@ -35,12 +37,13 @@ class CourseCreationModal extends React.Component {
     if (formValidation === true) {
       offlineApi.CourseApi.createCourse(
         spe => this.setState({ speSave: spe }),
-        { course: this.state.formState }
+        { course: this.state.formState, folderId: this.props.folderId }
       )
         .then((course) => {
           this.props.history.push(`/courses/${course.id}`);
           // Very important to refetch the courses, - otherwise the first problem will not be visibly 'to learn'.
           this.props.MyActions.apiGetCourses();
+          if (this.props.folderId) this.props.MyActions.apiGetCourseFolders().catch(() => {});
           // Close the modal after successful creation
           if (this.closeModal) {
             this.closeModal();

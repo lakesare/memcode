@@ -1,0 +1,193 @@
+@use '~/css/variables.scss';
+
+:local(.adminAnalyticsPage){
+  .tabs{
+    display: flex;
+    gap: 20px;
+    margin: 24px 0 18px;
+    button{
+      padding: 4px 0;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-size: 16px;
+      opacity: 0.6;
+      cursor: pointer;
+      &.-active{ opacity: 1; border-bottom-color: currentColor; }
+    }
+    .no-tracking{
+      margin-left: auto;
+      align-self: center;
+      font-size: 13px;
+      color: inherit;
+      opacity: 0.6;
+      &:hover{ opacity: 1; }
+    }
+  }
+
+  .data-credit{
+    margin-top: 16px;
+    font-size: 12px;
+    opacity: 0.5;
+    a{ color: inherit; }
+  }
+
+  table.timeline{
+    width: 100%;
+    margin-top: 24px;
+    th, td{ padding: 14px 24px 14px 0; }
+    th{ padding-top: 0; padding-bottom: 8px; white-space: nowrap; }
+    td{
+      vertical-align: top;
+      line-height: 1.4;
+    }
+    a{
+      color: inherit;
+      text-decoration: none;
+      &:hover{ text-decoration: underline; }
+    }
+    .date, .who{ width: 1%; white-space: nowrap; }
+    .date{
+      font-variant-numeric: tabular-nums;
+      .day{ display: inline-block; min-width: 3.8em; }
+      .time{ font-size: 12px; opacity: 0.5; }
+    }
+    .who{
+      .user{
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        img{ width: 20px; height: 20px; border-radius: 50%; }
+      }
+      .anonymous{ opacity: 0.5; }
+      .user-agent, .ip-address{
+        margin-top: 2px;
+        font-size: 12px;
+        opacity: 0.5;
+      }
+      .from{
+        display: block;
+        max-width: 260px;
+        margin-top: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .likely-bot{
+        margin-top: 2px;
+        font-size: 12px;
+        color: rgb(255, 120, 100);
+      }
+    }
+    td.item{
+      padding-top: 4px;
+      padding-bottom: 4px;
+      vertical-align: baseline;
+    }
+    tr:not(.-last) td.item{ border-bottom: none; }
+    tr.-first td.item{ padding-top: 14px; }
+    tr.-last td.item{ padding-bottom: 14px; }
+    tr.-new td.item, td.who.-new{ background: rgba(106, 174, 255, 0.08); }
+    td.page{ white-space: nowrap; }
+    .page-title{
+      padding-right: 0;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+  }
+
+  .action{
+    &.-signed-up{ color: #6fd08c; }
+    &.-reviewed, &.-test-drive{ color: variables.$review-button-color; }
+    &.-test-drive-learning, &.-learned{ color: variables.$learn-button-color; }
+    &.-started-learning{ color: #e6b84a; }
+    &.-created-a-course, &.-copied-a-course, &.-made-flashcards, &.-imported-anki-deck{ color: #c98be0; }
+    &.-searched, &.-copied-folder-link, &.-made-folder-public{ color: #7fb0ee; }
+  }
+
+  table.old-users{
+    margin-top: 24px;
+    td{ vertical-align: top; }
+    th{ white-space: nowrap; }
+    .n{ width: 80px; }
+    tr.group td{
+      padding-top: 26px;
+      border-bottom: none;
+      h2{ margin: 0; }
+    }
+    a{
+      color: inherit;
+      text-decoration: none;
+      &:hover{ text-decoration: underline; }
+    }
+    .who, .date{ width: 1%; white-space: nowrap; }
+    .date{ font-variant-numeric: tabular-nums; }
+    .user{
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      img{ width: 20px; height: 20px; border-radius: 50%; }
+    }
+    .actions{
+      font-size: 13px;
+      .action + .action{ margin-top: 4px; }
+    }
+  }
+
+  .days{
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    button{
+      padding: 6px 12px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: inherit;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      &.-active{ background: rgba(255, 255, 255, 0.22); }
+      &.mark-seen{ margin-left: auto; }
+    }
+  }
+
+  section{ margin-top: 30px; }
+
+  h2{
+    margin: 0 0 10px;
+    font-size: 18px;
+  }
+
+  table{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    th, td{
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+    th{
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.6;
+    }
+    .n, .share{
+      width: 110px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .share{ opacity: 0.55; }
+    .long{
+      max-width: 600px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+}

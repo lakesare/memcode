@@ -10,7 +10,7 @@ class Page_pdfs_id extends React.Component {
   // [claude comment] the library's bookmarks modal opens the book at a bookmark by passing it as router state
   focusFromLibrary = () => {
     const focus = this.props.location.state && this.props.location.state.focus;
-    return focus ? { ...focus, key: `library-${focus.bookmarkId}` } : null;
+    return focus ? { ...focus, key: `library-${focus.bookmarkId ? focus.bookmarkId : focus.flashcardId}` } : null;
   }
 
   render = () =>

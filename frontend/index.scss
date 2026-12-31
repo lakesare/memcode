@@ -3,7 +3,7 @@
 
 @import '~font-awesome/css/font-awesome.css';
 
-@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Literata:opsz,wght@7..72,600&family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap');
 
 
 @include meta.load-css('css/clear-default-css.scss');
@@ -25,12 +25,14 @@
 @include meta.load-css('css/standard-article-formatting.scss');
 @include meta.load-css('css/standard-modal.scss');
 @include meta.load-css('css/standard-tab-navigation.scss');
+@include meta.load-css('css/standard-settings-modal.scss');
 @include meta.load-css('css/standard-success-message.scss');
 @include meta.load-css('css/standard-title-and-description.scss');
 @include meta.load-css('css/standard-dropdown-with-arrow.scss');
 @include meta.load-css('css/standard-navigation_and_courses.scss');
 @include meta.load-css('css/standard-course-card.scss');
 @include meta.load-css('css/standard-tooltip-dropdown.scss');
+@include meta.load-css('css/standard-menu.scss');
 @include meta.load-css('css/standard-table.scss');
 @include meta.load-css('css/loading.scss');
 

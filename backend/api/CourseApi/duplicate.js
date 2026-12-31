@@ -15,7 +15,7 @@ const duplicate = async (request, response) => {
     .insert({
       title: oldCourse.title,
       description: oldCourse.description,
-      ifPublic: true,
+      ifPublic: false,
       duplicatedFromCourseId: oldCourse.id,
       userId,
       courseCategoryId: oldCourse.courseCategoryId

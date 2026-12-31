@@ -1,0 +1,223 @@
+@use '~/css/variables.scss';
+
+:local(.tab){
+  display: flex;
+  flex-direction: column;
+  // [claude comment] .standard-modal__main's min-height without its padding, so the links reach the bottom of a short popup
+  min-height: 366px;
+  font-size: 14px;
+
+  .setting{
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 12px 32px;
+    padding: 26px 0;
+    &:first-child{ padding-top: 0; }
+    & + .setting{ border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    @media(max-width: 560px){ grid-template-columns: minmax(0, 1fr); }
+  }
+
+  // [claude comment] the title is level with the first control
+  .about{
+    padding-top: 7px;
+    @media(max-width: 560px){ padding-top: 0; }
+  }
+
+  h3{
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+
+  .note{
+    margin: 0;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .controls > .note{ margin-top: 12px; }
+
+  .note.-folder-note{
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    i{ flex: 0 0 auto; font-size: 16px; margin-top: 1px; }
+  }
+
+  .visibility{
+    .options{
+      display: flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      button{
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 34px;
+        padding: 0 8px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.6);
+        font-family: inherit;
+        font-size: 13px;
+        cursor: pointer;
+        i{ font-size: 17px; }
+        &:hover{ color: #fff; }
+        &.-active{
+          background: rgba(255, 255, 255, 0.14);
+          color: #fff;
+          cursor: default;
+          i{ color: variables.$purple; }
+        }
+      }
+    }
+  }
+
+  .save-row{
+    margin-bottom: 26px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    .effects{
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: rgba(170, 160, 247, 0.12);
+      font-size: 13px;
+      line-height: 1.5;
+      p{ margin: 0; }
+      ul{ margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+      li + li{ margin-top: 4px; }
+      b{ font-weight: 600; }
+    }
+    .buttons{
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .save-button{ min-width: 140px; }
+    .saved{ color: #4ade80; font-size: 13px; }
+  }
+
+  // [claude comment] as wide as the popup, over the padding of .standard-modal__main
+  .uses{
+    display: grid;
+    flex: 1;
+    align-content: start;
+    gap: 26px;
+    margin: 0 -28px -28px;
+    padding: 24px 28px 28px;
+    border-radius: 0 0 4px 4px;
+    background: rgba(0, 0, 0, 0.18);
+    .setting{ padding: 0; border: none; }
+    .about{ padding-top: 4px; }
+    .controls > .note{ margin-top: 5px; }
+    .copy-row{
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      .shown{
+        flex: 1;
+        min-width: 0;
+        padding: 5px 0;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+      }
+      a{ color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+      code{ font-size: 13px; opacity: 0.8; }
+    }
+    .copy-button{
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      min-width: 76px;
+      height: 30px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      &:hover{ background: rgba(255, 255, 255, 0.18); }
+    }
+  }
+
+  .coauthors{
+    ul.people{
+      display: grid;
+      gap: 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      li{
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        img{
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+        .username{ flex: 1; }
+        .role{
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 13px;
+        }
+        .remove-button{
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: #ff9a8f;
+          font-family: inherit;
+          font-size: 13px;
+          opacity: 0.8;
+          cursor: pointer;
+          &:hover{ opacity: 1; }
+        }
+      }
+    }
+
+    // [claude comment] react-select's own colours (UserSelect's light theme, also used on /admin/users) are inline styles, so these need !important to look like the link inputs above
+    .add-coauthor{
+      margin-top: 14px;
+      .react-select__control{
+        min-height: 36px;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.2) !important;
+        box-shadow: none !important;
+        cursor: text;
+        &.react-select__control--is-focused{ border-color: rgba(170, 160, 247, 0.6) !important; }
+      }
+      .react-select__value-container{ padding: 0 12px; }
+      .react-select__placeholder{ color: rgba(255, 255, 255, 0.4) !important; font-size: 13px; }
+      .react-select__input-container, .react-select__input{ color: #fff !important; font-size: 13px; }
+      .react-select__indicator-separator, .react-select__dropdown-indicator{ display: none; }
+      .react-select__menu{
+        margin-top: 4px;
+        border-radius: 8px;
+        background: rgb(31, 35, 64) !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+        overflow: hidden;
+      }
+      .react-select__option{
+        background: transparent !important;
+        &.react-select__option--is-focused{ background: rgba(255, 255, 255, 0.08) !important; }
+        img{ width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+        .right{ color: #fff; font-size: 13px; }
+      }
+      .react-select__menu-notice{ color: rgba(255, 255, 255, 0.5) !important; font-size: 13px; }
+    }
+  }
+}

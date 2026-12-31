@@ -21,6 +21,12 @@ const createCourse = async (request, response) => {
     .insert({ courseId: course.id, userId: currentUser.id, active: true })
     .returning('*'))[0];
 
+  // [claude comment] a course created from an empty folder of the user page goes into that folder; a folder deleted in the meantime (an offline creation) is skipped
+  const folderId = parseInt(request.body['folderId']);
+  if (folderId && await knex('courseFolder').where({ id: folderId, userId: currentUser.id }).first()) {
+    await knex('coursePlacement').insert({ userId: currentUser.id, courseId: course.id, folderId });
+  }
+
   // [claude comment] a course created offline got a temporary learning record id, which this replaces
   response.success({ ...course, courseUserIsLearningId: courseUserIsLearning.id });
 };

@@ -1,6 +1,7 @@
 import Quill from 'quill';
 
 import latinizeShortcutKey from '~/services/quill/latinizeShortcutKey';
+import wordJumpKey from '~/services/quill/wordJumpKey';
 import savedHtmlToDelta from '~/services/quill/savedHtmlToDelta';
 
 class QuillEditor extends React.Component {
@@ -43,11 +44,14 @@ class QuillEditor extends React.Component {
     this.editor.on('editor-change', this.onEditorChange);
     // [claude comment] capture on the container, so this runs before Quill's own keydown listener on .ql-editor
     this.editor.container.addEventListener('keydown', latinizeShortcutKey, true);
+    this.onWordJumpKey = wordJumpKey(this.editor);
+    this.editor.container.addEventListener('keydown', this.onWordJumpKey, true);
   }
 
   componentWillUnmount = () => {
     this.editor.off('editor-change', this.onEditorChange);
     this.editor.container.removeEventListener('keydown', latinizeShortcutKey, true);
+    this.editor.container.removeEventListener('keydown', this.onWordJumpKey, true);
   }
 
   componentDidUpdate = (prevProps) => {

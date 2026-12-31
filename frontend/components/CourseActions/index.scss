@@ -1,12 +1,5 @@
 
 :local(section.actions){
-  // Default: hide mobile-only duplicates in dropdown
-  .standard-tooltip-dropdown {
-    li.mobile-only-edit-button,
-    li.mobile-only-import-button {
-      display: none;
-    }
-  }
   > section.title-and-buttons{
     padding-top: 20px;
     padding-bottom: 20px;
@@ -56,6 +49,33 @@
           .button{
             margin-left: 10px;
           }
+          .save-progress-button{
+            align-self: center;
+            margin-right: 18px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: rgb(92, 214, 170);
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            text-underline-offset: 3px;
+            &:hover{ text-decoration: underline; }
+          }
+          .start-over-button{
+            align-self: center;
+            margin-right: 8px;
+            &:last-child{ margin-right: 0; }
+            padding: 0;
+            text-underline-offset: 3px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.7);
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            &:hover{ color: #fff; text-decoration: underline; }
+          }
           .repetitions-due{
             display: flex;
             align-items: center;
@@ -79,53 +99,20 @@
       }
 
       > section.course-title_and_category_and_author{
+        flex: 1;
+        min-width: 0;
         display: flex;
-        // [claude comment] the exact height of .category_and_author (21 + 21 + 2), so the header doesn't jump on /review, where that block and the edit/import buttons aren't rendered
         min-height: 44px;
-        font-size: 11px;
         align-items: center;
+        margin-right: 24px;
+        font-size: 11px;
         > h1.title{
-          word-break: break-all;
-          max-width: 700px;
-        }
-
-        > section.category_and_author{
-          display: flex;
-          flex-direction: column;
-          justify-content: space-around;
-          padding-left: 14px;
-          margin-left: 14px;
-          border-left: 1px solid #e5e6ee1f;
-          > div.category, > div.author{
-            height: 50%;
-            display: flex;
-            align-items: center;
-            padding: 4px 10px;
-
-            letter-spacing: 0.9px;
-            text-transform: uppercase;
-            > .in-or-by{
-              display: inline-block;
-              width: 20px;
-            }
-          }
-          > div.author{
-            margin-top: 2px;
-          }
-        }
-        > section.edit-invite-buttons{        
-          margin-left: 10px;
-          > button.edit-button, > button.invite-coauthor-button{
-            align-self: flex-start;
-            min-width: auto;
-            padding: 4px 10px;
-            height: 50%;
-            font-size: 11px;
-            align-items: center;
-            i{ padding-right: 3px; }
-          }
-          > button.invite-coauthor-button{
-            margin-top: 2px;
+          overflow-wrap: anywhere;
+          // [claude comment] -5px offsets the hover padding from focus-styles.scss, clone repeats that padding on every line of a wrapped title
+          > a{
+            margin-left: -5px;
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
           }
         }
 
@@ -136,11 +123,6 @@
           cursor: default;
           border-radius: 2px;
           margin-left: 10px;
-        }
-
-        .-private{
-          color: rgb(236, 76, 123);
-          background: rgba(236, 76, 123, 0.18);
         }
 
         .-duplicated{
@@ -170,23 +152,21 @@
         flex-shrink: 1;
 
         cursor: default;
-        body:not(.-bright-theme) &{
-          color: rgb(172, 181, 218);
-        }
+        color: rgb(172, 181, 218);
         a{ color: inherit; }
         > li{
-          padding: 4px 0;
+          height: 25px;
           width: 100%;
           display: flex;
           align-items: center;
           justify-content: flex-end;
           > div.icon{
             font-size: 14px;
-            width: 27px;
+            width: 16px;
             text-align: center;
           }
           > div.stat{
-            padding-right: 10px;
+            padding-right: 8px;
             .stat-line{
               display: flex;
               align-items: baseline;
@@ -196,28 +176,6 @@
               letter-spacing: 0.5px;
               text-transform: uppercase;
               white-space: nowrap;
-              .number{
-                font-size: 13px;
-                letter-spacing: 0;
-              }
-            }
-          }
-        }
-        > li.-fixed-interval-label{
-          > div.stat{
-            padding-right: 0;
-            > .course-label{
-              padding: 6px;
-              font-size: 10px;
-              letter-spacing: 0.5px;
-              cursor: default;
-              border-radius: 2px;
-              color: rgb(120, 175, 244);
-              background: rgba(76, 138, 236, 0.18);
-              body.-bright-theme &{
-                color: rgb(38, 96, 196);
-                background: rgba(76, 138, 236, 0.15);
-              }
             }
           }
         }
@@ -249,39 +207,70 @@
           }
         }
       }
-      > .course-description{
+      > .meta-and-description{
         flex-grow: 1;
         flex-shrink: 1;
         flex-basis: 100%;
-        .ql-snow.ql-container{
-          border: none !important;
-          > .ql-editor{
+        min-width: 0;
+        font-size: 11px;
+        line-height: 17px;
+        letter-spacing: 0.5px;
+        cursor: default;
+        color: rgb(172, 181, 218);
+        > section.course-meta{
+          text-transform: uppercase;
+          a{ color: inherit; }
+          button.visibility, button.folder{
             padding: 0;
-            font-size: 14px;
-            min-height: initial;
-            height: auto;
-            overflow-y: hidden;
-            cursor: default;
-            // [claude comment] matches the muted "students"/"flashcards" stats color instead of the global editor's bright near-white; strong/em/code keep their own branded colors
-            body:not(.-bright-theme) &{
-              span, b, a, sup, sub, mark, p, ul, ol, u, blockquote{
-                color: rgb(172, 181, 218) !important;
-              }
+            border: none;
+            background: none;
+            color: inherit;
+            font: inherit;
+            letter-spacing: inherit;
+            text-transform: inherit;
+            cursor: pointer;
+          }
+          .separator{
+            padding: 0 6px;
+            opacity: 0.6;
+            &.-wide{ padding: 0 8px; }
+          }
+          > .row{
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            min-height: 25px;
+            line-height: 25px;
+            > i.fa{
+              flex-shrink: 0;
+              width: 16px;
+              font-size: 14px;
+              text-align: center;
             }
-            .placeholder{
-              padding-right: 10px;
-              line-height: 20px;
-              color: rgb(172, 181, 218);
-              // opacity: 0;
-              // transition-duration: 300ms;
-              // transition-delay: 300ms;
+            > .content{
+              min-width: 0;
+              overflow-wrap: anywhere;
             }
           }
         }
       }
-      &:hover{
-        .course-description .placeholder{
-          opacity: 1 !important;
+      > .meta-and-description > .course-description{
+        margin-top: 4px;
+        font-size: 12px;
+        text-transform: none;
+        .ql-snow.ql-container{
+          border: none !important;
+          font: inherit;
+          > .ql-editor{
+            padding: 0;
+            font: inherit;
+            letter-spacing: inherit;
+            min-height: initial;
+            height: auto;
+            overflow-y: hidden;
+            cursor: default;
+            color: inherit;
+          }
         }
       }
     }
@@ -290,30 +279,9 @@
 
 
 :local(section.actions){
+  &:has(> section.course-description-and-stats) > section.title-and-buttons{ padding-bottom: 0; }
+
   @media(max-width: 900px){
-    // Move Edit/Import into the more-button dropdown on small screens
-    > section.title-and-buttons {
-      > .container {
-        > section.course-title_and_category_and_author {
-          > section.edit-invite-buttons {
-            display: none; // hide inline Edit/Import buttons
-          }
-        }
-        // show the mobile-only items inside the tooltip dropdown
-        .learn-and-review-buttons {
-          .standard-tooltip-dropdown {
-            li.mobile-only-edit-button,
-            li.mobile-only-import-button {
-              display: block;
-            }
-          }
-        }
-      }
-    }
-    
-    .edit-invite-buttons{
-      display: none;
-    }
     section.title-and-buttons{
       padding-top: 10px;
       padding-bottom: 10px;
@@ -332,9 +300,10 @@
         flex-wrap: wrap;
         > section.course-title_and_category_and_author{
           flex-wrap: wrap;
-          width: 100%;
-          // [claude comment] .category_and_author is hidden this small, so both pages match anyway - no need to reserve its height
+          flex: 0 0 100%;
           min-height: 40px;
+          margin-right: 0;
+          padding: 0;
 
           > h1.title{
             order: 1;
@@ -342,25 +311,6 @@
             width: 100%;
             text-align: right;
             max-width: none;
-          }
-          > section.category_and_author{
-            display: none;
-            order: 0;
-            width: 100%;
-            flex-direction: row;
-            justify-content: flex-end;
-            margin-left: 0;
-            padding-left: 0;
-            padding-bottom: 10px;
-            border-left: none;
-            > div.category{
-              border-right: 1px solid rgb(28, 31, 62);
-              padding-right: 5px;
-              margin-right: 5px;
-            }
-          }
-          button.edit-button{
-            display: none;
           }
         }
         > div.buttons{
@@ -381,9 +331,6 @@
       width: 100%;
       justify-content: flex-end;
     }
-    .title-and-buttons .category_and_author{
-      height: auto !important;
-    }
     .course-label{
       display: none;
     }
@@ -393,25 +340,25 @@
     section.course-description-and-stats{
       > div.container{
         flex-wrap: wrap;
-        > div.course-description:not(.-empty){
+        > div.meta-and-description{
           margin-bottom: 20px;
+          text-align: right;
+          > section.course-meta > .row{
+            display: block;
+            > i.fa{
+              display: inline-block;
+              margin-right: 8px;
+            }
+          }
         }
         .course-description .ql-editor{
           text-align: right;
-        }
-
-        div.course-description{
-          .placeholder{ display: none; }
         }
         ul.course-stats{
           width: 100%;
           li{ width: 100% !important; }
         }
       }
-    }
-
-    .course-title_and_category_and_author{
-      button.invite-coauthor-button{ display: none; }
     }
   }
 }

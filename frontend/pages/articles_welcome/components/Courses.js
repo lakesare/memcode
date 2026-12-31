@@ -23,7 +23,7 @@ class Courses extends React.Component {
         </div>
 
         <div className="more-courses-link" style={{ textAlign: 'center', marginTop: '30px', fontSize: '16px' }}>
-          <Link to="/courses" style={{ color: '#27d19e', textDecoration: 'none' }}>
+          <Link to="/courses">
             To see courses for other languages, go to our courses page →
           </Link>
         </div>

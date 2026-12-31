@@ -1,16 +1,16 @@
 import create from './create.js';
+import createMany from './createMany.js';
 import deleteMany from './deleteMany.js';
-import exportToExcel from './exportToExcel.js';
-import importFromExcel from './importFromExcel.js';
+import getAllForExport from './getAllForExport.js';
 import moveToCourseMany from './moveToCourseMany.js';
 import reorder from './reorder.js';
 import update from './update.js';
 
 export default {
   create,
+  createMany,
   deleteMany,
-  exportToExcel,
-  importFromExcel,
+  getAllForExport,
   moveToCourseMany,
   reorder,
   update

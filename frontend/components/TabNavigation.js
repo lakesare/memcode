@@ -8,11 +8,14 @@ class TabNavigation extends React.Component {
     tabs: PropTypes.array.isRequired,
     selectTab: PropTypes.func.isRequired,
     selectedTab: PropTypes.string.isRequired,
-    disabledTabs: PropTypes.array
+    disabledTabs: PropTypes.array,
+    // [claude comment] tabs that get a dot after their name, for something new in them
+    tabsWithNotice: PropTypes.array
   }
 
   static defaultProps = {
-    disabledTabs: []
+    disabledTabs: [],
+    tabsWithNotice: []
   }
 
   selectTab = (name) => {
@@ -34,6 +37,7 @@ class TabNavigation extends React.Component {
               onClick={() => this.selectTab(name)}
             >
               {name}
+              {this.props.tabsWithNotice.includes(name) && <span className="notice-dot" aria-label="New notice"/>}
             </button>
           )
       }

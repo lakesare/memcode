@@ -58,6 +58,18 @@ class Tabs extends React.Component {
     }));
   }
 
+  uiUpdateProblem = (problem) => {
+    this.setState((prevState) => ({
+      speGetPage: {
+        ...prevState.speGetPage,
+        payload: {
+          ...prevState.speGetPage.payload,
+          problems: prevState.speGetPage.payload.problems.map((p) => p.id === problem.id ? problem : p)
+        }
+      }
+    }));
+  }
+
   render = () =>
     <>
       <TabNavigation currentTab={this.state.currentTab} updateCurrentTab={this.updateCurrentTab}/>
@@ -68,6 +80,7 @@ class Tabs extends React.Component {
           problems={problems}
           puils={problemUserIsLearnings}
           uiRemoveProblem={this.uiRemoveProblem}
+          uiUpdateProblem={this.uiUpdateProblem}
         />
       }</Loading>
     </>

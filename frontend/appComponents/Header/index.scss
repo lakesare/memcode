@@ -1,10 +1,12 @@
 @use '~/css/variables.scss';
+@use '~/css/clickShine.scss';
 
 :local(.header){
   .my-courses-toggler{
     .link.courses{
       margin-right: 10px;
       min-width: 116px;
+      @include clickShine.click-shine;
       // padding-left: 0;
 
       .button.total-n-to-review-button{
@@ -46,7 +48,8 @@
   a.logo{
     display: flex;
     align-items: center;
-    position: relative;
+    text-transform: uppercase;
+    @include clickShine.click-shine-faded-ends;
 
     img.christmas-icon{
       width: 51px;
@@ -62,6 +65,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    margin-left: 8px;
 
     .button{
       font-size: 11px;
@@ -71,7 +75,10 @@
     .my-courses-toggler{
       height: 100%;
     }
-    .link.create, .link.contact, .link.courses{
+    .link.create{
+      @include clickShine.click-shine;
+    }
+    .link.create, .link.contact, .link.courses, .link.books{
       margin-right: 10px;
       height: 100%;
       // border-radius: 0;
@@ -139,12 +146,17 @@
   @media(max-width: 500px){
     a.logo img.halloween{ width: 45px; }
 
-    .link.create, .notifications-toggler{
+    .link.create, .link.books{
       display: none;
     }
     .button.sign-in, .link.courses{
       padding: 0 16px;
       min-width: auto;
+    }
+    .my-courses-toggler .link.courses{
+      min-width: auto;
+      margin-right: 0;
+      padding: 0 12px;
     }
   }
   @media(max-width: 600px){
@@ -154,6 +166,10 @@
   }
   @media(max-width: 350px){
     a.logo img.christmas-icon{ width: 36px; }
+  }
+  // [claude comment] the logo without the word MEMCODE, so the header fits on a phone
+  @media(max-width: 400px){
+    a.logo{ font-size: 0; }
   }
 
 }

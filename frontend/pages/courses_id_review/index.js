@@ -30,14 +30,21 @@ import SettingsDuck from '~/ducks/SettingsDuck';
 import selectors from './duck/selectors';
 import actions from './duck/actions';
 import withRouter from '~/services/withRouter';
+import analytics from '~/services/analytics';
+import testDriveProgress from '~/services/testDriveProgress';
+import api from '~/api';
+import FailedFlashcardsDuck from '~/ducks/FailedFlashcardsDuck';
 class Page_courses_id_review extends React.Component {
   static propTypes = {
     courseId: PropTypes.number.isRequired,
     simulated: PropTypes.bool,
+    // [claude comment] /courses/:id/presentation - a test drive to show to a class or in a website: nothing kept, nothing asked
+    presentation: PropTypes.bool,
     persistent: PropTypes.bool,
     failed: PropTypes.bool,
     getPage: PropTypes.func.isRequired,
     location: PropTypes.object.isRequired,
+    history: PropTypes.object.isRequired,
 
     speGetPage: PropTypes.object.isRequired,
 
@@ -80,9 +87,97 @@ class Page_courses_id_review extends React.Component {
     if (isEmbed) {
       this.setState({ isEmbed: true });
     }
+    // [claude comment] embedded test drives were /review/simulated?embed=true (now /test-drive?embed=true) before presentations had their own address
+    if (isEmbed && this.props.simulated && !this.props.presentation && !this.props.failed) {
+      setTimeout(() => this.props.history.replace(`/courses/${this.props.courseId}/presentation?embed=true`), 0);
+    }
+    this.importTestDrive();
   }
 
+  componentWillUnmount = () => {
+    if (this.props.simulated && !this.props.failed && !this.props.presentation) analytics.testDriveFlush();
+  }
+
+  // [claude comment] a saved test drive of the same flashcards, not finished - carried on instead of starting over
+  savedTestDriveOf = (problems) => {
+    const saved = testDriveProgress.read(this.props.courseId);
+    const ids = problems.map((problem) => problem.id);
+    const ifSameFlashcards = saved && !saved.ifFinished && saved.problemIds.length === ids.length && saved.problemIds.every((id) => ids.includes(id));
+    return !saved || saved.ifFinished ? null : (ifSameFlashcards && saved.index < ids.length ? saved : null);
+  }
+
+  trackTestDrive = (prevProps) => {
+    const spe = this.props.speGetPage;
+    if (spe.status === 'success' && prevProps.speGetPage.status !== 'success') {
+      const saved = this.savedTestDriveOf(spe.payload.problems);
+      if (saved) {
+        this.props.restoreTestDrive(saved);
+        analytics.testDriveStarted(this.props.courseId, spe.payload.problems.length, saved.tracking);
+      } else {
+        analytics.testDriveStarted(this.props.courseId, spe.payload.problems.length);
+      }
+    } else if (spe.status === 'success') {
+      if (prevProps.currentProblem && !this.props.currentProblem) {
+        analytics.testDriveFinished();
+        testDriveProgress.save(this.props.courseId, { ifFinished: true });
+      } else if (this.props.statusOfSolving && (this.props.statusOfSolving !== prevProps.statusOfSolving || this.props.indexesOfFailedProblems !== prevProps.indexesOfFailedProblems)) {
+        testDriveProgress.save(this.props.courseId, {
+          problemIds: spe.payload.problems.map((problem) => problem.id),
+          index: this.props.statusOfSolving.index,
+          indexesOfFailedProblems: this.props.indexesOfFailedProblems,
+          ifReviewingFailedProblems: this.props.ifReviewingFailedProblems,
+          amountOfFailedProblems: this.props.amountOfFailedProblems,
+          tracking: analytics.testDriveSnapshot()
+        });
+      }
+    }
+  }
+
+  // [claude comment] back from signing up (or signed in by the email form here): the test drive done while signed out becomes the start of learning the course, and the course opens
+  importTestDrive = () => {
+    if (!this.props.simulated || this.props.presentation || !this.props.currentUser || this.ifImporting || !testDriveProgress.ifToKeep(this.props.courseId)) return;
+    const courseId = this.props.courseId;
+    const answers = Object.entries(testDriveProgress.readAnswers(courseId)).map(([problemId, score]) => ({ problemId: parseInt(problemId), score }));
+    const learnedIds = testDriveProgress.readLearned(courseId).filter((id) => !answers.some((answer) => answer.problemId === id));
+    if (answers.length === 0 && learnedIds.length === 0) return;
+    this.ifImporting = true;
+    const failedIds = testDriveProgress.readFailed(courseId);
+    api.post.CourseUserIsLearningApi.importTestDrive(false, { courseId, answers, learnedIds })
+      .then(() => {
+        testDriveProgress.clearAll(courseId);
+        this.props.addToFailedPile(courseId, failedIds);
+        this.props.MyActions.apiGetCourses();
+        this.props.history.replace(`/courses/${courseId}`);
+      })
+      .catch(() => { this.ifImporting = false; });
+  }
+
+  // [claude comment] forgets the test drive, its learned flashcards and its FAILED pile
+  startTestDriveOver = () => {
+    if (!this.props.presentation) testDriveProgress.clearAll(this.props.courseId);
+    if (this.props.presentation) {
+      this.props.getPage(this.props.courseId);
+    } else {
+      this.props.history.push(`/courses/${this.props.courseId}/test-drive/learn`);
+    }
+  }
+
+  testDriveCounts = () =>
+    this.props.presentation ? { ifPresentation: true } : testDriveProgress.countsOf(this.props.courseId)
+
+  // [claude comment] signed out with no learned flashcards left to answer, the test drive starts on its learn page
+  ifNothingToTestDrive = (prevProps) =>
+    this.props.simulated && !this.props.failed && !this.props.presentation &&
+    this.props.speGetPage.status === 'success' && prevProps.speGetPage.status !== 'success' &&
+    this.props.speGetPage.payload.problems.length === 0
+
   componentDidUpdate = (prevProps) => {
+    if (this.ifNothingToTestDrive(prevProps)) {
+      this.props.history.replace(`/courses/${this.props.courseId}/test-drive/learn`);
+      return;
+    }
+    if (this.props.simulated && !this.props.failed && !this.props.presentation) this.trackTestDrive(prevProps);
+    if (this.props.currentUser && !prevProps.currentUser) this.importTestDrive();
     // [claude comment] restarts the review when you click a REVIEW link to this same course (in "What's next?" or in the header courses dropdown), or switch between /review and /review/failed
     if (prevProps.location.key !== this.props.location.key) {
       this.props.getPage(this.props.courseId);
@@ -129,7 +224,7 @@ class Page_courses_id_review extends React.Component {
   }
 
   render = () =>
-    <Main className={`${css.main} ${this.state.isEmbed ? '-is-embed' : ''}`} dontLinkToLearnOrReview={this.props.courseId}>
+    <Main className={`${css.main} ${this.state.isEmbed ? '-is-embed' : ''} ${this.props.presentation ? '-is-presentation' : ''}`} dontLinkToLearnOrReview={this.props.courseId}>
       <CourseActions
         courseId={this.props.courseId}
         currentUser={this.props.currentUser}
@@ -141,8 +236,9 @@ class Page_courses_id_review extends React.Component {
         currentProblem={this.props.currentProblem}
         updateCurrentProblem={this.props.updateCurrentProblem}
         ignoreCurrentFlashcard={this.props.ignoreCurrentFlashcard}
-        restartReview={this.props.failed ? undefined : () => this.props.getPage(this.props.courseId)}
-        restartFailedReview={this.props.failed ? () => this.props.getPage(this.props.courseId) : undefined}
+        restartReview={this.props.simulated ? this.startTestDriveOver : (this.props.failed ? undefined : () => this.props.getPage(this.props.courseId))}
+        testDrive={this.props.simulated ? this.testDriveCounts() : null}
+        restartFailedReview={this.props.failed && !this.props.simulated ? () => this.props.getPage(this.props.courseId) : undefined}
       />
 
       {
@@ -150,6 +246,7 @@ class Page_courses_id_review extends React.Component {
         <ProblemBeingSolved
           problem={this.props.currentProblem}
           ifReviewIsSimulated={this.props.simulated}
+          ifPresentation={!!this.props.presentation}
           ifReviewIsPersistent={this.props.persistent}
           ifReviewIsFailed={this.props.failed}
           ifReviewingFailedProblems={this.props.ifReviewingFailedProblems}
@@ -169,6 +266,8 @@ class Page_courses_id_review extends React.Component {
       <Loading className="loading-flashcards" placeholder={this.renderPlaceholder()} spe={this.props.speGetPage}/>
 
       <WhatsNext
+        ifPresentation={!!this.props.presentation}
+        onStartOver={this.startTestDriveOver}
         courseId={parseInt(this.props.courseId)}
         currentUser={this.props.currentUser}
         ifDisplay={this.props.speGetPage.status === 'success' && !this.props.currentProblem}
@@ -199,18 +298,24 @@ export default withRouter(connect(
         },
       amountOfFailedProblems: pageState.amountOfFailedProblems,
       amountOfFailedProblemsLeft: pageState.indexesOfFailedProblems.length,
+      indexesOfFailedProblems: pageState.indexesOfFailedProblems,
 
       My: state.global.My,
       Settings: state.global.Settings
     };
   },
   (dispatch, ownProps) => ({
+    restoreTestDrive: (saved) => dispatch({ type: 'RESTORE_TEST_DRIVE', payload: saved }),
+    addToFailedPile: (courseId, problemIds) => dispatch((thunkDispatch, getState) => {
+      const FailedFlashcardsActions = FailedFlashcardsDuck.getActions(thunkDispatch, getState);
+      problemIds.forEach((problemId) => FailedFlashcardsActions.addProblem(courseId, problemId));
+    }),
     getPage: (courseId) => dispatch(
-      actions.getPage(courseId, ownProps.simulated, ownProps.persistent, ownProps.failed)
+      actions.getPage(courseId, ownProps.simulated, ownProps.persistent, ownProps.failed, ownProps.presentation)
     ),
     enterPressed: () => {
       if (ownProps.simulated){
-        dispatch(actions.enterPressedInSimulatedReview());
+        dispatch(actions.enterPressedInSimulatedReview(false, !!ownProps.presentation));
       } else if (ownProps.persistent){
         dispatch(actions.enterPressedInPersistentReview());
       } else {

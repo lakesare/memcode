@@ -1,25 +1,13 @@
 import { escape } from 'querystring';
 
-const googleAnalyticsScriptTag = process.env['NODE_ENV'] === 'production' ?
-  `
-    <!-- https://analytics.google.com/analytics/web/?authuser=0#management/Settings/a109178648w163012947p163935248/%3Fm.page%3DTrackingCode%26_r.ghFlowId%3D6324039/ -->
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script src="https://www.googletagmanager.com/gtag/js?id=UA-109178648-1" async></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() { dataLayer.push(arguments); }
-      gtag('js', new Date());
+const defaultDescription = 'Create your own course to memorize anything you want. Flashcard-based, with formatting and images, with multiple flashcard types.';
 
-      gtag('config', 'UA-109178648-1');
-    </script>
-  ` :
-  '';
-
-const html = `
+// [claude comment] title, description and headTags are escaped by the caller; rootHtml is what search engines read before the app replaces it
+const htmlFor = ({ title = 'Memcode', description = defaultDescription, headTags = '', rootHtml = '' } = {}) => `
   <!DOCTYPE html>
   <html lang="en">
   <head>
-    <title>Memcode</title>
+    <title>${title}</title>
 
     <!-- css -->
     <link href="/index_2.css" rel="stylesheet">
@@ -42,12 +30,16 @@ const html = `
     <meta name="msapplication-TileColor" content="#9f00a7">
 
     <!-- data-react-helmet="true" for react-helmet to supersede it instead of adding a new description tag -->
-    <meta name="description" content="Create your own course to memorize anything you want. Flashcard-based, with formatting and images, with multiple flashcard types." data-react-helmet="true"/>
+    <meta name="description" content="${description}" data-react-helmet="true"/>
+    ${headTags}
+    <!-- the text for search engines (rootHtml) stays hidden for browsers that run the app, which replaces it - otherwise it flashes before the app loads -->
+    <style>.-with-js .prerendered-course{ visibility: hidden; }</style>
   </head>
   <body>
     <!-- Theme flash prevention script (runs immediately when body is parsed) -->
     <script>
       (function() {
+        document.documentElement.classList.add('-with-js');
         var savedTheme = localStorage.getItem('theme') || 'dark';
         if (savedTheme === 'bright') {
           document.body.classList.add('-bright-theme');
@@ -55,7 +47,7 @@ const html = `
       })();
     </script>
 
-    <div id="root"></div>
+    <div id="root">${rootHtml}</div>
 
     <!-- env vars -->
     <script>
@@ -68,11 +60,8 @@ const html = `
 
     <!-- main js file -->
     <script type="module" src="/index_2.js"></script>
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons"
-      rel="stylesheet">
 
-    ${googleAnalyticsScriptTag}
   </html>
 `;
 
-export default html;
+export { htmlFor };

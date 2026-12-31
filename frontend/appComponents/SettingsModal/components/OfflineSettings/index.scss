@@ -1,0 +1,107 @@
+:local(.local) {
+  .status {
+    margin-top: 12px;
+    padding: 0 2px;
+
+    .ready {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgb(140, 215, 170);
+      }
+    }
+
+    // [claude comment] lined up with "Ready offline", after the dot
+    .counts {
+      margin-top: 4px;
+      padding-left: 16px;
+      font-size: 13px;
+      color: rgb(175, 180, 242);
+    }
+  }
+
+  .background-hint {
+    margin-top: 10px;
+    padding: 0 2px;
+    font-size: 13px;
+    color: rgba(175, 180, 242, 0.75);
+  }
+
+  .progress {
+    margin-top: 14px;
+    padding: 0 2px;
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 30px;
+      margin-bottom: 6px;
+      font-size: 13px;
+
+      .failed {
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      .pause-button {
+        min-width: 0;
+        padding: 6px 14px;
+      }
+    }
+  }
+
+  .queued-changes {
+    margin-top: 14px;
+    padding: 0 2px;
+    font-size: 13px;
+    color: rgb(175, 180, 242);
+  }
+
+  .notices {
+    margin-top: 14px;
+
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+
+      .text {
+        flex: 1;
+
+        a {
+          color: rgb(175, 180, 242);
+          text-decoration: underline;
+        }
+      }
+
+      .dismiss-button {
+        font-size: 16px;
+        line-height: 1;
+        color: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+
+        &:hover {
+          color: white;
+        }
+      }
+    }
+  }
+
+  .error {
+    margin-top: 14px;
+    padding: 0 2px;
+    font-size: 13px;
+    color: #ff6b6b;
+  }
+}

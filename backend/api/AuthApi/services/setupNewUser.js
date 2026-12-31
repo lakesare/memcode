@@ -9,9 +9,9 @@ const setupNewUser = async (user) => {
   // Create welcome notification
   await NotificationModel.create({ type: 'welcome_to_memcode', content: {}, userId: user.id });
 
-  // Only assign welcome course in production
-  if (process.env.NODE_ENV === 'production') {
-    const welcomeCourseId = 6868;
+  // [claude comment] a database made with "make db-reset" has no welcome course, so it's only given where it exists
+  const welcomeCourseId = 6868;
+  if (await knex('course').where({ id: welcomeCourseId }).first()) {
     await knex('courseUserIsLearning').insert({
       courseId: welcomeCourseId,
       userId: user.id,

@@ -28,8 +28,8 @@ class OldProblem extends React.Component {
     flashcardOrder: PropTypes.bool.isRequired,
     lastClickedIndex: PropTypes.number,
     setLastClickedIndex: PropTypes.func.isRequired,
-    uiAddOptimisticProblem: PropTypes.func.isRequired,
-    uiUpdateOptimisticProblemIntoOld: PropTypes.func.isRequired,
+    uiAddOptimisticCopy: PropTypes.func.isRequired,
+    uiUpdateOptimisticCopyIntoOld: PropTypes.func.isRequired,
     isShiftPressed: PropTypes.bool,
     hoveredIndex: PropTypes.number,
     setHoveredIndex: PropTypes.func,
@@ -49,22 +49,36 @@ class OldProblem extends React.Component {
     mode: 'show',
     problemInApi: this.props.problem,
     firstFocus: false,
-    secondFocus: false,
-    uploadsPending: false,
-    saveQueuedAfterUploads: false
+    secondFocus: false
+  }
+
+  // [claude comment] typing into one flashcard replaces the page's list of flashcards, so without this every flashcard re-renders on every keystroke - only the edited one has new props; the page keeps problems and createdCoursesForSelect the same arrays while typing
+  // [claude comment] isShiftPressed and hoveredIndex only show (as the range preview of Checkbox) while some flashcards are checked - otherwise typing a capital letter would re-render all of them too
+  shouldComponentUpdate = (nextProps, nextState) => {
+    if (nextState !== this.state) return true;
+    const ifRangePreviewShown = (props) => props.isShiftPressed && props.idsOfCheckedProblems.length > 0;
+    const ignoredProps = ifRangePreviewShown(this.props) || ifRangePreviewShown(nextProps) ? [] : ['isShiftPressed', 'hoveredIndex'];
+    return Object.keys(nextProps).some((key) =>
+      typeof nextProps[key] !== 'function' && !ignoredProps.includes(key) && nextProps[key] !== this.props[key]
+    );
+  }
+
+  componentDidUpdate = (prevProps) => {
+    if (prevProps.problem !== this.props.problem && this.ifUploading(prevProps.problem) && !this.ifUploading() && this.didProblemContentChange()) {
+      this.apiSave();
+    }
   }
 
   // Change the mode to 'edit'
   componentDidMount = () => {
-    setTimeout(() => {
-      this.setState({ mode: 'edit' });
-    }, 500);
+    this.editWhenNearlyVisible();
     document.addEventListener('keydown', this.saveOnCmdS, false);
     window.addEventListener('pagehide', this.saveOnLeavingThePage);
   }
 
   // [claude comment] clicking a <Link/> unmounts this flashcard without ever blurring its editor, so an unsaved edit is saved on the way out
   componentWillUnmount = () => {
+    if (this.visibilityObserver) this.visibilityObserver.disconnect();
     document.removeEventListener('keydown', this.saveOnCmdS, false);
     window.removeEventListener('pagehide', this.saveOnLeavingThePage);
     if (this.didProblemContentChange()) {
@@ -72,9 +86,25 @@ class OldProblem extends React.Component {
     }
   }
 
+  // [claude comment] a flashcard gets its two editors only once it comes within a screen of the visible part of the page ('show' renders the same html without them) - hundreds of editors created at once make big courses unusable
+  editWhenNearlyVisible = () => {
+    const element = document.getElementById(this.uniqueId);
+    if (!element) {
+      this.setState({ mode: 'edit' });
+      return;
+    }
+    this.visibilityObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        this.visibilityObserver.disconnect();
+        this.setState({ mode: 'edit' });
+      }
+    }, { rootMargin: '100% 0px' });
+    this.visibilityObserver.observe(element);
+  }
+
   // [claude comment] closing the tab kills an ordinary fetch mid-flight - keepalive is what lets this one outlive the page
   saveOnLeavingThePage = () => {
-    if (this.didProblemContentChange() && !this.state.uploadsPending) {
+    if (this.didProblemContentChange() && !this.ifUploading()) {
       offlineApi.runOnPageHide(
         'ProblemApi', 'update',
         { id: this.props.problem.id, problem: this.props.problem, baseHash: hashProblem(this.baseProblem) },
@@ -105,12 +135,11 @@ class OldProblem extends React.Component {
     return !isProblemContentTheSame(this.state.problemInApi, this.props.problem);
   }
 
+  ifUploading = (problem = this.props.problem) =>
+    JSON.stringify(problem.content).includes('placeholder-for-loading-image')
+
   apiSave = () => {
-    // Prevent saving while uploads are ongoing to avoid data URLs in DB
-    if (this.state.uploadsPending) {
-      this.setState({ saveQueuedAfterUploads: true });
-      return;
-    }
+    if (this.ifUploading()) return;
     const savedProblem = this.props.problem;
     const baseHash = hashProblem(this.baseProblem);
     this.baseProblem = savedProblem;
@@ -145,17 +174,17 @@ class OldProblem extends React.Component {
       content:  this.props.problem.content,
       courseId: this.props.problem.courseId
     };
-    this.props.uiAddOptimisticProblem({
+    this.props.uiAddOptimisticCopy({
       ...problemHash,
       _optimistic_id: optimisticId
-    });
+    }, this.props.problem.id);
 
     offlineApi.ProblemApi.create(
       (spe) => this.setState({ speSave: spe }),
       { problem: problemHash }
     )
       .then((createdProblem) => {
-        this.props.uiUpdateOptimisticProblemIntoOld(optimisticId, createdProblem);
+        this.props.uiUpdateOptimisticCopyIntoOld(optimisticId, createdProblem);
       });
   }
 
@@ -174,6 +203,9 @@ class OldProblem extends React.Component {
   ifLastChecked = () =>
     this.props.idsOfCheckedProblems[this.props.idsOfCheckedProblems.length - 1] === this.props.problem.id
 
+  ifNoOtherFlashcardIsChecked = () =>
+    this.props.idsOfCheckedProblems.every((id) => id === this.props.problem.id)
+
   uiCheck = () => {
     if (!this.ifChecked()) {
       this.props.updateIdsOfCheckedProblems([...this.props.idsOfCheckedProblems, this.props.problem.id]);
@@ -182,12 +214,7 @@ class OldProblem extends React.Component {
 
   onFocusChange = () => {
     if (!this.ifFocusedInEditor()) {
-      // If uploads are pending, do not save on blur yet; queue save instead
-      if (this.state.uploadsPending) {
-        this.setState({ saveQueuedAfterUploads: true });
-      } else {
-        this.apiSave();
-      }
+      this.apiSave();
     }
   }
 
@@ -202,6 +229,9 @@ class OldProblem extends React.Component {
     // The problems array is now correctly ordered for display, so index is already correct
     return this.props.index;
   }
+
+  displayedNumber = () =>
+    (this.props.flashcardOrder ? this.props.problems.length - this.props.index : this.props.index + 1)
 
   isContentEmpty = () => {
     const content = this.props.problem.content;
@@ -232,7 +262,7 @@ class OldProblem extends React.Component {
         />
 
         {
-          this.props.idsOfCheckedProblems.length === 0 &&
+          this.ifNoOtherFlashcardIsChecked() &&
           <button
             type="button"
             tabIndex={-1}
@@ -242,7 +272,7 @@ class OldProblem extends React.Component {
         }
 
         {
-          this.props.idsOfCheckedProblems.length === 0 &&
+          this.ifNoOtherFlashcardIsChecked() &&
           <button
             type="button"
             tabIndex={-1}
@@ -267,15 +297,6 @@ class OldProblem extends React.Component {
       removePuil={this.props.removePuil}
     />
 
-  onUploadStateChange = (pending) => {
-    this.setState({ uploadsPending: pending }, () => {
-      if (!pending && this.state.saveQueuedAfterUploads && this.didProblemContentChange()) {
-        this.setState({ saveQueuedAfterUploads: false });
-        this.apiSave();
-      }
-    });
-  }
-
   render = () => (
     this.ifNotOptimistic() ?
       <Draggable draggableId={String(this.props.problem.id)} index={this.props.index}>{(provided) =>
@@ -292,7 +313,6 @@ class OldProblem extends React.Component {
             updateProblemContent={this.updateProblemContent}
             problemType={this.props.problem.type}
             onFocusChange={this.onFocusChange}
-            onUploadStateChange={this.onUploadStateChange}
           />
 
           <Checkbox
@@ -303,7 +323,7 @@ class OldProblem extends React.Component {
             updateIdsOfCheckedProblems={this.props.updateIdsOfCheckedProblems}
             apiSave={this.apiSave}
             ifChecked={this.ifChecked()}
-            flashcardOrder={this.props.flashcardOrder}
+            number={this.displayedNumber()}
             lastClickedIndex={this.props.lastClickedIndex}
             setLastClickedIndex={this.props.setLastClickedIndex}
             dragHandleProps={provided.dragHandleProps}
@@ -321,13 +341,13 @@ class OldProblem extends React.Component {
               this.didProblemContentChange() &&
               <>
                 <button
-                  className={`button save-changes-button ${this.state.speSave.status === 'request' ? '-saving' : ''} ${this.state.speSave.status === 'success' ? '-just-saved' : ''} ${this.state.uploadsPending ? '-upload-pending' : ''}`}
+                  className={`button save-changes-button ${this.state.speSave.status === 'request' ? '-saving' : ''} ${this.state.speSave.status === 'success' ? '-just-saved' : ''} ${this.ifUploading() ? '-upload-pending' : ''}`}
                   type="button"
                   onClick={this.apiSave}
                   tabIndex={-1}
-                  disabled={this.state.uploadsPending}
+                  disabled={this.ifUploading()}
                 >
-                  {this.state.uploadsPending ? 'UPLOADING' : (this.state.speSave.status === 'success' ? 'SAVED' : 'SAVE')}
+                  {this.ifUploading() ? 'UPLOADING' : (this.state.speSave.status === 'success' ? 'SAVED' : 'SAVE')}
                 </button>
 
                 <div className="shortcut">
@@ -346,7 +366,7 @@ class OldProblem extends React.Component {
         />
 
         <section className="checkbox">
-          {this.getCheckboxIndex() + 1}
+          {this.displayedNumber()}
         </section>
       </div>
   )

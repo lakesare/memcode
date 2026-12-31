@@ -1,0 +1,72 @@
+:local(.local){
+  .standard-modal__header{
+    padding-bottom: 14px;
+  }
+
+  .settings .setting{
+    .interval{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      .text-input{
+        width: 64px;
+        min-width: 0;
+        flex-grow: 1;
+        -moz-appearance: textfield;
+        &::-webkit-inner-spin-button, &::-webkit-outer-spin-button{
+          -webkit-appearance: none;
+          margin: 0;
+        }
+      }
+    }
+  }
+
+  .setting-button{
+    flex: none;
+    height: 32px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover{ background: rgba(255, 255, 255, 0.16); }
+    &.-danger{ color: rgb(252, 126, 126); }
+    &.-confirm{ background: rgb(83, 89, 164); }
+    &.-confirm.-danger{ background: rgb(133, 29, 50); color: white; }
+    &:disabled{ opacity: 0.5; }
+  }
+  .confirm-buttons{
+    display: flex;
+    gap: 6px;
+  }
+
+  .validation-error{
+    margin-top: 12px;
+    color: rgb(252, 126, 126);
+    font-size: 13px;
+  }
+
+  .reset-warning{
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: rgba(252, 126, 126, 0.08);
+    color: rgb(252, 126, 126);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .buttons{
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  @media(max-width: 500px){
+    .settings .setting .interval{ width: 100%; }
+  }
+}

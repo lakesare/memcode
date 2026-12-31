@@ -2,23 +2,26 @@ import router from '#~/router.js';
 import catchAsync from '#~/services/catchAsync.js';
 
 import TtsApi                   from '#~/api/TtsApi/index.js';
+import FormulaApi               from '#~/api/FormulaApi/index.js';
 import UserApi                  from '#~/api/UserApi/index.js';
 import AuthApi                  from '#~/api/AuthApi/index.js';
 import PageApi                  from '#~/api/PageApi/index.js';
 import AdminApi                 from '#~/api/AdminApi/index.js';
+import AnalyticsApi             from '#~/api/AnalyticsApi/index.js';
 import BackgroundApi            from '#~/api/BackgroundApi/index.js';
 import CourseApi                from '#~/api/CourseApi/index.js';
 import ProblemApi               from '#~/api/ProblemApi/index.js';
 import PdfApi                   from '#~/api/PdfApi/index.js';
+import CourseFolderApi          from '#~/api/CourseFolderApi/index.js';
 import NotificationApi          from '#~/api/NotificationApi/index.js';
 import CourseCategoryApi        from '#~/api/CourseCategoryApi/index.js';
 import CourseUserIsLearningApi  from '#~/api/CourseUserIsLearningApi/index.js';
 import ProblemUserIsLearningApi from '#~/api/ProblemUserIsLearningApi/index.js';
 
 const apis = {
-  TtsApi, UserApi, AuthApi, PageApi, AdminApi, BackgroundApi, CourseApi, ProblemApi,
+  TtsApi, UserApi, AuthApi, PageApi, AdminApi, AnalyticsApi, BackgroundApi, CourseApi, ProblemApi,
   NotificationApi, CourseCategoryApi, CourseUserIsLearningApi,
-  ProblemUserIsLearningApi, PdfApi
+  ProblemUserIsLearningApi, PdfApi, CourseFolderApi, FormulaApi
 };
 
 const callApiMethod = (ifGet) =>

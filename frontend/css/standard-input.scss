@@ -26,6 +26,11 @@
         @extend .extendable-pretty-input;
         min-height: 70px;
       }
+      // [claude comment] square on top, where the toolbar sits on it
+      > .ql-toolbar + .ql-container > .ql-editor{
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+      }
     }
   }
 }

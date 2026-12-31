@@ -6,7 +6,7 @@ const mustOwnPdf = async (pdfId, currentUser) => {
 
   const pdf = await knex('pdf').where({ id: pdfId }).first();
   if (!pdf || pdf.userId !== currentUser.id) {
-    const error = new Error('Pdf not found');
+    const error = new Error('Book not found');
     error.status = 404;
     throw error;
   }

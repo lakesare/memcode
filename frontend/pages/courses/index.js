@@ -1,4 +1,5 @@
 import api from '~/api';
+import analytics from '~/services/analytics';
 import React from 'react';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
@@ -9,8 +10,10 @@ import Main from '~/appComponents/Main';
 import Loading from '~/components/Loading';
 import Pagination from '~/components/Pagination';
 import ListOfCourseCards from '~/appComponents/ListOfCourseCards';
+import FolderCard from '~/appComponents/FolderCard';
 import CourseCategories from '~/appComponents/CourseCategories';
 import SortBySelect from './components/SortBySelect';
+import Icon from '~/components/Icon';
 
 import css from './index.scss';
 
@@ -63,7 +66,9 @@ class Page_courses extends React.Component {
     // to avoid blinking pagination
     amountOfPages: 1,
     ifCoursesAreLoading: false,
-    searchString: ''
+    searchString: '',
+    // [claude comment] public folders whose name matches the search
+    folderCards: []
   }
 
   componentDidMount = () => {
@@ -78,6 +83,10 @@ class Page_courses extends React.Component {
       (spe) => this.setState({ speSelectedCourses: spe }),
       {}
     );
+  }
+
+  componentWillUnmount = () => {
+    clearTimeout(this.searchedTimeout);
   }
 
   componentDidUpdate = (prevProps) => {
@@ -106,8 +115,10 @@ class Page_courses extends React.Component {
     }
 
     const searchString = this.state.searchString;
+    this.apiGetFolders(searchString);
     api.get.CourseApi.getPublicCourses(
       (spe) => {
+        if (spe.status === 'success') this.trackSearch(searchString, spe.payload.nOfAllCourses);
         // if there are already some courses
         if (this.state.speGetCourses.payload) {
           if (spe.status === 'success') {
@@ -136,6 +147,27 @@ class Page_courses extends React.Component {
         searchString
       }
     );
+  }
+
+  // [claude comment] recorded once the search string stays the same for 2 seconds, so typing doesn't record every prefix; once per search string, so paging through results doesn't record it again
+  trackSearch = (searchString, nOfCourses) => {
+    clearTimeout(this.searchedTimeout);
+    if (!searchString.trim() || searchString === this.trackedSearchString) return;
+    this.searchedTimeout = setTimeout(() => {
+      if (this.state.searchString !== searchString) return;
+      this.trackedSearchString = searchString;
+      analytics.event('searched', { query: searchString.trim().slice(0, 200), nOfCourses, nOfFolders: this.state.folderCards.length });
+    }, 2000);
+  }
+
+  apiGetFolders = (searchString) => {
+    if (!searchString.trim()) {
+      this.setState({ folderCards: [] });
+    } else {
+      api.get.CourseFolderApi.getPublicFolders(false, { searchString })
+        .then((folderCards) => { if (this.state.searchString === searchString) this.setState({ folderCards }); })
+        .catch(() => {});
+    }
   }
 
   getUrlForNewPageNumber = (pageN) => {
@@ -192,7 +224,7 @@ class Page_courses extends React.Component {
 
   renderSearchBar = (className = "") =>
     <div className={`search-bar ${className}`}>
-      <i className="material-icons">search</i>
+      <Icon name="search"/>
       <input
         onChange={this.updateSearchString}
         onFocus={this.onFocus}
@@ -270,6 +302,15 @@ class Page_courses extends React.Component {
             ) : (
               // Show regular paginated courses
               <>
+                {
+                  this.state.folderCards.length > 0 && getCurrentPage(this.props) === 1 &&
+                  <section className="matching-folders">
+                    <h2>Folders</h2>
+                    <div className="folder-cards">
+                      {this.state.folderCards.map((card) => <FolderCard key={card.folder.id} card={card}/>)}
+                    </div>
+                  </section>
+                }
                 {this.renderPagination("for-desktop")}
                 <Loading className="list-of-courses-loading" spe={this.state.speGetCourses}>{({ onePageOfCourses }) =>
                   <ListOfCourseCards

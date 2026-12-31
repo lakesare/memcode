@@ -6,7 +6,7 @@ const userShow = (id) => `/users/${id}`;
 const courseShow = (id) => `/courses/${id}`;
 const courseLearn = (id) => `/courses/${id}/learn`;
 const courseReview = (id) => `/courses/${id}/review`;
-const courseReviewSimulated = (id) => `/courses/${id}/review/simulated`;
+const courseReviewSimulated = (id) => `/courses/${id}/test-drive`;
 const courseReviewPersistent = (id) => `/courses/${id}/review/persistent`;
 
 export default {

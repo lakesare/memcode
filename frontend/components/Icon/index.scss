@@ -1,0 +1,13 @@
+// [claude comment] an inline box as big as the font - components size and colour the icon with font-size and color
+:local(.icon) {
+  display: inline-block;
+  font-size: 24px;
+  line-height: 1;
+
+  svg {
+    display: block;
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+  }
+}

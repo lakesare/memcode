@@ -1,26 +1,32 @@
 @use '~/css/variables.scss';
 
 nav.standard-tab-navigation{
-  font-size: 15px;
   display: flex;
   flex-wrap: wrap;
+  gap: 0 28px;
+  // [claude comment] the selected tab's underline lies on the line under the modal's header
+  margin-bottom: -1px;
 
   > button{
     display: flex;
     justify-content: center;
     align-items: center;
-    text-transform: uppercase;
-    font-size: 12px;
-    letter-spacing: 1.1px;
-
-    margin-right: 50px;
-    padding: 10px;
-    color: white;
-    border-bottom: 1px solid transparent;
-    border-top-left-radius: 3px;
-    border-top-right-radius: 3px;
-    &.-selected, &:hover{
-      border-bottom: 1px solid variables.$purple;
+    padding: 10px 0 11px;
+    border-bottom: 2px solid transparent;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 15px;
+    &:hover{ color: white; }
+    &:focus-visible{ border-bottom-color: currentColor; }
+    &.-selected{
+      border-bottom-color: variables.$purple;
+      color: white;
+    }
+    .notice-dot{
+      width: 6px;
+      height: 6px;
+      margin-left: 7px;
+      border-radius: 50%;
+      background: rgb(148, 156, 248);
     }
   }
 }

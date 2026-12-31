@@ -9,11 +9,11 @@ import disableOnSpeRequest from '~/services/disableOnSpeRequest';
 import StandardTooltip from '~/components/StandardTooltip';
 import TogglerAndModal from '~/components/TogglerAndModal';
 import CourseModal from './CourseModal';
-import LearningSettingsModal from './LearningSettingsModal';
-import MakeAllDueModal from './MakeAllDueModal';
-import ImportExportModal from '~/appComponents/ImportExportModal';
-import EditFlashcardModal from '~/appComponents/EditFlashcardModal';
-import DeleteFlashcardModal from '~/appComponents/DeleteFlashcardModal';
+import MyLearningModal from './MyLearningModal';
+import FlashcardDropdownOptions from '~/components/FlashcardDropdownOptions';
+import Icon from '~/components/Icon';
+import testDriveProgress from '~/services/testDriveProgress';
+import SignInButtons from '~/appComponents/SignInButtons';
 
 class CuilButtons extends React.Component {
   static propTypes = {
@@ -52,6 +52,10 @@ class CuilButtons extends React.Component {
 
   state = {
     speDuplicate: {},
+    // [claude comment] the tab the course's popup is opened on - null while it's closed
+    courseModalTab: null,
+    // [claude comment] changed in the popup, kept for when it's opened again
+    coauthors: null
   }
 
   constructor(props) {
@@ -94,6 +98,13 @@ class CuilButtons extends React.Component {
 
   ifReviewMode = () => this.props.type === 'review'
 
+  // [claude comment] focusing on a course replaces the focus on a folder (Settings.focusedFolderId)
+  toggleFocus = () => {
+    const courseId = this.props.courseDto.course.id;
+    this.props.SettingsActions.updateSetting('focusedFolderId', null);
+    this.props.SettingsActions.updateSetting('focusedCourseId', this.props.Settings.focusedCourseId === courseId ? null : courseId);
+  }
+
   renderLearnButton = () =>
     <Link
       to={`/courses/${this.props.courseDto.course.id}/learn`}
@@ -127,6 +138,67 @@ class CuilButtons extends React.Component {
         className="button -to-failed"
       >FAILED ({this.props.nOfFailedProblems})</Link>
 
+  // [claude comment] signed out, a test drive works as learning a course does: TEST DRIVE (n) opens its learn page and is LEARN (n) from then on, REVIEW (n) reviews the learned flashcards not answered yet, FAILED (n) drills the ones gotten wrong - all kept in this browser (testDriveProgress)
+  renderTestDriveButtons = () => {
+    const courseId = this.props.courseDto.course.id;
+    const counts = this.props.testDrive ? this.props.testDrive : testDriveProgress.countsOf(courseId);
+    const nToLearn = this.props.courseDto.amountOfProblems - counts.nLearned;
+    const ifStarted = counts.nLearned > 0 || counts.nAnswered > 0 || counts.nFailed > 0;
+    // [claude comment] outside the test drive (e.g. on the course page) starting over forgets it here and opens its learn page
+    const startOver = this.props.restartReview ? this.props.restartReview : () => {
+      testDriveProgress.clearAll(courseId);
+      this.props.history.push(`/courses/${courseId}/test-drive/learn`);
+    };
+    return <>
+      {
+        !this.props.currentUser && counts.nAnswered > 0 &&
+        <StandardTooltip
+          width={270}
+          tooltipEl={
+            <div className="save-progress-tooltip">
+              <p>
+                {
+                  counts.nAnswered === 1 ? 'Sign up, and Memcode keeps the 1 flashcard you\'ve answered and shows it to you again right before you\'d forget it.' :
+                  `Sign up, and Memcode keeps the ${counts.nAnswered} flashcards you've answered and shows you each one again right before you'd forget it.`
+                }
+              </p>
+              <div onClickCapture={() => testDriveProgress.keep(courseId)}>
+                <SignInButtons text="Sign up with"/>
+              </div>
+            </div>
+          }
+          tooltipProps={{ interactive: true, trigger: 'click', placement: 'bottom-end', appendTo: () => document.body }}
+        >
+          <button type="button" className="save-progress-button">Save my progress</button>
+        </StandardTooltip>
+      }
+      {
+        ifStarted &&
+        <button type="button" className="start-over-button" onClick={startOver}>Start over</button>
+      }
+      {
+        counts.nFailed > 0 &&
+        <Link to={`/courses/${courseId}/test-drive/failed`} className="button -to-failed">FAILED ({counts.nFailed})</Link>
+      }
+      {
+        nToLearn > 0 &&
+        <Link to={`/courses/${courseId}/test-drive/learn`} className="button -to-learn">{this.props.testDrive || ifStarted ? 'LEARN' : 'TEST DRIVE'} ({nToLearn})</Link>
+      }
+      {
+        counts.nLeft > 0 &&
+        <Link to={`/courses/${courseId}/test-drive`} className="button -to-review">REVIEW ({counts.nLeft})</Link>
+      }
+    </>;
+  }
+
+  // [claude comment] /courses/:id/presentation - the bar at the bottom shows how far the class is, this starts again
+  renderPresentationButtons = () =>
+    <div className="buttons">
+      <div className="learn-and-review-buttons">
+        <button type="button" className="start-over-button" onClick={this.props.restartReview}>Start over</button>
+      </div>
+    </div>
+
   renderRepetitionsDue = () =>
     <StandardTooltip
       tooltipEl={`You've missed some repetitions of this course - go through it ${this.props.repetitionsDue} times to catch up.`}
@@ -135,353 +207,169 @@ class CuilButtons extends React.Component {
       <div className="repetitions-due">&times;{this.props.repetitionsDue}</div>
     </StandardTooltip>
 
-  renderDropdown = () =>
-    <ul className="standard-tooltip-dropdown">
-      {(!this.ifReviewMode() || !this.props.currentProblem) && <>
-      {
-        this.props.canIEditCourse &&
-        <li className="mobile-only-edit-button">
-          <CourseModal
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(120, 175, 244)' }}
-                onClick={this.closeDropdown}
+  renderMenuItem = (icon, text) =>
+    <button type="button" className="item" onClick={this.closeDropdown}><Icon name={icon}/>{text}</button>
+
+  renderCourseModalItem = (icon, text, tab) =>
+    <li key={tab}>
+      <button type="button" className="item" onClick={() => { this.closeDropdown(); this.setState({ courseModalTab: tab }); }}><Icon name={icon}/>{text}</button>
+    </li>
+
+  renderCourseModal = () =>
+    this.state.courseModalTab &&
+    <CourseModal
+      initialTab={this.state.courseModalTab}
+      onClose={() => this.setState({ courseModalTab: null })}
+      course={this.props.courseDto.course}
+      uiUpdateCourse={this.props.uiUpdateCourse}
+      MyActions={this.props.MyActions}
+      author={this.props.author}
+      coauthors={this.state.coauthors ? this.state.coauthors : this.props.coauthors}
+      onCoauthorsChange={(coauthors) => this.setState({ coauthors })}
+      amountOfProblems={this.props.courseDto.amountOfProblems}
+      amountOfLearners={this.props.courseDto.amountOfLearners}
+      onProblemsImported={this.props.onProblemsImported}
+    />
+
+  renderMyLearningItem = () =>
+    <li key="my-learning">
+      <MyLearningModal
+        toggler={this.renderMenuItem('school', 'My learning')}
+        courseUserIsLearning={this.props.courseDto.courseUserIsLearning}
+        apiStopLearning={this.props.apiStopLearning}
+        MyActions={this.props.MyActions}
+      />
+    </li>
+
+  renderFocusItem = () => {
+    const ifFocused = this.props.Settings.focusedCourseId === this.props.courseDto.course.id;
+    return <li key="focus">
+      <button type="button" className="item" role="menuitemcheckbox" aria-checked={ifFocused} title="Show only this course in the header and its review count" onClick={this.toggleFocus}>
+        <Icon name="adjust"/>Focus
+        <span className={`focus-switch-dot ${ifFocused ? '-on' : ''}`} aria-hidden="true"/>
+      </button>
+    </li>;
+  }
+
+  renderLinkItem = (path, icon, text, title) =>
+    <li key={path}>
+      <Link className="item" to={`/courses/${this.props.courseDto.course.id}/${path}`} title={title} onClick={this.closeDropdown}><Icon name={icon}/>{text}</Link>
+    </li>
+
+  renderPrintItem = () =>
+    <li key="print">
+      <TogglerAndModal toggler={this.renderMenuItem('print', 'Print')}>{(closeModal) =>
+        <section className="standard-modal standard-modal--sm">
+          <div className="standard-modal__header">
+            <h2 className="standard-modal__title">Print</h2>
+          </div>
+
+          <div className="standard-modal__main">
+            <section className="buttons" style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <Link
+                to={`/courses/${this.props.courseDto.course.id}/print-due`}
+                target="_blank"
+                className="button -white"
+                onClick={closeModal}
               >
-                <div className="text">Edit Course</div>
-                <div className="comment -white">
-                  Edit course title/privacy/category.
-                </div>
-              </button>
-            }
-            course={this.props.courseDto.course}
-            uiUpdateCourse={this.props.uiUpdateCourse}
-            MyActions={this.props.MyActions}
-            author={this.props.author}
-            coauthors={this.props.coauthors}
-          />
-        </li>
-      }
-
-      {
-        this.props.canIEditCourse &&
-        <li className="mobile-only-import-button">
-          <ImportExportModal
-            course={this.props.courseDto.course}
-            MyActions={this.props.MyActions}
-            onProblemsImported={this.props.onProblemsImported}
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(120, 175, 244)' }}
-                onClick={this.closeDropdown}
+                Print Due Flashcards
+              </Link>
+              <Link
+                to={`/courses/${this.props.courseDto.course.id}/print-learned`}
+                target="_blank"
+                className="button -white"
+                onClick={closeModal}
               >
-                <div className="text">Import/Export</div>
-                <div className="comment -white">
-                  Import flashcards from text or excel.
-                </div>
-              </button>
-            }
-          />
-        </li>
-      }
-      {
-        this.ifCourseIsLearnedAndActive() &&
-        <li>
-          <LearningSettingsModal
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(120, 175, 244)' }}
-                onClick={this.closeDropdown}
+                Print All Learned Flashcards
+              </Link>
+              <Link
+                to={`/courses/${this.props.courseDto.course.id}/print`}
+                target="_blank"
+                className="button -white"
+                onClick={closeModal}
               >
-                <div className="text">Learning Settings</div>
-                <div className="comment -white">
-                  Choose how you want to review this course.
-                </div>
-              </button>
-            }
-            courseUserIsLearning={this.props.courseDto.courseUserIsLearning}
-            MyActions={this.props.MyActions}
-          />
-        </li>
-      }
-
-      {
-        this.ifCourseIsLearnedAndActive() &&
-        <li>
-          <button
-            type="button"
-            onClick={() => {
-              const courseId = this.props.courseDto.course.id;
-              const currentIds = this.props.Settings.pinnedCourseIds;
-              const isPinned = currentIds.includes(courseId);
-              if (isPinned) {
-                this.props.SettingsActions.removePinnedCourse(courseId, currentIds);
-              } else {
-                this.props.SettingsActions.addPinnedCourse(courseId, currentIds);
-              }
-              this.closeDropdown();
-            }}
-            style={{ color: 'rgb(247, 54, 54)' }}
-          >
-            <div className="text">
-              {
-                this.props.Settings.pinnedCourseIds.includes(this.props.courseDto.course.id) ?
-                  'Unpin' : 'Pin'
-              }
-            </div>
-            <div className="comment -white">
-              Pin your course to see it in the header.
-            </div>
-          </button>
-        </li>
-      }
-
-      {
-        this.props.courseDto.amountOfProblems > 0 && !this.ifCourseIsLearnedAndActive() &&
-        <li>
-          <Link
-            to={`/courses/${this.props.courseDto.course.id}/review/simulated`}
-            style={{ color: 'rgb(236, 236, 133)' }}
-            onClick={this.closeDropdown}
-          >
-            <div className="text">Test Drive</div>
-            <div className="comment -white">
-              Review all flashcards of this course (results won't be recorded).
-            </div>
-          </Link>
-        </li>
-      }
-
-      {
-        false &&
-        this.props.courseDto.amountOfProblems > 0 && this.ifCourseIsLearnedAndActive() &&
-        <li>
-          <Link
-            to={`/courses/${this.props.courseDto.course.id}/review/persistent`}
-            style={{ color: 'rgb(236, 236, 133)' }}
-            onClick={this.closeDropdown}
-          >
-            <div className="text">Review All</div>
-            <div className="comment -white">
-              Review all the flashcards you learned without waiting for their due time.
-            </div>
-          </Link>
-        </li>
-      }
-
-      {
-        this.props.courseDto.amountOfProblems > 0 && this.ifCourseIsLearnedAndActive() &&
-        <li>
-          <MakeAllDueModal
-            courseUserIsLearning={this.props.courseDto.courseUserIsLearning}
-            MyActions={this.props.MyActions}
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(219, 119, 67)' }}
-                onClick={this.closeDropdown}
-              >
-                <div className="text">Make All Flashcards Due</div>
-                <div className="comment -white">
-                  Bring every flashcard you learned back into the review pile right now.
-                </div>
-              </button>
-            }
-          />
-        </li>
-      }
-
-      {
-        this.ifCourseIsLearnedAndActive() &&
-        <li>
-          <TogglerAndModal
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(219, 219, 216)' }}
-                onClick={this.closeDropdown}
-              >
-                <div className="text">Print</div>
-                <div className="comment -white">
-                  Open a page suitable for printing the flashcards.
-                </div>
-              </button>
-            }
-          >{(closeModal) =>
-            <section className="standard-modal standard-modal--sm">
-              <div className="standard-modal__header">
-                <h2 className="standard-modal__title">Print</h2>
-              </div>
-
-              <div className="standard-modal__main">
-                <section className="buttons" style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                  <Link
-                    to={`/courses/${this.props.courseDto.course.id}/print-due`}
-                    target="_blank"
-                    className="button -white"
-                    onClick={closeModal}
-                  >
-                    Print Due Flashcards
-                  </Link>
-                  <Link
-                    to={`/courses/${this.props.courseDto.course.id}/print-learned`}
-                    target="_blank"
-                    className="button -white"
-                    onClick={closeModal}
-                  >
-                    Print All Learned Flashcards
-                  </Link>
-                  <Link
-                    to={`/courses/${this.props.courseDto.course.id}/print`}
-                    target="_blank"
-                    className="button -white"
-                    onClick={closeModal}
-                  >
-                    Print All Flashcards
-                  </Link>
-                </section>
-              </div>
+                Print All Flashcards
+              </Link>
             </section>
-          }</TogglerAndModal>
-        </li>
-      }
+          </div>
+        </section>
+      }</TogglerAndModal>
+    </li>
 
-      {
-        this.ifCourseIsLearnedAndActive() &&
-        <li>
-          <button
-            type="button"
-            onClick={() => {
-              this.props.apiStopLearning();
-              this.closeDropdown();
-            }}
-            style={{ color: 'rgb(252, 126, 126)' }}
-          >
-            <div className="text">Stop Learning</div>
-            <div className="comment -white">
-              You won't be asked to review flashcards from this course again.
-            </div>
-          </button>
-        </li>
-      }
+  renderDuplicateItem = () =>
+    <li key="duplicate">
+      <button
+        type="button"
+        className="item"
+        title="Make your own private copy of this course"
+        style={disableOnSpeRequest(this.state.speDuplicate)}
+        onClick={() => {
+          this.apiDuplicateCourse();
+          this.closeDropdown();
+        }}
+      ><Icon name="content_copy"/>Duplicate</button>
+    </li>
 
-      {
-        this.props.courseDto.course.userId !== this.props.currentUser.id &&
-        <li>
-          <button
-            type="button"
-            onClick={() => {
-              this.apiDuplicateCourse();
-              this.closeDropdown();
-            }}
-            style={{ color: 'rgb(120, 175, 244)', ...disableOnSpeRequest(this.state.speDuplicate) }}
-          >
-            <div className="text">Duplicate</div>
-            <div className="comment -white">
-              Create own course with flashcards from this course.
-            </div>
-          </button>
-        </li>
-      }
-      </>}
+  // [claude comment] the course itself and my learning of it, then the focus, then what can be done with the course - a line between the groups that have something in them; who can edit the course presents it from the Sharing tab
+  renderCourseItems = () => {
+    const ifLearned = this.ifCourseIsLearnedAndActive();
+    const ifHasProblems = this.props.courseDto.amountOfProblems > 0;
+    const groups = [
+      [
+        this.props.canIEditCourse && this.renderCourseModalItem('edit', 'Edit course', 'Details'),
+        ifLearned && this.renderMyLearningItem()
+      ],
+      [
+        ifLearned && this.renderFocusItem()
+      ],
+      [
+        ifHasProblems && !ifLearned && this.renderLinkItem('test-drive', 'play_circle', 'Test drive', "Review all flashcards of this course (results won't be recorded)"),
+        ifHasProblems && !this.props.canIEditCourse && this.renderLinkItem('presentation', 'slideshow', 'Present', 'Go through the flashcards in front of a class - nothing is recorded'),
+        ifLearned && this.renderPrintItem(),
+        this.props.courseDto.course.userId !== this.props.currentUser.id && this.renderDuplicateItem(),
+        this.props.canIEditCourse && this.renderCourseModalItem('share', 'Share', 'Sharing')
+      ]
+    ].map((group) => group.filter(Boolean)).filter((group) => group.length > 0);
+    return groups.map((group, index) =>
+      <React.Fragment key={index}>
+        {index > 0 && <li className="separator" role="separator"/>}
+        {group}
+      </React.Fragment>
+    );
+  }
 
-      {
-        this.props.currentProblem &&
-        this.props.canIEditCourse &&
-        <li>
-          <EditFlashcardModal
-            problem={this.props.currentProblem}
-            onSaved={this.props.updateCurrentProblem}
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(120, 175, 244)' }}
-                onClick={this.closeDropdown}
-              >
-                <div className="text">Edit</div>
-                <div className="comment -white">
-                  Edit this flashcard
-                </div>
-              </button>
-            }
-          />
-        </li>
-      }
-
+  renderDropdown = () =>
+    <ul className="standard-menu">
+      {(!this.ifReviewMode() || !this.props.currentProblem) && this.renderCourseItems()}
       {
         this.props.currentProblem &&
-        <li>
-          <button
-            type="button"
-            onClick={() => {
-              this.props.MyActions.ignoreProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
-              this.props.ignoreCurrentFlashcard();
-              offlineApi.ProblemUserIsLearningApi.ignoreAlreadyLearnedProblem(false, { problemId: this.props.currentProblem.id, cuilId: this.props.courseDto.courseUserIsLearning.id }, { courseId: this.props.courseDto.course.id });
-              this.closeDropdown();
-            }}
-            style={{ color: 'rgb(120, 175, 244)' }}
-          >
-            <div className="text">Ignore</div>
-            <div className="comment -white">
-              Ignore this flashcard
-            </div>
-          </button>
-        </li>
-      }
-
-      {
-        this.props.currentProblem &&
-        <li>
-          <button
-            type="button"
-            onClick={() => {
-              this.props.MyActions.unlearnUnignoreProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
-              this.props.ignoreCurrentFlashcard();
-              offlineApi.ProblemUserIsLearningApi.unlearnAlreadyLearnedProblem(false, { problemId: this.props.currentProblem.id, cuilId: this.props.courseDto.courseUserIsLearning.id }, { courseId: this.props.courseDto.course.id });
-              this.closeDropdown();
-            }}
-            style={{ color: 'rgb(120, 175, 244)' }}
-          >
-            <div className="text">Unlearn</div>
-            <div className="comment -white">
-              Unlearn this flashcard
-            </div>
-          </button>
-        </li>
-      }
-
-      {
-        this.props.currentProblem &&
-        this.props.canIEditCourse &&
-        <li>
-          <DeleteFlashcardModal
-            courseId={this.props.courseDto.course.id}
-            problemIds={[this.props.currentProblem.id]}
-            onDelete={() => {
-              this.props.MyActions.deleteProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
-              this.props.ignoreCurrentFlashcard();
-            }}
-            toggler={
-              <button
-                type="button"
-                style={{ color: 'rgb(252, 126, 126)' }}
-                onClick={this.closeDropdown}
-              >
-                <div className="text">Delete</div>
-                <div className="comment -white">
-                  Permanently delete this flashcard
-                </div>
-              </button>
-            }
-          />
-        </li>
+        <FlashcardDropdownOptions
+          problem={this.props.currentProblem}
+          canEdit={!!this.props.canIEditCourse}
+          closeDropdown={this.closeDropdown}
+          onSaved={this.props.updateCurrentProblem}
+          onIgnore={() => {
+            this.props.MyActions.ignoreProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
+            this.props.ignoreCurrentFlashcard();
+            offlineApi.ProblemUserIsLearningApi.ignoreAlreadyLearnedProblem(false, { problemId: this.props.currentProblem.id, cuilId: this.props.courseDto.courseUserIsLearning.id }, { courseId: this.props.courseDto.course.id });
+          }}
+          onUnlearn={() => {
+            this.props.MyActions.unlearnUnignoreProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
+            this.props.ignoreCurrentFlashcard();
+            offlineApi.ProblemUserIsLearningApi.unlearnAlreadyLearnedProblem(false, { problemId: this.props.currentProblem.id, cuilId: this.props.courseDto.courseUserIsLearning.id }, { courseId: this.props.courseDto.course.id });
+          }}
+          onDelete={() => {
+            this.props.MyActions.deleteProblem(this.props.courseDto.course.id, this.props.currentProblem.id);
+            this.props.ignoreCurrentFlashcard();
+          }}
+        />
       }
     </ul>
 
   render = () =>
-    this.props.currentUser ?
+    this.props.testDrive && this.props.testDrive.ifPresentation ?
+      this.renderPresentationButtons() :
+    this.props.currentUser && !this.props.testDrive ?
       <div className="buttons">
         <section className="start-stop-or-resume-learning-course">
           {
@@ -522,7 +410,10 @@ class CuilButtons extends React.Component {
 
           <StandardTooltip
             tooltipEl={this.renderDropdown()}
+            width="max-content"
             tooltipProps={{
+              className: 'standard-menu-tooltip',
+              arrow: false,
               interactive: true,
               placement: 'bottom-end',
               trigger: 'click',
@@ -532,17 +423,15 @@ class CuilButtons extends React.Component {
             }}
           >
             <button type="button" className="button more-button">
-              <i className="material-icons">more_vert</i>
+              <Icon name="more_vert"/>
             </button>
           </StandardTooltip>
+          {this.renderCourseModal()}
         </div>
       </div> :
       <div className="buttons">
         <div className="learn-and-review-buttons">
-          <Link
-            to={`/courses/${this.props.courseDto.course.id}/review/simulated`}
-            className="button -to-learn"
-          >TEST DRIVE ({this.props.courseDto.amountOfProblems})</Link>
+          {this.renderTestDriveButtons()}
         </div>
       </div>
 }

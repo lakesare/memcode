@@ -20,6 +20,7 @@ class ProblemBeingSolved extends React.Component {
     switchQuestionAndAnswer: PropTypes.func.isRequired,
 
     ifReviewIsSimulated: PropTypes.bool.isRequired,
+    ifPresentation: PropTypes.bool,
     ifReviewIsPersistent: PropTypes.bool.isRequired,
     ifReviewIsFailed: PropTypes.bool.isRequired,
     ifReviewingFailedProblems: PropTypes.bool.isRequired,
@@ -134,11 +135,13 @@ class ProblemBeingSolved extends React.Component {
         amountOfProblems={this.props.amountOfProblems}
         amountOfFailedProblems={this.props.amountOfFailedProblems}
         amountOfFailedProblemsLeft={this.props.amountOfFailedProblemsLeft}
+        ifClozeFlashcard={this.props.problem.type === 'inlinedAnswers'}
 
         randomizeProblems={this.props.randomizeProblems}
         switchQuestionAndAnswer={this.props.switchQuestionAndAnswer}
 
         ifReviewIsSimulated={this.props.ifReviewIsSimulated}
+        ifPresentation={!!this.props.ifPresentation}
         ifReviewIsPersistent={this.props.ifReviewIsPersistent}
         ifReviewIsFailed={this.props.ifReviewIsFailed}
         ifReviewingFailedProblems={this.props.ifReviewingFailedProblems}

@@ -11,6 +11,8 @@ class TogglerAndModal extends Component {
     children: PropTypes.oneOfType([PropTypes.element, PropTypes.func]).isRequired,
     toggler: PropTypes.element.isRequired,
     className: PropTypes.string,
+    // [claude comment] at the top of the screen instead of the middle, for a modal whose height changes while open (e.g. between tabs) - so it doesn't move
+    ifPinnedToTop: PropTypes.bool,
 
     afterClose: PropTypes.func,
     afterOpen: PropTypes.func,
@@ -86,7 +88,7 @@ class TogglerAndModal extends Component {
       onRequestClose={this.closeModal}
 
       // It's important that we use both of these 'className' props, because otherwise default styles will be used!
-      overlayClassName={css.modalOverlay}
+      overlayClassName={`${css.modalOverlay} ${this.props.ifPinnedToTop ? '-pinned-to-top' : ''}`}
       className={`${css.modalWrapper} ${this.props.className}`}
       // Otherwise close animations won't work (but open animations still will)
       closeTimeoutMS={300}

@@ -22,10 +22,13 @@ mereseiRouter.use(webpackedFiles);
 const nonWebpackedFiles = express.static(path.join(__dirname, '../../meresei/frontend/nonWebpackedFiles'));
 mereseiRouter.use(nonWebpackedFiles);
 
+import apiRouter from './api/urls.js';
+mereseiRouter.use(apiRouter);
+
 // AFTER middleware
-import html from './html.js';
+import renderHtml from './html.js';
 import nocache from '#~/middlewares/nocache.js';
-mereseiRouter.get('/{*splat}', nocache(), (request, response) => response.send(html));
+mereseiRouter.get('/{*splat}', nocache(), (request, response) => response.send(renderHtml(request.path)));
 
 import handleErrors from '#~/middlewares/handleErrors.js';
 mereseiRouter.use(handleErrors);

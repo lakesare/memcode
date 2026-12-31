@@ -1,7 +1,83 @@
+@use '~/css/focusDot.scss';
+
 :local(main.main){
   .container.pdfs-page{
     max-width: 880px;
     padding-block: 40px 60px;
+
+    .done-shelf{
+      display: block;
+      width: 100%;
+      margin-top: 16px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      > *{ pointer-events: none; }
+      &:hover{ background: rgba(255, 255, 255, 0.05); }
+      &.-active{
+        background: rgb(26, 50, 61);
+        .shelf-caption{ color: #fff; }
+      }
+      &.-drop-target{ background: rgba(106, 174, 255, 0.25); box-shadow: inset 0 0 0 2px rgba(106, 174, 255, 0.7); }
+      .spines{
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 24px;
+        overflow: hidden;
+      }
+      .spine{
+        flex: none;
+        border-radius: 1px 1px 0 0;
+      }
+      .shelf-board{
+        display: block;
+        height: 2px;
+        border-radius: 1px;
+        background: rgba(255, 255, 255, 0.22);
+      }
+      .shelf-caption{
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        color: rgba(255, 255, 255, 0.45);
+        font-size: 13px;
+        .count{ color: rgba(255, 255, 255, 0.35); }
+      }
+    }
+
+    .folders-drawer{
+      margin: -8px 0 24px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    // [claude comment] the heading row spans the page, the folders and the books start together under it
+    &.-with-sidebar{
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      grid-template-areas: "top top" "folders books";
+      column-gap: 48px;
+      align-items: start;
+      max-width: 1250px;
+      .top{ grid-area: top; }
+      .books-column{ grid-area: books; }
+      // [claude comment] the folder names line up with the header's logo and the heading, their highlight sticks out to the left
+      .folders-column{
+        grid-area: folders;
+        position: sticky;
+        top: 24px;
+        width: 230px;
+        margin-left: -10px;
+        padding-top: 6px;
+      }
+    }
 
     .top{
       display: flex;
@@ -15,6 +91,39 @@
         margin: 0;
         font-size: 28px;
         font-weight: 700;
+        .focus-dot{
+          @include focusDot.focus-dot(10px);
+          display: inline-block;
+          margin-left: 12px;
+          vertical-align: middle;
+        }
+        .folder-switch{
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          text-align: left;
+          cursor: pointer;
+          .caret{
+            font-size: 28px;
+            opacity: 0.5;
+            transition: transform 150ms;
+          }
+          &.-open .caret{ transform: rotate(180deg); }
+        }
+        .every-book{
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          cursor: pointer;
+          &:hover{ opacity: 0.8; }
+        }
         .count{
           margin-left: 6px;
           font-weight: 400;
@@ -23,6 +132,7 @@
         }
       }
       .top-actions{
+        align-items: center;
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
@@ -37,122 +147,215 @@
           text-decoration: none;
           cursor: pointer;
         }
+        .add-link{
+          height: 40px;
+          padding: 0 18px;
+          border: none;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.12);
+          color: #fff;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          &:hover{ background: rgba(255, 255, 255, 0.18); }
+        }
+        .page-menu-holder{
+          position: relative;
+          .page-menu-button{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            cursor: pointer;
+            i{ font-size: 20px; }
+            &:hover, &[aria-expanded="true"]{ background: rgba(255, 255, 255, 0.18); }
+          }
+          .page-menu{
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+          }
+        }
         .upload{
           background: #fff;
           color: #0f1122;
           input{ position: absolute; width: 1px; height: 1px; opacity: 0; }
-          &:hover{ background: #fff; }
+          &:hover{ background: rgba(255, 255, 255, 0.82); }
+          &.-busy:hover{ background: #fff; }
           &:focus-within{ outline: 2px solid #fff; outline-offset: 2px; }
           &.-busy{ cursor: default; opacity: 0.8; font-variant-numeric: tabular-nums; }
         }
       }
     }
 
-    .folders{
-      margin-bottom: 18px;
-
-      .folder-tabs{
+    .page-menu{
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      min-width: 180px;
+      padding: 4px;
+      border-radius: 10px;
+      background: #1f2340;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      button{
+        height: 38px;
+        padding: 0 12px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 300;
+        text-align: left;
+        white-space: nowrap;
+        cursor: pointer;
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 6px;
-
-        .folder-tab{
-          height: 34px;
-          padding: 0 14px;
-          border: none;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.06);
-          color: #fff;
-          font-family: inherit;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          &:hover{ background: rgba(255, 255, 255, 0.1); }
-          &.-active{ background: rgba(255, 255, 255, 0.22); }
-          &.-all{ margin-left: auto; }
-          .count{
-            margin-left: 7px;
-            font-weight: 500;
-            color: rgba(255, 255, 255, 0.5);
-            font-variant-numeric: tabular-nums;
+        gap: 10px;
+        line-height: 1.3;
+        transition: background 120ms;
+        &:hover{ background: rgba(255, 255, 255, 0.1); }
+        i{
+          font-size: 18px;
+          color: rgba(255, 255, 255, 0.5);
+        }
+        .label{
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        &.danger-text{ color: #ff9a8f; }
+        &.danger-text i{ color: #ff9a8f; }
+        &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
+        &.toggle{
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          .focus-switch-dot{
+            width: 9px;
+            height: 9px;
+            margin-right: 4px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            &.-on{ background: focusDot.$green; }
           }
         }
+      }
+      .separator{
+        flex-shrink: 0;
+        height: 1px;
+        margin: 4px 6px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .menu-heading{
+        max-width: 240px;
+        padding: 8px 12px 4px;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .question{
+        max-width: 240px;
+        padding: 8px 12px 4px;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      &.folder-context-menu{ position: fixed; }
+    }
 
-        .folder-menu-holder{
-          position: relative;
-          .folder-menu-button{
-            width: 36px;
-            height: 34px;
-            padding: 0;
-            border: none;
-            border-radius: 999px;
-            background: transparent;
-            color: #fff;
-            font-size: 18px;
-            line-height: 1;
-            opacity: 0.55;
-            cursor: pointer;
-            &:hover, &[aria-expanded="true"]{ opacity: 1; background: rgba(255, 255, 255, 0.08); }
-          }
-          .folder-menu{
-            position: absolute;
-            top: calc(100% + 6px);
-            right: 0;
-            z-index: 30;
-            display: flex;
-            flex-direction: column;
-            min-width: 220px;
-            padding: 4px;
-            border-radius: 10px;
-            background: #1f2340;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-            .question{
-              padding: 8px 12px 4px;
-              color: rgba(255, 255, 255, 0.6);
-              font-size: 13px;
-              line-height: 1.4;
-            }
-            .separator{
-              height: 1px;
-              margin: 4px 6px;
-              background: rgba(255, 255, 255, 0.08);
-            }
-            button{
-              height: 38px;
-              padding: 0 12px;
-              border: none;
-              border-radius: 7px;
-              background: transparent;
-              color: #fff;
-              font-family: inherit;
-              font-size: 14px;
-              font-weight: 600;
-              text-align: left;
-              white-space: nowrap;
-              cursor: pointer;
-              &:hover{ background: rgba(255, 255, 255, 0.1); }
-              &.danger-text{ color: #ff9a8f; }
-            }
-          }
+    // [claude comment] on a phone the heading takes its own row, with the ⋯ at its right end, and the add buttons go under it
+    @media(max-width: 600px){
+      .top{
+        position: relative;
+        gap: 12px;
+        h1{
+          display: flex;
+          align-items: center;
+          flex-basis: 100%;
+          min-height: 40px;
+          padding-right: 52px;
+          font-size: 22px;
+          .folder-switch .caret{ font-size: 24px; }
         }
-        .folder-input{
-          height: 34px;
-          width: 170px;
-          padding: 0 14px;
-          border: 1px solid rgba(255, 255, 255, 0.4);
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.06);
-          color: #fff;
-          font-family: inherit;
-          font-size: 14px;
-          &:focus{ outline: none; border-color: #fff; }
+        .top-actions .page-menu-holder{
+          position: absolute;
+          top: 0;
+          right: 0;
+        }
+      }
+    }
+
+    .link-form{
+      display: flex;
+      gap: 8px;
+      margin: 0 0 18px;
+      input{
+        flex: 1;
+        min-width: 0;
+        height: 42px;
+        padding: 0 14px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        &:focus{ outline: none; border-color: rgba(255, 255, 255, 0.6); }
+      }
+      button{
+        height: 42px;
+        padding: 0 18px;
+        border: none;
+        border-radius: 10px;
+        background: #fff;
+        color: #0f1122;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        &:disabled{ opacity: 0.5; cursor: default; }
+        &.cancel{
+          background: transparent;
+          color: rgba(255, 255, 255, 0.75);
+          &:hover{ color: #fff; }
         }
       }
     }
 
     .error{ color: #ff9a8f; }
     .empty{ opacity: 0.6; }
+
+    ul.pdfs + .nested-folder, .nested-folder + .nested-folder{ margin-top: 28px; }
+    .nested-folder{
+      > h2{
+        margin: 6px 0 14px;
+        button{
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: rgba(255, 255, 255, 0.7);
+          font-family: inherit;
+          font-size: 16px;
+          font-weight: 300;
+          cursor: pointer;
+          &:hover{ color: #fff; }
+        }
+      }
+    }
 
     ul.pdfs{
       list-style: none;
@@ -173,6 +376,25 @@
         background: rgba(247, 247, 253, 0.04);
         transition: background 0.15s;
         &:hover{ background: rgba(247, 247, 253, 0.07); }
+        &.-done{
+          background: rgb(26, 50, 61);
+          &:hover{ background: rgb(31, 59, 70); }
+        }
+        &.-highlighted{ animation: book-highlight 2.4s ease-out; }
+        &.-dragged{ opacity: 0.2; }
+        // [claude comment] where a dragged book would land - a line in the 8px gap above or below this book
+        &.-drop-before::before, &.-drop-after::after{
+          content: '';
+          position: absolute;
+          left: 8px;
+          right: 8px;
+          height: 3px;
+          border-radius: 2px;
+          background: #6aaeff;
+          pointer-events: none;
+        }
+        &.-drop-before::before{ top: -6px; }
+        &.-drop-after::after{ bottom: -6px; }
 
         .open{
           display: flex;
@@ -235,11 +457,21 @@
               overflow: hidden;
               text-overflow: ellipsis;
             }
+            .source{
+              display: block;
+              max-width: 100%;
+              margin-top: 1px;
+              overflow: hidden;
+              color: rgba(255, 255, 255, 0.45);
+              font-size: 12px;
+              white-space: nowrap;
+              text-overflow: ellipsis;
+            }
             // [claude comment] as wide as the progress bar below, so the bookmarks link ends where the bar ends
             .stats{
               display: flex;
               justify-content: space-between;
-              width: min(220px, 100%);
+              width: min(273px, 100%);
               flex-wrap: wrap;
               gap: 2px 14px;
               margin-top: 3px;
@@ -247,7 +479,9 @@
               opacity: 0.6;
               font-variant-numeric: tabular-nums;
             }
-            .bookmarks{
+            .counts{ display: flex; gap: 12px; }
+            .waiting{ color: #f0b45a; }
+            .bookmarks, .flashcards{
               padding: 0;
               border: none;
               background: transparent;
@@ -260,7 +494,7 @@
               &:hover{ text-decoration-color: currentColor; }
             }
             .progress{
-              width: min(220px, 100%);
+              width: min(273px, 100%);
               height: 3px;
               margin-top: 8px;
               border-radius: 2px;
@@ -320,26 +554,70 @@
               box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
               button{
                 justify-content: flex-start;
+                gap: 10px;
                 height: 38px;
                 padding: 0 12px;
                 border-radius: 7px;
                 background: transparent;
                 color: #fff;
                 font-size: 14px;
-                font-weight: 600;
+                font-weight: 300;
                 text-align: left;
                 white-space: nowrap;
+                line-height: 1.3;
+                transition: background 120ms;
+                i{
+                  font-size: 18px;
+                  color: rgba(255, 255, 255, 0.5);
+                }
                 &:hover{ background: rgba(255, 255, 255, 0.1); }
                 &.-current{ background: rgba(255, 255, 255, 0.1); }
                 &.back{ color: rgba(255, 255, 255, 0.6); }
                 &.danger-text{ color: #ff9a8f; }
+                &.danger-text i{ color: #ff9a8f; }
+                &.danger-text:hover{ background: rgba(255, 120, 110, 0.14); }
+                &.mark-done{
+                  .done-check{
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 18px;
+                    height: 18px;
+                    i{ color: rgb(56, 190, 155); }
+                    &:empty::before{
+                      content: '';
+                      width: 15px;
+                      height: 15px;
+                      border-radius: 50%;
+                      box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+                    }
+                  }
+                  // [claude comment] a step lighter than the done book's green - on the lighter menu that is what looks like the same green
+                  &[aria-checked="true"]{
+                    background: rgb(36, 61, 72);
+                    &:hover{ background: rgb(43, 67, 79); }
+                  }
+                }
               }
             }
           }
-          .confirm{ display: flex; gap: 6px; }
-          .danger{ background: #ff9a8f; color: #fff; }
+          .confirm{
+            display: flex;
+            gap: 6px;
+            .danger, .cancel{
+              transition: opacity 150ms;
+              &:hover{ opacity: 0.8; }
+            }
+          }
+          .danger{ background: #f04b3975; color: #fff; }
         }
       }
     }
   }
+}
+
+// [claude comment] the book just come back from - lit up, then fading back to a normal row
+@keyframes book-highlight{
+  0%, 40%{ background: rgba(106, 174, 255, 0.28); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.6); }
+  100%{ background: rgba(247, 247, 253, 0.04); box-shadow: 0 0 0 2px transparent; }
 }

@@ -14,12 +14,20 @@ db-reset:
 	make db-drop
 	psql $(LOCAL_POSTGRES_URL) -c 'CREATE DATABASE memcode'
 	psql $(LOCAL_DB_URL) -f backend/db/schema.sql
+# the memread Firefox extension (browser-extension/) packed for addons.mozilla.org - how to submit it is in browser-extension/LISTING.md
+extension-zip:
+	rm -f memread.zip
+	cd browser-extension && zip -r ../memread.zip . -x '.*' -x 'LISTING.md' -x 'publish.mjs'
+extension-lint:
+	npx --yes addons-linter browser-extension
+extension-publish:
+	node browser-extension/publish.mjs
 test:
 	node --test tests/*.test.js
 lint:
 	node_modules/.bin/eslint .
 db-migrate:
-	psql $(LOCAL_DB_URL) -f backend/db/migrations/26.sql
+	psql $(LOCAL_DB_URL) -f backend/db/migrations/48.sql
 
 # _______________________________PRODUCTION_______________________________
 # ___Why don't we run `npm install`?
@@ -42,7 +50,7 @@ heroku-meresei-frontend-webpack:
 # ___Where is 7.sql taken from?
 #    From local files!
 heroku-db-migrate:
-	psql $$(heroku config:get DATABASE_URL --app memcode) -f backend/db/migrations/26.sql
+	psql $$(heroku config:get DATABASE_URL --app memcode) -f backend/db/migrations/48.sql
 # when they ask for password - they ask for the local one (yes, 4 times)
 heroku-db-pull:
 	make db-drop

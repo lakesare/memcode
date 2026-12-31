@@ -98,6 +98,23 @@
     }
   }
 
+  .matching-folders{
+    margin-top: 20px;
+    h2{
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+    .folder-cards{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+  }
+
   .search-bar.for-mobile{
     margin-right: 0 !important;
     margin-top: 20px !important;

@@ -1,12 +1,25 @@
 import { Link } from 'react-router';
-import api from '~/api';
+import Tippy from '@tippyjs/react/headless';
+import offlineApi from '~/services/offline/offlineApi';
+import readerCache from '~/services/offline/readerCache';
 import { loadPdf } from '~/services/pdf/loadPdf';
-import { READ_MARK_COLOR } from '~/services/pdf/geometry';
+import { layOutEpub } from '~/services/epub/loadEpub';
+import {
+  TEXT_SIZES, DEFAULT_TEXT_SIZE, epubDimsFor, marksInLayout, storedHighlightsOf, ifNeedsAnchors, anchorOldMarks,
+  indexOf, positionAt, positionOfPage, positionKeyOf, pageOfPosition,
+  highlightAnchorOf, highlightPiecesOf, bookmarkAnchorOf, bookmarkInLayoutOf, pageColorsInLayoutOf
+} from '~/services/epub/epubMarks';
+import { READ_MARK_COLOR, ERASER_COLOR } from '~/services/pdf/geometry';
 import { textLinesOf } from '~/services/pdf/textLinesOf';
-import PdfViewer from '~/components/PdfViewer';
+import PdfViewer, { shownNeighbourOf } from '~/components/PdfViewer';
 import PdfSearch from '~/components/PdfSearch';
+import PdfFlashcards from '~/components/PdfFlashcards';
+import PdfFlashcardList from '~/components/PdfFlashcards/PdfFlashcardList';
+import { markedTextOf } from '~/services/pdf/markedText';
 import PdfPlaces, { PlaceSnippet, groupIntoPlaces, preloadSnapshots, forgetSnapshots } from '~/components/PdfPlaces';
+import READER_THEMES from '~/services/pdf/readerThemes';
 import icons from './icons';
+import MoreMenu from './components/MoreMenu';
 
 import css from './index.scss';
 
@@ -28,7 +41,8 @@ const writeSetting = (key, value) => {
   try { localStorage.setItem(`pdfs.${key}`, JSON.stringify(value)); } catch { /* private mode */ }
 };
 
-const TRIM_MODE_NAMES = { off: 'Off', auto: 'Auto', manual: 'Manual' };
+const UNDO_GROUP_MS = 600;
+const UNDO_LIMIT = 100;
 
 const newId = () => (
   window.crypto && crypto.randomUUID ?
@@ -60,29 +74,42 @@ class PdfReader extends React.Component {
     highlights: [],
     bookmarks: [],
 
-    color: MARKER_COLORS.some((c) => c.value === readSetting('color', null)) ? readSetting('color', null) : MARKER_COLORS[0].value,
+    color: [...MARKER_COLORS.map((c) => c.value), ERASER_COLOR].includes(readSetting('color', null)) ? readSetting('color', null) : MARKER_COLORS.find((c) => c.name === 'Blue').value,
 
     viewedPage: 1,
-    currentPosition: null,
     focus: this.props.focus || null,
-    ifPlacesOpen: false,
-    ifColorMenuOpen: false,
+    openPanel: null,
+    openMenu: null,
     bookmarkPopover: null,
     highlightMenu: null,
+    flashcardDraft: null,
+    // [claude comment] how much there is to undo / redo, so the toolbar's arrows know when to be greyed out (the stacks themselves are this.undoStack / this.redoStack)
+    nOfUndos: 0,
+    // [claude comment] a mark being made by holding a finger still - lights the marker button up until that finger lifts
+    ifLongPressDrawing: false,
+    nOfRedos: 0,
+    flashcards: [],
     selectedBookmark: null,
     toast: null,
-    draft: null,
     // [claude comment] per book, in this browser only: { mode: 'off' | 'auto' | 'manual', manual: [left, right] | null }
     trim: readSetting(`trim.${this.props.pdfId}`, { mode: 'off', manual: null }),
-    ifMoreMenuOpen: false,
-    ifPositionShown: readSetting('ifPositionShown', false),
-    ifPageGridOpen: false,
-    ifSearchOpen: false,
+    ifReadBarsShown: readSetting('ifReadBarsShown', true),
+    hiddenPages: null,
+    fullyReadPages: new Set(),
+    ifFingerDrawing: readSetting('ifFingerDrawing', false),
+    theme: READER_THEMES[readSetting('theme', 'paper')] ? readSetting('theme', 'paper') : 'paper',
     // [claude comment] the search result shown on the page: { page, rects, key }
     searchMark: null,
     // [claude comment] { "<page>": color } for page numbers coloured in the page grid, saved with the book
     pageColors: {},
-    savedPreview: null
+    savedPreview: null,
+    // [claude comment] epubs only: the layout's word index, the page width it's drawn at, the stored (text-tied) page colours, and the text size
+    epubIndex: null,
+    epubDisplayWidth: null,
+    epubStoredPageColors: {},
+    textSize: readSetting('epubTextSize', DEFAULT_TEXT_SIZE),
+    relayout: null,
+    layoutKey: 0
   }
 
   componentDidMount = () => {
@@ -94,7 +121,8 @@ class PdfReader extends React.Component {
     if (this.props.focus && (!prevProps.focus || prevProps.focus.key !== this.props.focus.key)) {
       this.setState({ focus: this.props.focus, bookmarkPopover: null });
     }
-    if (this.state.ifPageGridOpen && (!prevState.ifPageGridOpen || prevState.highlights !== this.state.highlights)) {
+    const ifReadSegmentsNeeded = (state) => state.openMenu === 'pageGrid' || (state.openMenu === 'more' && !!state.hiddenPages);
+    if (ifReadSegmentsNeeded(this.state) && (!ifReadSegmentsNeeded(prevState) || prevState.highlights !== this.state.highlights)) {
       this.loadReadSegments();
     }
   }
@@ -105,124 +133,352 @@ class PdfReader extends React.Component {
     clearTimeout(this.toastTimeout);
     clearTimeout(this.savedPreviewTimeout);
     clearTimeout(this.preloadTimeout);
+    clearTimeout(this.relayoutTimeout);
+    if (this.areaObserver) this.areaObserver.disconnect();
+    if (this.viewedPageTimeout) this.saveViewedPage();
     if (this.state.pdfDocument) forgetSnapshots(this.state.pdfDocument);
     if (this.loadingTask) this.loadingTask.destroy();
   }
 
   load = async () => {
     try {
-      const { pdf, highlights, bookmarks } = await api.get.PdfApi.getPdf(false, { pdfId: this.props.pdfId });
-      const { pdfjs, pdfDocument, pageSizes, loadingTask } = await loadPdf(pdf, (loaded, total, phase) => !this.unmounted && this.setState({ progress: { loaded, total, phase } }));
+      let { pdf, highlights, bookmarks, flashcards } = await readerCache.getPdf(this.props.pdfId);
+      // [claude comment] a page just saved from the browser extension, which the server is still making into a book - its row goes away if that fails
+      while (!pdf.s3Key) {
+        this.ifWaitedForSaving = true;
+        this.setState({ progress: { phase: 'saving' } });
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (this.unmounted) return;
+        ({ pdf, highlights, bookmarks, flashcards } = await readerCache.getPdf(this.props.pdfId));
+      }
+      const onProgress = (loaded, total, phase) => !this.unmounted && this.setState({ progress: { loaded, total, phase } });
+      const epubLayout = this.epubLayoutFor(this.state.textSize);
+      const loaded = await loadPdf(pdf, onProgress, epubLayout.dims);
+      const { pdfjs, pdfDocument, pageSizes, loadingTask } = loaded;
       this.loadingTask = loadingTask;
       if (this.unmounted) { loadingTask.destroy(); return; }
-      const currentPosition = { page: Math.min(pdf.currentPage, pageSizes.length), y: pdf.currentY };
-      this.setState((state) => ({
-        status: 'success', pdf, highlights, bookmarks, pdfjs, pdfDocument, pageSizes, currentPosition, pageColors: pdf.pageColors || {},
-        focus: state.focus || this.lastViewedFocus(pageSizes.length) || { ...currentPosition, key: 'opened' }
-      }));
-      api.post.PdfApi.updatePdf(false, { pdfId: pdf.id, opened: true, nOfPages: pageSizes.length }).catch(() => {});
+      if (loaded.epub) {
+        if (ifNeedsAnchors(pdf, highlights, bookmarks)) {
+          try {
+            ({ pdf, highlights, bookmarks } = await anchorOldMarks(loaded.epub.book, pdf, highlights, bookmarks, (done, total) => onProgress(done, total, 'anchoring')));
+          } catch (error) {
+            console.error('Tying old marks to the text:', error);
+          }
+        }
+        if (this.unmounted) return;
+        const index = indexOf(loaded.epub);
+        const shown = marksInLayout(index, { highlights, bookmarks });
+        this.epubBook = loaded.epub.book;
+        this.epubLayoutKey = `${epubLayout.dims.pageWidth}x${epubLayout.dims.pageHeight}`;
+        const lastViewed = pageOfPosition(index, readSetting(`lastViewedAnchor.${this.props.pdfId}`, null));
+        this.setState((state) => ({
+          status: 'success', pdf, highlights: shown.highlights, bookmarks: shown.bookmarks, flashcards, pdfjs, pdfDocument, pageSizes,
+          epubIndex: index, epubDisplayWidth: epubLayout.displayWidth, epubStoredPageColors: pdf.pageColors || {}, pageColors: pageColorsInLayoutOf(index, pdf.pageColors),
+          focus: state.focus ? this.focusInLayout(index, state.focus) : { ...(lastViewed ? lastViewed : { page: 1, y: 0 }), key: 'opened' }
+        }));
+        this.watchAreaWidth();
+      } else {
+        this.setState((state) => ({
+          status: 'success', pdf, highlights, bookmarks, flashcards, pdfjs, pdfDocument, pageSizes, pageColors: pdf.pageColors || {},
+          focus: state.focus || this.lastViewedFocus(pageSizes.length) || { page: 1, y: 0, key: 'opened' }
+        }));
+      }
+      this.save('updatePdf', { pdfId: pdf.id, opened: true, nOfPages: pageSizes.length }).catch(() => {});
       this.preloadTimeout = setTimeout(() => preloadSnapshots(pdfjs, pdfDocument, this.state.highlights, this.state.bookmarks), 2000);
     } catch (error) {
-      if (!this.unmounted) this.setState({ status: 'failure', error: typeof error === 'string' ? error : (error.message || 'Could not open this pdf') });
+      console.error('Opening a book:', error);
+      const message =
+        this.ifWaitedForSaving ? "Couldn't save this page to memcode." :
+        typeof error === 'string' ? error :
+        (error instanceof TypeError || !navigator.onLine) ? "This book isn't saved on this device yet - open it once while online to read it offline." :
+        (error.message || "Couldn't open this book");
+      if (!this.unmounted) this.setState({ status: 'failure', error: message });
     }
   }
 
-  showToast = (text) => {
+  // [claude comment] every change to the book goes through the offline queue - sent at once when the server is reachable, later when it isn't, and put into the book's saved copy either way
+  save = (method, body) =>
+    offlineApi.PdfApi[method](false, body, { pdfId: this.props.pdfId })
+
+  showToast = (text, kind) => {
     clearTimeout(this.toastTimeout);
-    this.setState({ toast: text });
+    this.setState({ toast: { text, kind } });
     this.toastTimeout = setTimeout(() => this.setState({ toast: null }), 5000);
   }
 
-  saveFailed = () => this.showToast("Couldn't save that change - check your connection.")
+  saveFailed = () => this.showToast("Couldn't save that change - check your connection.", 'error')
 
   // ___tools
   selectColor = (color) => {
     writeSetting('color', color);
-    this.setState({ color, ifColorMenuOpen: false });
+    this.setState({ color, openMenu: null });
+  }
+
+  // ___epub layout
+  epubLayoutFor = (textSize) => {
+    const width = this.viewerAreaEl ? this.viewerAreaEl.clientWidth : window.innerWidth;
+    const height = this.viewerAreaEl ? this.viewerAreaEl.clientHeight : window.innerHeight - 80;
+    return epubDimsFor(width, height, textSize);
+  }
+
+  // [claude comment] a new width (the tablet turned, the window resized) lays the epub out again for it - not a new height alone, which the on-screen keyboard causes
+  watchAreaWidth = () => {
+    if (this.areaObserver || !this.viewerAreaEl) return;
+    let width = this.viewerAreaEl.clientWidth;
+    this.areaObserver = new ResizeObserver(() => {
+      if (!this.viewerAreaEl || Math.abs(this.viewerAreaEl.clientWidth - width) < 2) return;
+      width = this.viewerAreaEl.clientWidth;
+      clearTimeout(this.relayoutTimeout);
+      this.relayoutTimeout = setTimeout(() => this.relayOut(this.state.textSize), 500);
+    });
+    this.areaObserver.observe(this.viewerAreaEl);
+  }
+
+  changeTextSize = (step) => {
+    const at = TEXT_SIZES.indexOf(this.state.textSize);
+    const textSize = TEXT_SIZES[Math.max(0, Math.min(TEXT_SIZES.length - 1, (at === -1 ? TEXT_SIZES.indexOf(DEFAULT_TEXT_SIZE) : at) + step))];
+    writeSetting('epubTextSize', textSize);
+    this.relayOut(textSize);
+  }
+
+  // [claude comment] lays the epub out at a new size and shows every mark at its text again, keeping the page being read in view
+  relayOut = async (textSize) => {
+    if (!this.epubBook || this.state.status !== 'success') return;
+    if (this.relayingOut) {
+      this.nextTextSize = textSize;
+      return;
+    }
+    const layout = this.epubLayoutFor(textSize);
+    const key = `${layout.dims.pageWidth}x${layout.dims.pageHeight}`;
+    if (key === this.epubLayoutKey) {
+      this.setState({ textSize });
+      return;
+    }
+    const viewed = this.viewer ? this.viewer.getPosition() : { page: this.state.viewedPage, y: 0 };
+    const viewedAnchor = positionAt(this.state.epubIndex, viewed.page, viewed.y);
+    const ifHiding = !!this.state.hiddenPages;
+    this.relayingOut = true;
+    this.setState({ textSize, relayout: { loaded: 0, total: 0 } });
+    try {
+      const laid = await layOutEpub(this.epubBook, layout.dims, (loaded, total) => !this.unmounted && this.setState({ relayout: { loaded, total } }), this.state.pdf.id);
+      if (this.unmounted) return;
+      const index = indexOf(laid.epub);
+      forgetSnapshots(this.state.pdfDocument);
+      this.epubLayoutKey = key;
+      this.setState((state) => {
+        const shown = marksInLayout(index, { highlights: storedHighlightsOf(state.highlights), bookmarks: state.bookmarks });
+        const place = pageOfPosition(index, viewedAnchor) || { page: 1, y: 0 };
+        return {
+          pdfDocument: laid.pdfDocument, pageSizes: laid.pageSizes, epubIndex: index, epubDisplayWidth: layout.displayWidth,
+          highlights: shown.highlights, bookmarks: shown.bookmarks, pageColors: pageColorsInLayoutOf(index, state.epubStoredPageColors),
+          focus: { ...place, key: `relayout-${Date.now()}` }, viewedPage: place.page,
+          layoutKey: state.layoutKey + 1, relayout: null, searchMark: null, selectedBookmark: null, bookmarkPopover: null, hiddenPages: state.hiddenPages && new Set()
+        };
+      }, () => ifHiding && this.hideReadPages());
+    } catch (error) {
+      console.error('Laying the book out again:', error);
+      if (!this.unmounted) this.setState({ relayout: null });
+    } finally {
+      this.relayingOut = false;
+      if (this.nextTextSize !== undefined) {
+        const next = this.nextTextSize;
+        this.nextTextSize = undefined;
+        this.relayOut(next);
+      }
+    }
   }
 
   // ___highlights
   pendingHighlightSaves = {}
 
   onCreateHighlight = (shape) => {
-    const highlight = { id: newId(), pdfId: this.state.pdf.id, ...shape, bookmarkId: this.state.draft ? null : shape.bookmarkId };
-    this.setState((state) => ({
-      highlights: [...state.highlights, highlight],
-      draft: state.draft && highlight.color !== READ_MARK_COLOR ? { highlightIds: [...state.draft.highlightIds, highlight.id] } : state.draft
-    }));
-    const save = api.post.PdfApi.createHighlight(false, highlight).catch(this.saveFailed);
+    let highlight = { id: newId(), pdfId: this.state.pdf.id, ...shape, bookmarkId: shape.bookmarkId };
+    let pieces = [highlight];
+    if (this.state.epubIndex) {
+      // [claude comment] a stroke over no text (e.g. an image) stays where it was drawn on the page
+      highlight = { ...highlight, anchor: highlightAnchorOf(this.state.epubIndex, highlight) || { type: 'page' } };
+      // [claude comment] a glide joined with read bars just removed (see toReadMark) also covers their text - they may go on over other pages
+      const joined = (this.removedReadAnchors || []).filter((removed) => Date.now() - removed.at < 1000 && removed.anchor.c === highlight.anchor.c);
+      if (highlight.anchor.type === 'read' && joined.length) {
+        highlight.anchor = { ...highlight.anchor, s: Math.min(highlight.anchor.s, ...joined.map((r) => r.anchor.s)), e: Math.max(highlight.anchor.e, ...joined.map((r) => r.anchor.e)) };
+      }
+      this.removedReadAnchors = [];
+      pieces = highlight.anchor.type === 'page' ? [highlight] : highlightPiecesOf(this.state.epubIndex, highlight);
+    }
+    this.setState((state) => ({ highlights: [...state.highlights, ...pieces] }));
+    this.saveHighlight(highlight);
+    this.record({ ifGrouped: true, undo: () => this.onDeleteHighlight(highlight.id), redo: () => this.restoreHighlight(highlight, pieces) });
+  }
+
+  saveHighlight = (highlight) => {
+    const save = this.save('createHighlight', highlight).catch(this.saveFailed);
     this.pendingHighlightSaves[highlight.id] = save;
     save.finally(() => delete this.pendingHighlightSaves[highlight.id]);
   }
 
-  // [claude comment] tapping a stroke with the marker removes it right away while making a bookmark, otherwise asks what to do with it
+  // [claude comment] puts a deleted highlight back, with the same id - so a bookmark it belonged to gets it back too
+  restoreHighlight = (highlight, pieces) => {
+    this.setState((state) => ({ highlights: [...state.highlights.filter((h) => h.id !== highlight.id), ...pieces] }));
+    this.saveHighlight(highlight);
+    this.record({ ifGrouped: true, undo: () => this.onDeleteHighlight(highlight.id), redo: () => this.restoreHighlight(highlight, pieces) });
+  }
+
+  // [claude comment] tapping a stroke asks what to do with it
   onHighlightTap = (highlightId, clientX, clientY) => {
     const highlight = this.state.highlights.find((h) => h.id === highlightId);
     if (!highlight) return;
-    if (this.state.draft) {
-      this.onDeleteHighlight(highlightId);
+    if (this.closedMenuOf && this.closedMenuOf.highlightId === highlightId && Date.now() - this.closedMenuOf.at < 1000) {
+      // [claude comment] tapping the stroke whose menu is open closes the menu (the tap's pointerdown already did) rather than opening it again
+      this.closedMenuOf = null;
     } else {
       const rootRect = this.rootEl.getBoundingClientRect();
-      this.setState({ highlightMenu: { highlight, top: clientY - rootRect.top + 10, left: Math.min(clientX - rootRect.left - 20, rootRect.width - 200) } });
+      this.setState({ highlightMenu: { highlight, top: clientY - rootRect.top, left: clientX - rootRect.left } });
     }
   }
 
+  highlightMenuAnchor = React.createRef()
+
   renderHighlightMenu = () => {
     const { highlight, top, left } = this.state.highlightMenu;
-    const ifCanBookmark = highlight.color !== READ_MARK_COLOR && !highlight.bookmarkId;
-    return <div className="highlight-menu" style={{ top, left: Math.max(8, left) }} role="menu">
-      {
-        ifCanBookmark &&
-        <button type="button" onClick={() => { this.setState({ highlightMenu: null }); this.createBookmarkFrom([highlight.id]); }}>Add as bookmark</button>
-      }
-      <button type="button" className="danger-text" onClick={() => { this.setState({ highlightMenu: null }); this.onDeleteHighlight(highlight.id); }}>Remove</button>
-    </div>;
+    // [claude comment] a removed bookmark is only archived and its marks still point at it, so only a bookmark that's still there counts
+    const ifCanBookmark = highlight.color !== READ_MARK_COLOR && !this.state.bookmarks.some((bookmark) => bookmark.id === highlight.bookmarkId);
+    return <>
+      <span className="highlight-menu-anchor" style={{ top, left }} ref={this.highlightMenuAnchor}/>
+      <Tippy
+        reference={this.highlightMenuAnchor}
+        visible
+        interactive
+        appendTo="parent"
+        placement="bottom-start"
+        offset={[-20, 10]}
+        zIndex={15}
+        popperOptions={{ modifiers: [{ name: 'flip', options: { padding: 8 } }, { name: 'preventOverflow', options: { padding: 8 } }] }}
+        render={(attrs) =>
+          <div className="highlight-menu" role="menu" {...attrs}>
+            {
+              ifCanBookmark &&
+              <button type="button" onClick={() => { this.setState({ highlightMenu: null }); this.createBookmarkFrom([highlight.id]); }}><span className="ribbon-icon" style={{ '--ribbon-color': highlight.color }}/>Add as bookmark</button>
+            }
+            {
+              highlight.color !== READ_MARK_COLOR &&
+              <button type="button" onClick={() => this.addFlashcardFrom(highlight)}>{icons.flashcards}Add as flashcard</button>
+            }
+            <button type="button" className="danger-text" onClick={() => { this.setState({ highlightMenu: null }); this.onDeleteHighlight(highlight.id); }}>{icons.trash}Remove</button>
+          </div>
+        }
+      />
+    </>;
+  }
+
+  // [claude comment] the words under the stroke and their sentence, for the flashcard suggestions
+  addFlashcardFrom = async (highlight) => {
+    this.setState({ highlightMenu: null });
+    const lines = await textLinesOf(this.state.pdfjs, this.state.pdfDocument, highlight.page);
+    const markedText = markedTextOf(lines, highlight);
+    const anchor = highlight.anchor;
+    const place = {
+      page:   highlight.page,
+      y:      Math.max(0, Math.min(...highlight.points.map((point) => point[1])) - 0.02),
+      anchor: anchor ? { c: anchor.c, o: anchor.s !== undefined ? anchor.s : anchor.o } : null
+    };
+    if (!this.unmounted) this.setState({ flashcardDraft: markedText ? { ...markedText, place, color: highlight.color } : { marked: null, passage: null, place } });
+  }
+
+  onFlashcardAdded = (flashcard, course) => {
+    this.setState((state) => ({ flashcards: [...state.flashcards, flashcard], pdf: { ...state.pdf, courseId: course.id } }));
+  }
+
+  // [claude comment] where a flashcard's words are in this layout - an epub's are found again from its place in the text
+  // [claude comment] a place in an epub given by its anchor (a flashcard opened from the library) is found in this screen's layout
+  focusInLayout = (epubIndex, focus) => {
+    const inLayout = focus.anchor ? pageOfPosition(epubIndex, focus.anchor) : null;
+    return inLayout ? { ...focus, ...inLayout } : focus;
+  }
+
+  flashcardPlaceOf = (flashcard) => {
+    const inLayout = flashcard.anchor && this.state.epubIndex ? pageOfPosition(this.state.epubIndex, flashcard.anchor) : null;
+    return inLayout ? inLayout : { page: flashcard.page, y: flashcard.y };
+  }
+
+  onSelectFlashcard = (flashcard) => {
+    const place = this.flashcardPlaceOf(flashcard);
+    this.setState({ openPanel: null, focus: { page: place.page, y: place.y, key: `flashcard-${flashcard.id}-${Date.now()}` } });
   }
 
   onDeleteHighlight = (highlightId) => {
-    this.setState((state) => ({
-      highlights: state.highlights.filter((h) => h.id !== highlightId),
-      draft: state.draft ? { highlightIds: state.draft.highlightIds.filter((id) => id !== highlightId) } : null
-    }));
-    api.post.PdfApi.deleteHighlight(false, { highlightId }).catch(this.saveFailed);
+    const pieces = this.state.highlights.filter((h) => h.id === highlightId);
+    if (pieces.length) this.record({ ifGrouped: true, undo: () => this.restoreHighlight(pieces[0], pieces), redo: () => this.onDeleteHighlight(highlightId) });
+    // [claude comment] a bookmark whose last stroke is erased goes with it (and comes back with it on undo)
+    const bookmarkId = pieces.length ? pieces[0].bookmarkId : null;
+    const emptiedBookmark = bookmarkId && !this.state.highlights.some((h) => h.id !== highlightId && h.bookmarkId === bookmarkId) ?
+      this.state.bookmarks.find((b) => b.id === bookmarkId) :
+      null;
+    if (emptiedBookmark) {
+      this.record({ ifGrouped: true, undo: () => this.restoreRemovedBookmark(emptiedBookmark), redo: () => {} });
+      this.removeBookmarkLocally(emptiedBookmark.id);
+      this.save('removeBookmark', { bookmarkId: emptiedBookmark.id }).catch(this.saveFailed);
+    }
+    const removed = pieces[0];
+    if (removed && removed.color === READ_MARK_COLOR && removed.anchor && removed.anchor.type === 'read') {
+      this.removedReadAnchors = [...(this.removedReadAnchors || []), { anchor: removed.anchor, at: Date.now() }];
+    }
+    this.setState((state) => ({ highlights: state.highlights.filter((h) => h.id !== highlightId) }));
+    // [claude comment] a highlight undone right after drawing may still be on its way to the server
+    Promise.resolve(this.pendingHighlightSaves[highlightId]).then(() => this.save('deleteHighlight', { highlightId })).catch(this.saveFailed);
   }
 
   // ___bookmarks
-  // [claude comment] "Bookmark" starts a draft: whatever you mark until "Save" is what this bookmark is about
-  startDraft = () => {
-    this.setState({ draft: { highlightIds: [] }, bookmarkPopover: null, ifPlacesOpen: false, savedPreview: null });
-  }
-
-  cancelDraft = () => {
-    this.setState({ draft: null });
-  }
-
-  saveDraft = () => this.createBookmarkFrom(this.state.draft.highlightIds)
-
   createBookmarkFrom = async (ownHighlightIds) => {
     const ownHighlights = this.state.highlights.filter((h) => ownHighlightIds.includes(h.id));
     if (ownHighlights.length === 0) return;
     const page = ownHighlights[0].page;
     const pageHighlights = ownHighlights.filter((h) => h.page === page);
     const top = Math.min(...pageHighlights.map((h) => Math.min(...h.points.map((p) => p[1])) - h.width / 2));
-    const bookmark = {
+    let bookmark = {
       id: newId(), pdfId: this.state.pdf.id, page, y: Math.max(0, top - 0.012)
     };
-    const highlightIds = pageHighlights.map((h) => h.id);
+    const highlightIds = [...new Set(pageHighlights.map((h) => h.id))];
+    if (this.state.epubIndex) {
+      const anchor = bookmarkAnchorOf(this.state.epubIndex, bookmark, ownHighlights.map((h) => ({ ...h, bookmarkId: bookmark.id })));
+      bookmark = bookmarkInLayoutOf(this.state.epubIndex, { ...bookmark, anchor });
+    }
 
     this.setState((state) => ({
-      draft: null,
       bookmarks: [...state.bookmarks, bookmark],
       highlights: state.highlights.map((h) => (highlightIds.includes(h.id) ? { ...h, bookmarkId: bookmark.id } : h))
     }), () => {
       const place = groupIntoPlaces(this.state.highlights, [bookmark])[0];
-      this.setState({ savedPreview: place });
+      const own = this.state.highlights.find((h) => h.bookmarkId === bookmark.id);
+      this.setState({ savedPreview: { ...place, color: own ? own.color : null } });
       clearTimeout(this.savedPreviewTimeout);
       this.savedPreviewTimeout = setTimeout(() => this.setState({ savedPreview: null }), 4000);
     });
 
+    this.record({ undo: () => this.deleteBookmark(bookmark.id), redo: () => this.restoreMadeBookmark(bookmark, highlightIds) });
+    this.saveBookmark(bookmark, highlightIds);
+  }
+
+  saveBookmark = async (bookmark, highlightIds) => {
     await Promise.all(highlightIds.map((id) => this.pendingHighlightSaves[id]).filter(Boolean));
-    api.post.PdfApi.createBookmark(false, { id: bookmark.id, pdfId: bookmark.pdfId, page, y: bookmark.y, highlightIds }).catch(this.saveFailed);
+    this.pendingBookmarkSave = this.save('createBookmark', { id: bookmark.id, pdfId: bookmark.pdfId, page: bookmark.page, y: bookmark.y, highlightIds, anchor: bookmark.anchor }).catch(this.saveFailed);
+  }
+
+  // [claude comment] undoing making a bookmark: it's gone and its strokes are plain strokes again
+  deleteBookmark = (bookmarkId) => {
+    this.setState((state) => ({
+      bookmarks: state.bookmarks.filter((b) => b.id !== bookmarkId),
+      highlights: state.highlights.map((h) => (h.bookmarkId === bookmarkId ? { ...h, bookmarkId: null } : h)),
+      bookmarkPopover: null, selectedBookmark: null, savedPreview: null
+    }));
+    Promise.resolve(this.pendingBookmarkSave).then(() => this.save('deleteBookmark', { bookmarkId })).catch(this.saveFailed);
+  }
+
+  restoreMadeBookmark = (bookmark, highlightIds) => {
+    this.setState((state) => ({
+      bookmarks: [...state.bookmarks.filter((b) => b.id !== bookmark.id), bookmark],
+      highlights: state.highlights.map((h) => (highlightIds.includes(h.id) ? { ...h, bookmarkId: bookmark.id } : h))
+    }));
+    this.saveBookmark(bookmark, highlightIds);
   }
 
   onBookmarkClick = (bookmark) => {
@@ -249,8 +505,18 @@ class PdfReader extends React.Component {
   }
 
   onBookmarkRegionChange = (bookmarkId, regionTop, regionBottom) => {
-    this.setState((state) => ({ bookmarks: state.bookmarks.map((b) => b.id === bookmarkId ? { ...b, regionTop, regionBottom } : b) }));
-    api.post.PdfApi.setBookmarkRegion(false, { bookmarkId, regionTop, regionBottom }).catch(this.saveFailed);
+    const bookmark = this.state.bookmarks.find((b) => b.id === bookmarkId);
+    if (!bookmark) return;
+    const anchor = this.state.epubIndex ? bookmarkAnchorOf(this.state.epubIndex, { ...bookmark, regionTop, regionBottom }, []) : undefined;
+    const stretched = anchor ? bookmarkInLayoutOf(this.state.epubIndex, { ...bookmark, anchor }) : { ...bookmark, regionTop, regionBottom };
+    this.setBookmarkBand(stretched);
+    this.record({ undo: () => this.setBookmarkBand(bookmark), redo: () => this.setBookmarkBand(stretched) });
+  }
+
+  setBookmarkBand = (bookmark) => {
+    this.setState((state) => ({ bookmarks: state.bookmarks.map((b) => (b.id === bookmark.id ? bookmark : b)) }));
+    const ifStretched = bookmark.regionTop !== null && bookmark.regionTop !== undefined;
+    this.save('setBookmarkRegion', { bookmarkId: bookmark.id, regionTop: ifStretched ? bookmark.regionTop : null, regionBottom: ifStretched ? bookmark.regionBottom : null, anchor: bookmark.anchor }).catch(this.saveFailed);
   }
 
   removeBookmarkLocally = (bookmarkId) => {
@@ -262,13 +528,15 @@ class PdfReader extends React.Component {
   }
 
   removeBookmark = (bookmarkId) => {
+    const bookmark = this.state.bookmarks.find((b) => b.id === bookmarkId);
+    if (bookmark) this.record({ undo: () => this.restoreRemovedBookmark(bookmark), redo: () => this.removeBookmark(bookmarkId) });
     this.removeBookmarkLocally(bookmarkId);
-    api.post.PdfApi.removeBookmark(false, { bookmarkId }).catch(this.saveFailed);
+    this.save('removeBookmark', { bookmarkId }).catch(this.saveFailed);
     if (this.props.onBookmarkRemoved) this.props.onBookmarkRemoved(bookmarkId);
   }
 
   // ___navigation
-  // [claude comment] the book reopens on the page last looked at (this browser only), not on the reading position
+  // [claude comment] the book reopens on the page last looked at (this browser only)
   lastViewedFocus = (nOfPages) => {
     const page = readSetting(`lastViewedPage.${this.props.pdfId}`, null);
     return page && page <= nOfPages ? { page, y: 0, key: 'opened' } : null;
@@ -276,52 +544,160 @@ class PdfReader extends React.Component {
 
   onPageChange = (viewedPage) => {
     this.setState({ viewedPage });
-    writeSetting(`lastViewedPage.${this.props.pdfId}`, viewedPage);
+    // [claude comment] saved with the book a moment after the page settles, for the progress in the library
+    clearTimeout(this.viewedPageTimeout);
+    this.viewedPageTimeout = setTimeout(this.saveViewedPage, 1500);
+    if (this.state.epubIndex) {
+      writeSetting(`lastViewedAnchor.${this.props.pdfId}`, positionOfPage(this.state.epubIndex, viewedPage));
+    } else {
+      writeSetting(`lastViewedPage.${this.props.pdfId}`, viewedPage);
+    }
   }
 
   setTrim = (trim) => {
-    this.setState({ trim, ifMoreMenuOpen: false });
+    this.setState({ trim });
     writeSetting(`trim.${this.props.pdfId}`, trim);
   }
 
-  togglePosition = () => {
-    const ifPositionShown = !this.state.ifPositionShown;
-    this.setState({ ifPositionShown, ifMoreMenuOpen: false });
-    writeSetting('ifPositionShown', ifPositionShown);
+  // [claude comment] the marker button: on, one finger draws and two turn pages; off (the default), fingers turn pages and holding one still starts a mark - a stylus and the mouse draw either way
+  setFingerDrawing = (ifFingerDrawing) => {
+    this.setState({ ifFingerDrawing });
+    writeSetting('ifFingerDrawing', ifFingerDrawing);
+  }
+
+  toggleReadBars = () => {
+    const ifReadBarsShown = !this.state.ifReadBarsShown;
+    this.setState({ ifReadBarsShown });
+    writeSetting('ifReadBarsShown', ifReadBarsShown);
+  }
+
+  hideReadPages = async () => {
+    const hiddenPages = await this.loadReadSegments();
+    if (!this.unmounted) this.setState({ hiddenPages });
+    return hiddenPages;
+  }
+
+  toggleReadPagesHidden = () => {
+    if (this.state.hiddenPages) {
+      this.setState({ hiddenPages: null });
+    } else {
+      this.onHideReadPagesClick();
+    }
+  }
+
+  onHideReadPagesClick = async () => {
+    const hiddenPages = await this.hideReadPages();
+    const page = this.state.viewedPage;
+    const nOfPages = this.state.pageSizes.length;
+    if (hiddenPages.size === 0) {
+      this.showToast('No page is fully read yet');
+    } else if (hiddenPages.has(page)) {
+      const unreadPage = shownNeighbourOf(page, 1, nOfPages, hiddenPages) || shownNeighbourOf(page, -1, nOfPages, hiddenPages);
+      if (unreadPage) this.goToPage(unreadPage);
+    }
+  }
+
+  nOfNewlyReadPages = () => (this.state.hiddenPages ? [...this.state.fullyReadPages].filter((page) => !this.state.hiddenPages.has(page)).length : 0)
+
+  markDone = (done) => {
+    this.setState((state) => ({ pdf: { ...state.pdf, doneAt: done ? new Date().toISOString() : null } }));
+    this.save('updatePdf', { pdfId: this.state.pdf.id, done }).catch(this.saveFailed);
+  }
+
+  setTheme = (theme) => {
+    this.setState({ theme });
+    writeSetting('theme', theme);
   }
 
   chooseTrimMode = (mode) => {
     if (mode === 'manual') {
-      this.setState({ ifMoreMenuOpen: false });
+      this.setState({ openMenu: null });
       if (this.viewer) this.viewer.startTrimming();
     } else {
       this.setTrim({ ...this.state.trim, mode });
     }
   }
 
-  // [claude comment] the reading position only moves when you say so - jumping around the book to look at highlights never loses it
-  setAsCurrent = () => {
-    const position = this.viewer.getPosition();
-    this.setState({ currentPosition: position });
-    api.post.PdfApi.updatePdf(false, { pdfId: this.state.pdf.id, currentPage: position.page, currentY: position.y }).catch(this.saveFailed);
-  }
-
-  backToCurrent = () => {
-    this.setState({ focus: { ...this.state.currentPosition, key: `current-${Date.now()}` }, bookmarkPopover: null });
+  saveViewedPage = () => {
+    clearTimeout(this.viewedPageTimeout);
+    if (!this.state.pdf || this.savedViewedPage === `${this.state.viewedPage}/${this.state.pageSizes.length}`) return;
+    this.savedViewedPage = `${this.state.viewedPage}/${this.state.pageSizes.length}`;
+    this.save('updatePdf', { pdfId: this.state.pdf.id, viewedPage: this.state.viewedPage, nOfPages: this.state.pageSizes.length }).catch(() => {});
   }
 
   onSelectPlace = (place) => {
     this.setState({
-      ifPlacesOpen: false,
+      openPanel: null,
       focus: { page: place.page, y: place.top, bookmarkId: place.bookmarks[0] ? place.bookmarks[0].id : null, key: `place-${place.key}-${Date.now()}` }
     });
   }
 
-  // [claude comment] Ctrl/Cmd+F opens the book's own search instead of the browser's
+  restoreRemovedBookmark = (bookmark) => {
+    this.setState((state) => ({ bookmarks: [...state.bookmarks.filter((b) => b.id !== bookmark.id), bookmark] }));
+    this.save('restoreBookmark', { bookmarkId: bookmark.id }).catch(this.saveFailed);
+  }
+
+  // ___undo
+  // [claude comment] what was done in this book since it was opened, newest last: each entry is a list of steps { undo, redo } - strokes made or erased within a moment of each other (an eraser drag, a glide joining read bars) are one entry
+  undoStack = []
+  redoStack = []
+
+  record = (step) => {
+    if (this.ifReplaying) return;
+    const last = this.undoStack[this.undoStack.length - 1];
+    const now = Date.now();
+    if (step.ifGrouped && last && last.ifGrouped && now - last.at < UNDO_GROUP_MS) {
+      last.steps.push(step);
+      last.at = now;
+    } else {
+      this.undoStack = [...this.undoStack.slice(-(UNDO_LIMIT - 1)), { steps: [step], ifGrouped: !!step.ifGrouped, at: now }];
+    }
+    this.redoStack = [];
+    this.countUndos();
+  }
+
+  countUndos = () => {
+    if (this.state.nOfUndos !== this.undoStack.length || this.state.nOfRedos !== this.redoStack.length) {
+      this.setState({ nOfUndos: this.undoStack.length, nOfRedos: this.redoStack.length });
+    }
+  }
+
+  replay = (from, to, direction) => {
+    const entry = from.pop();
+    if (!entry) return;
+    this.ifReplaying = true;
+    try {
+      (direction === 'undo' ? [...entry.steps].reverse() : entry.steps).forEach((step) => step[direction]());
+    } finally {
+      this.ifReplaying = false;
+    }
+    to.push({ ...entry, at: 0 });
+    this.countUndos();
+  }
+
+  undo = () => this.replay(this.undoStack, this.redoStack, 'undo')
+  redo = () => this.replay(this.redoStack, this.undoStack, 'redo')
+
+  togglePanel = (panel) => this.setState((state) => ({ openPanel: state.openPanel === panel ? null : panel, openMenu: null, bookmarkPopover: null }))
+  toggleMenu  = (menu)  => this.setState((state) => ({ openMenu: state.openMenu === menu ? null : menu }))
+  openSearch  = ()      => this.setState({ openPanel: 'search', openMenu: null, bookmarkPopover: null })
+
   onKeyDown = (event) => {
+    const ifTyping = event.target.closest && event.target.closest('input, textarea, [contenteditable="true"]');
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !ifTyping && this.state.status === 'success') {
+      event.preventDefault();
+      if (event.shiftKey) { this.redo(); } else { this.undo(); }
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y' && !ifTyping && this.state.status === 'success') {
+      event.preventDefault();
+      this.redo();
+      return;
+    }
+    // [claude comment] Ctrl/Cmd+F opens the book's own search instead of the browser's
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && this.state.status === 'success') {
       event.preventDefault();
-      this.setState({ ifSearchOpen: true, ifPlacesOpen: false });
+      this.openSearch();
     }
   }
 
@@ -336,10 +712,23 @@ class PdfReader extends React.Component {
   }
 
   setPageColor = (page, color) => {
+    const previous = this.state.pageColors[page] || null;
+    if (previous !== color) this.record({ undo: () => this.setPageColor(page, previous), redo: () => this.setPageColor(page, color) });
+    if (this.state.epubIndex) {
+      const index = this.state.epubIndex;
+      const stored = {};
+      Object.entries(this.state.epubStoredPageColors).forEach(([key, value]) => {
+        if (pageColorsInLayoutOf(index, { [key]: value })[page] === undefined) stored[key] = value;
+      });
+      if (color) stored[positionKeyOf(positionOfPage(index, page))] = color;
+      this.setState({ epubStoredPageColors: stored, pageColors: pageColorsInLayoutOf(index, stored) });
+      this.save('updatePdf', { pdfId: this.state.pdf.id, pageColors: stored }).catch(this.saveFailed);
+      return;
+    }
     const pageColors = { ...this.state.pageColors };
     if (color) { pageColors[page] = color; } else { delete pageColors[page]; }
     this.setState({ pageColors });
-    api.post.PdfApi.updatePdf(false, { pdfId: this.state.pdf.id, pageColors }).catch(this.saveFailed);
+    this.save('updatePdf', { pdfId: this.state.pdf.id, pageColors }).catch(this.saveFailed);
   }
 
   // [claude comment] per page, the read parts as [from, to] fractions of the page's text block (first to last line), so a page read from its first to its last line counts as fully read
@@ -357,7 +746,10 @@ class PdfReader extends React.Component {
         .filter(([from, to]) => to - from > 0.005)
         .sort((a, b) => a[0] - b[0]);
     }));
-    if (!this.unmounted) this.setState({ readSegments });
+    const ifCoversAll = (segments) => segments.reduce((at, [from, to]) => (from <= at + 0.001 ? Math.max(at, to) : at), 0) >= 0.999;
+    const fullyReadPages = new Set(Object.keys(readSegments).filter((page) => ifCoversAll(readSegments[page])).map(Number));
+    if (!this.unmounted) this.setState({ readSegments, fullyReadPages });
+    return fullyReadPages;
   }
 
   readBackgroundOf = (page) => {
@@ -378,6 +770,7 @@ class PdfReader extends React.Component {
   renderPageGrid = () => {
     const bookmarkedPages = new Set(this.state.bookmarks.map((b) => b.page));
     const viewedPage = this.state.viewedPage;
+    const hiddenPages = this.state.hiddenPages || new Set();
     return <div className="page-grid-popup" role="dialog" aria-label="Go to page">
       <div className="page-color-row">
         <span className="label">Colour p. {viewedPage}</span>
@@ -399,10 +792,11 @@ class PdfReader extends React.Component {
       >
       {this.state.pageSizes.map((_, index) => {
         const page = index + 1;
+        if (hiddenPages.has(page) && page !== viewedPage) return null;
         return <button
           type="button"
           key={page}
-          className={`${page === this.state.viewedPage ? '-current' : ''} ${page === this.state.currentPosition.page ? '-reading' : ''} ${this.state.pageColors[page] ? '-colored' : ''}`}
+          className={`${page === this.state.viewedPage ? '-current' : ''} ${this.state.pageColors[page] ? '-colored' : ''} ${hiddenPages.has(page) ? '-hidden' : ''}`}
           style={this.state.pageColors[page] ? { '--page-color': this.state.pageColors[page] } : { '--read-background': this.readBackgroundOf(page) || undefined }}
           onClick={() => this.goToPage(page)}
         >
@@ -411,34 +805,28 @@ class PdfReader extends React.Component {
         </button>;
       })}
       </div>
+      {
+        hiddenPages.size > 0 &&
+        <div className="hidden-pages-row">
+          <span className="label">{hiddenPages.size} read {hiddenPages.size === 1 ? 'page' : 'pages'} hidden</span>
+          <button type="button" onClick={() => this.setState({ hiddenPages: null })}>Show</button>
+        </div>
+      }
     </div>;
   }
 
   renderToolbar = () =>
     <div className="toolbar">
       <div className="left">
-        <Link to={this.props.backTo || '/pdfs'} className="icon-button back" aria-label="Back to library">{icons.back}</Link>
+        <Link to={this.props.backTo || '/books'} state={this.state.pdf ? { fromBookId: this.state.pdf.id } : undefined} className="icon-button back" aria-label="Back to library">{icons.back}</Link>
         <div className="title-and-page">
-          <div className="title">{this.state.pdf ? this.state.pdf.title : ''}</div>
-          {
-            this.state.status === 'success' && this.state.ifPositionShown &&
-            <div className="position">
-              {
-                this.state.viewedPage === this.state.currentPosition.page ?
-                  <span className="position-control -here" title="Your reading position is on this page">
-                    <span className="dot"/>Current page
-                  </span> :
-                  <span className="position-control">
-                    <button type="button" className="back-to-current" onClick={this.backToCurrent} title="Jump back to your reading position">
-                      {icons.back}Back to p.{this.state.currentPosition.page}
-                    </button>
-                    <button type="button" className="set-current" onClick={this.setAsCurrent} title="Move your reading position here">
-                      Save p.{this.state.viewedPage}
-                    </button>
-                  </span>
-              }
-            </div>
-          }
+          <div className="title-block">
+            <div className="title">{this.state.pdf ? this.state.pdf.title : ''}</div>
+            {
+              this.state.pdf && this.state.pdf.sourceUrl &&
+              <a className="source" href={this.state.pdf.sourceUrl} target="_blank" rel="noopener noreferrer">{this.state.pdf.sourceUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>
+            }
+          </div>
         </div>
       </div>
 
@@ -447,17 +835,25 @@ class PdfReader extends React.Component {
         <span className="color-picker">
           <button
             type="button"
-            className={`tool color-button ${this.state.ifColorMenuOpen ? '-open' : ''}`}
-            onClick={() => this.setState((state) => ({ ifColorMenuOpen: !state.ifColorMenuOpen }))}
-            aria-label="Marker colour"
-            aria-expanded={this.state.ifColorMenuOpen}
-            title="Marker colour"
+            className={`tool color-button ${this.state.ifFingerDrawing || this.state.ifLongPressDrawing ? '-selected' : ''}`}
+            onClick={() => this.setFingerDrawing(!this.state.ifFingerDrawing)}
+            aria-label="Draw with your finger"
+            aria-pressed={this.state.ifFingerDrawing}
+            title={this.state.ifFingerDrawing ? 'Fingers draw - tap to go back to holding a finger still to draw' : 'Tap to draw with your finger (or hold a finger still on the page)'}
           >
-            <span className="swatch" style={{ background: this.state.color }}/>
+            <span className={`swatch ${this.state.color === ERASER_COLOR ? '-eraser' : ''}`} style={this.state.color === ERASER_COLOR ? null : { background: this.state.color }}/>
+          </button>
+          <button
+            type="button"
+            className={`tool color-menu-button ${this.state.openMenu === 'color' ? '-open' : ''}`}
+            onClick={() => this.toggleMenu('color')}
+            aria-label="Marker colour"
+            aria-expanded={this.state.openMenu === 'color'}
+          >
             <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
           {
-            this.state.ifColorMenuOpen &&
+            this.state.openMenu === 'color' &&
             <span className="color-menu" role="menu">
               {MARKER_COLORS.map((color) =>
                 <button
@@ -471,41 +867,38 @@ class PdfReader extends React.Component {
                   <span className="swatch" style={{ background: color.value }}/>{color.name}
                 </button>
               )}
+              <button
+                type="button"
+                role="menuitemradio"
+                className={this.state.color === ERASER_COLOR ? '-active' : ''}
+                onClick={() => this.selectColor(ERASER_COLOR)}
+                aria-checked={this.state.color === ERASER_COLOR}
+              >
+                <span className="swatch -eraser"/>Erase
+              </button>
             </span>
           }
         </span>
-        <button
-          type="button"
-          className={`tool bookmark-button ${this.state.draft ? '-drafting' : ''}`}
-          onClick={this.state.draft ? this.saveDraft : this.startDraft}
-          disabled={!!this.state.draft && this.state.draft.highlightIds.length === 0}
-          title={this.state.draft ? 'Save bookmark' : 'Bookmark'}
-        >
-          {icons.bookmark}
-          <span className="label labels">
-            <span className={this.state.draft ? '-hidden' : ''}>Bookmark</span>
-            <span className={this.state.draft ? '' : '-hidden'}>Save</span>
-          </span>
-        </button>
+        <button type="button" className="tool undo-button" onClick={this.undo} disabled={this.state.nOfUndos === 0} aria-label="Undo" title="Undo (Ctrl+Z)">{icons.undo}</button>
+        <button type="button" className="tool redo-button" onClick={this.redo} disabled={this.state.nOfRedos === 0} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">{icons.redo}</button>
       </div>
 
       {
         this.state.status === 'success' &&
         <div className="pager">
-          <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.previousPage()} disabled={this.state.viewedPage <= 1} aria-label="Previous page" title="Previous page (←)">
+          <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.previousPage()} disabled={!shownNeighbourOf(this.state.viewedPage, -1, this.state.pageSizes.length, this.state.hiddenPages)} aria-label="Previous page">
             {icons.back}
           </button>
           <button
             type="button"
-            className={`page-number ${this.state.ifPageGridOpen ? '-open' : ''}`}
-            onClick={() => this.setState((state) => ({ ifPageGridOpen: !state.ifPageGridOpen, ifColorMenuOpen: false, ifMoreMenuOpen: false }))}
-            aria-expanded={this.state.ifPageGridOpen}
-            title="Go to page…"
+            className={`page-number ${this.state.openMenu === 'pageGrid' ? '-open' : ''}`}
+            onClick={() => this.toggleMenu('pageGrid')}
+            aria-expanded={this.state.openMenu === 'pageGrid'}
           >
             {this.state.viewedPage} <span className="of">/ {this.state.pageSizes.length}</span>
           </button>
-          {this.state.ifPageGridOpen && this.renderPageGrid()}
-          <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.nextPage()} disabled={this.state.viewedPage >= this.state.pageSizes.length} aria-label="Next page" title="Next page (→)">
+          {this.state.openMenu === 'pageGrid' && this.renderPageGrid()}
+          <button type="button" className="icon-button" onClick={() => this.viewer && this.viewer.nextPage()} disabled={!shownNeighbourOf(this.state.viewedPage, 1, this.state.pageSizes.length, this.state.hiddenPages)} aria-label="Next page">
             {icons.forward}
           </button>
         </div>
@@ -513,83 +906,87 @@ class PdfReader extends React.Component {
       </div>
 
       <div className="right">
-        <button
-          type="button"
-          className={`search-button ${this.state.ifSearchOpen ? '-active' : ''}`}
-          onClick={() => this.setState((state) => ({ ifSearchOpen: !state.ifSearchOpen, ifPlacesOpen: false, searchMark: state.ifSearchOpen ? null : state.searchMark }))}
-          disabled={this.state.status !== 'success'}
-          aria-label="Search in this book"
-          aria-expanded={this.state.ifSearchOpen}
-          title="Search (Ctrl+F)"
-        >
-          {icons.search}
-        </button>
-        <button
-          type="button"
-          className={`places-button ${this.state.ifPlacesOpen ? '-active' : ''} ${this.state.bookmarks.length > 0 ? '-has-count' : ''}`}
-          onClick={() => this.setState((state) => ({ ifPlacesOpen: !state.ifPlacesOpen, ifSearchOpen: false, bookmarkPopover: null }))}
-          aria-expanded={this.state.ifPlacesOpen}
-          disabled={this.state.status !== 'success'}
-        >
-          {icons.bookmark}
-          <span className="label">All Bookmarks</span>
-          {this.state.bookmarks.length > 0 && <span className="count">{this.state.bookmarks.length}</span>}
-        </button>
+        {
+          this.state.bookmarks.length > 0 &&
+          <button
+            type="button"
+            className={`places-button -has-count ${this.state.openPanel === 'places' ? '-active' : ''}`}
+            onClick={() => this.togglePanel('places')}
+            aria-expanded={this.state.openPanel === 'places'}
+            aria-label="Bookmarks"
+            title="Bookmarks"
+            disabled={this.state.status !== 'success'}
+          >
+            {icons.bookmark}
+            <span className="label">Bookmarks</span>
+            <span className="count">{this.state.bookmarks.length}</span>
+          </button>
+        }
+        {
+          this.state.flashcards.length > 0 &&
+          <button
+            type="button"
+            className={`places-button -has-count ${this.state.openPanel === 'flashcards' ? '-active' : ''}`}
+            onClick={() => this.togglePanel('flashcards')}
+            aria-expanded={this.state.openPanel === 'flashcards'}
+            aria-label="Flashcards"
+            title="Flashcards"
+          >
+            {icons.flashcards}
+            <span className="label">Flashcards</span>
+            <span className="count">{this.state.flashcards.length}</span>
+          </button>
+        }
         <span className="more-holder">
           <button
             type="button"
-            className={`more-button ${this.state.ifMoreMenuOpen ? '-active' : ''}`}
-            onClick={() => this.setState((state) => ({ ifMoreMenuOpen: !state.ifMoreMenuOpen, ifColorMenuOpen: false, ifPageGridOpen: false }))}
+            className={`more-button ${this.state.openMenu === 'more' ? '-active' : ''}`}
+            onClick={() => this.toggleMenu('more')}
             disabled={this.state.status !== 'success'}
             aria-label="More"
-            aria-expanded={this.state.ifMoreMenuOpen}
-            title="More"
+            aria-expanded={this.state.openMenu === 'more'}
           >
             {icons.more}
           </button>
           {
-            this.state.ifMoreMenuOpen &&
-            <span className="more-menu" role="menu">
-              <button
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={this.state.ifPositionShown}
-                className={this.state.ifPositionShown ? '-active' : ''}
-                onClick={this.togglePosition}
-              >
-                Show reading position{this.state.ifPositionShown && <span className="hint">on</span>}
-              </button>
-              <span className="section-title">Trim margins</span>
-              {['off', 'auto', 'manual'].map((mode) =>
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  key={mode}
-                  className={this.state.trim.mode === mode ? '-active' : ''}
-                  aria-checked={this.state.trim.mode === mode}
-                  onClick={() => this.chooseTrimMode(mode)}
-                >
-                  {TRIM_MODE_NAMES[mode]}{mode === 'manual' && <span className="hint">set edges…</span>}
-                </button>
-              )}
-            </span>
+            this.state.openMenu === 'more' &&
+            <MoreMenu
+              pdf={this.state.pdf}
+              onMarkDone={this.markDone}
+              onOpenSearch={this.openSearch}
+              ifReadBarsShown={this.state.ifReadBarsShown}
+              onToggleReadBars={this.toggleReadBars}
+              ifReadPagesHidden={!!this.state.hiddenPages}
+              nOfNewlyReadPages={this.nOfNewlyReadPages()}
+              onToggleReadPagesHidden={this.toggleReadPagesHidden}
+              onHideReadPages={this.onHideReadPagesClick}
+              theme={this.state.theme}
+              onThemeChange={this.setTheme}
+              ifEpub={!!this.state.epubIndex}
+              textSize={this.state.textSize}
+              ifTextSizeDisabled={!!this.state.relayout}
+              onTextSizeChange={this.changeTextSize}
+              trimMode={this.state.trim.mode}
+              onTrimModeChange={this.chooseTrimMode}
+            />
           }
         </span>
       </div>
 
       {
-        this.state.ifSearchOpen &&
+        this.state.openPanel === 'search' &&
         <PdfSearch
+          key={this.state.layoutKey}
           pdfjs={this.state.pdfjs}
           pdfDocument={this.state.pdfDocument}
           pdfId={this.props.pdfId}
           onSelect={this.onSelectSearchResult}
-          onClose={() => this.setState({ ifSearchOpen: false, searchMark: null })}
+          onClose={() => this.setState({ openPanel: null, searchMark: null })}
         />
       }
 
       {
-        this.state.ifPlacesOpen &&
+        this.state.openPanel === 'places' &&
         <PdfPlaces
           pdfjs={this.state.pdfjs}
           pdfDocument={this.state.pdfDocument}
@@ -598,7 +995,17 @@ class PdfReader extends React.Component {
           currentPage={this.state.viewedPage}
           onSelect={this.onSelectPlace}
           onRemoveBookmark={this.removeBookmark}
-          onClose={() => this.setState({ ifPlacesOpen: false })}
+          onClose={() => this.setState({ openPanel: null })}
+        />
+      }
+
+      {
+        this.state.openPanel === 'flashcards' &&
+        <PdfFlashcardList
+          flashcards={this.state.flashcards.map((flashcard) => ({ ...flashcard, page: this.flashcardPlaceOf(flashcard).page }))}
+          courseId={this.state.pdf.courseId}
+          onSelect={this.onSelectFlashcard}
+          onClose={() => this.setState({ openPanel: null })}
         />
       }
     </div>
@@ -614,7 +1021,9 @@ class PdfReader extends React.Component {
             <p>
               {
                 progress && progress.total && progress.phase === 'layout' ? `Laying out chapter ${progress.loaded} / ${progress.total}` :
+                progress && progress.total && progress.phase === 'anchoring' ? `Updating your marks for the new layout, chapter ${progress.loaded} / ${progress.total}` :
                 progress && progress.total ? `Downloading ${(progress.loaded / 1e6).toFixed(1)} / ${(progress.total / 1e6).toFixed(1)} MB` :
+                progress && progress.phase === 'saving' ? 'Saving this page…' :
                 'Opening…'
               }
             </p>
@@ -625,14 +1034,13 @@ class PdfReader extends React.Component {
 
   onViewerPointerDown = (event) => {
     const isOnBookmark = !!event.target.closest('.ribbon, .ribbon-line, .ribbon-more, .region-handle');
-    if (this.state.highlightMenu || this.state.bookmarkPopover || this.state.ifColorMenuOpen || this.state.ifMoreMenuOpen || this.state.ifPageGridOpen || (this.state.selectedBookmark && !isOnBookmark)) {
+    this.closedMenuOf = this.state.highlightMenu ? { highlightId: this.state.highlightMenu.highlight.id, at: Date.now() } : null;
+    if (this.state.highlightMenu || this.state.bookmarkPopover || this.state.openMenu || (this.state.selectedBookmark && !isOnBookmark)) {
       this.setState((state) => ({
         bookmarkPopover:  isOnBookmark ? state.bookmarkPopover : null,
         highlightMenu:    null,
         selectedBookmark: isOnBookmark ? state.selectedBookmark : null,
-        ifColorMenuOpen:  false,
-        ifMoreMenuOpen:   false,
-        ifPageGridOpen:   false
+        openMenu:         null
       }));
     }
   }
@@ -648,11 +1056,15 @@ class PdfReader extends React.Component {
     <div className={css.reader} ref={(el) => this.rootEl = el}>
       {this.renderToolbar()}
 
-      <div className="viewer-area" onPointerDownCapture={this.onViewerPointerDown}>
+      <div className="viewer-area" ref={(el) => this.viewerAreaEl = el} onPointerDownCapture={this.onViewerPointerDown}>
         {
           this.state.status === 'success' ?
             <PdfViewer
+              key={this.state.layoutKey}
               ref={(el) => this.viewer = el}
+              maxPageWidth={this.state.epubDisplayWidth || undefined}
+              ifEpub={!!this.state.epubIndex}
+              theme={this.state.theme}
               pdfjs={this.state.pdfjs}
               pdfDocument={this.state.pdfDocument}
               pageSizes={this.state.pageSizes}
@@ -665,6 +1077,10 @@ class PdfReader extends React.Component {
               onCreateHighlight={this.onCreateHighlight}
               onDeleteHighlight={this.onDeleteHighlight}
               onHighlightTap={this.onHighlightTap}
+              ifFingerDrawing={this.state.ifFingerDrawing}
+              onLongPressDrawing={(ifLongPressDrawing) => this.setState({ ifLongPressDrawing })}
+              ifReadBarsShown={this.state.ifReadBarsShown}
+              hiddenPages={this.state.hiddenPages}
               onBookmarkClick={this.onBookmarkClick}
               selectedBookmark={this.state.selectedBookmark}
               onBookmarkMenuClick={this.onBookmarkMenuClick}
@@ -677,16 +1093,15 @@ class PdfReader extends React.Component {
             this.renderLoading()
         }
         {
-          this.state.draft &&
-          <div className="hint">
-            Mark what this bookmark is about, then press Save
-            <button type="button" className="cancel" onClick={this.cancelDraft}>Cancel</button>
+          this.state.relayout &&
+          <div className="relayout-note" role="status">
+            Laying the book out for this size{this.state.relayout.total ? ` · chapter ${this.state.relayout.loaded} / ${this.state.relayout.total}` : '…'}
           </div>
         }
         {
           this.state.savedPreview &&
           <div className="saved-preview" role="status">
-            <div className="caption"><span className="mini-ribbon"/>Bookmarked · p. {this.state.savedPreview.page}</div>
+            <div className="caption"><span className="mini-ribbon" style={{ '--ribbon-color': this.state.savedPreview.color || undefined }}/>Bookmarked<span className="page">· p. {this.state.savedPreview.page}</span></div>
             <PlaceSnippet
               pdfjs={this.state.pdfjs}
               pdfDocument={this.state.pdfDocument}
@@ -699,7 +1114,24 @@ class PdfReader extends React.Component {
 
       {this.state.bookmarkPopover && this.renderBookmarkPopover()}
       {this.state.highlightMenu && this.renderHighlightMenu()}
-      {this.state.toast && <div className="toast" role="status">{this.state.toast}</div>}
+      {
+        this.state.flashcardDraft &&
+        <PdfFlashcards
+          pdfId={this.state.pdf.id}
+          courseId={this.state.pdf.courseId}
+          bookTitle={this.state.pdf.title}
+          marked={this.state.flashcardDraft.marked}
+          passage={this.state.flashcardDraft.passage}
+          place={this.state.flashcardDraft.place}
+          color={this.state.flashcardDraft.color}
+          onAdded={this.onFlashcardAdded}
+          onClose={() => this.setState({ flashcardDraft: null })}
+        />
+      }
+      {
+        this.state.toast &&
+        <div className={`toast ${this.state.toast.kind === 'error' ? '-error' : ''}`} role="status">{this.state.toast.text}</div>
+      }
       {this.props.footer}
     </div>
 }

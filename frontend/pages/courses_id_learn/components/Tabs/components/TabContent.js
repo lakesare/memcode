@@ -5,7 +5,8 @@ class TabContent extends React.Component {
     currentTab: PropTypes.string.isRequired,
     problems: PropTypes.array.isRequired,
     puils: PropTypes.array.isRequired,
-    uiRemoveProblem: PropTypes.func
+    uiRemoveProblem: PropTypes.func,
+    uiUpdateProblem: PropTypes.func.isRequired
   }
 
   deriveFilteredProblems = () => {
@@ -43,6 +44,7 @@ class TabContent extends React.Component {
           problem={problem}
           puil={this.props.puils.find((puil) => puil.problemId === problem.id) || false}
           uiRemoveProblem={this.props.uiRemoveProblem}
+          uiUpdateProblem={this.props.uiUpdateProblem}
         />
       )}
     </section>

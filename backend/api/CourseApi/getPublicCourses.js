@@ -16,6 +16,7 @@ const getPublicCourses = async (request, response) => {
 
   response.success({
     onePageOfCourses,
+    nOfAllCourses,
     amountOfPages: Math.ceil(nOfAllCourses / pageSize)
   });
 };

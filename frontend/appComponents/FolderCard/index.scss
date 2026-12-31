@@ -1,0 +1,40 @@
+@use '~/css/variables.scss';
+
+:local(.card){
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 2px;
+  background: variables.$color-main-3;
+
+  .folder-icon{
+    flex: 0 0 auto;
+    font-size: 30px;
+    color: variables.$purple;
+  }
+
+  .text{
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+
+    .path, .stats{
+      font-size: 12px;
+      opacity: 0.6;
+    }
+    .path, .name{
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .name{
+      font-size: 15px;
+      font-weight: 600;
+    }
+  }
+
+  &:hover{ filter: brightness(1.15); }
+}

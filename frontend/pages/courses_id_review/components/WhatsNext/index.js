@@ -3,6 +3,8 @@ import MyModel from '~/models/MyModel';
 import SettingsDuck from '~/ducks/SettingsDuck';
 
 import CourseCardLearnReview from '~/appComponents/CourseCardLearnReview';
+import Icon from '~/components/Icon';
+import SignInButtons from '~/appComponents/SignInButtons';
 
 import css from './index.scss';
 
@@ -13,6 +15,9 @@ class WhatsNext extends React.Component {
     courseId: PropTypes.number.isRequired,
     currentUser: orFalse(PropTypes.object).isRequired,
     ifDisplay: PropTypes.bool.isRequired,
+    // [claude comment] /courses/:id/presentation - the end of a presentation offers only to start again
+    ifPresentation: PropTypes.bool,
+    onStartOver: PropTypes.func,
     My: PropTypes.object.isRequired,
     Settings: PropTypes.object.isRequired,
     SettingsActions: PropTypes.object.isRequired
@@ -48,8 +53,7 @@ class WhatsNext extends React.Component {
   renderCourses = () => {
     let courseDtos = this.props.My.courses.map(MyModel.dtoToCourseCardProps);
 
-    // Apply focus filtering (category or substring)
-    courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings.focusedCategoryId, this.props.Settings.focusedSubstring);
+    courseDtos = MyModel.filterCoursesByFocus(courseDtos, this.props.Settings, this.props.My);
 
     const toReview = MyModel.getDtosToReview(courseDtos);
     // Also from the same category is a sweet idea.
@@ -100,7 +104,18 @@ class WhatsNext extends React.Component {
   //     }
   //   }
 
+  renderPresentationEnd = () =>
+    <section className={`${css.section} container -presentation-end`} style={this.props.ifDisplay ? {} : { display: 'none' }}>
+      <section className="congratulations">
+        <h2>All flashcards reviewed</h2>
+      </section>
+      <div className="presentation-start-over">
+        <button type="button" className="button -purple -move-up-on-hover" onClick={this.props.onStartOver}>Start over</button>
+      </div>
+    </section>
+
   render = () =>
+    this.props.ifPresentation ? this.renderPresentationEnd() :
     <section className={`${css.section} container`} style={this.props.ifDisplay ? {} : { display: 'none' }}>
       <section className="congratulations">
         <h2>You successfully reviewed this course!</h2>
@@ -109,13 +124,21 @@ class WhatsNext extends React.Component {
           this.props.currentUser &&
           this.getNextDueDateIn() &&
           <div className="next-review-time">
-            <i className="material-icons timer-icon">timer</i>
+            <Icon name="timer" className="timer-icon"/>
             Next review: {` `}
             <span>{this.getNextDueDateIn()}</span>
           </div>
         }
       </section>
 
+      {
+        !this.props.currentUser &&
+        <section className="sign-up-invitation">
+          <h3>Keep what you've just learned</h3>
+          <p>Sign up, and Memcode will remember your progress and show you each of these flashcards again right before you'd forget it.</p>
+          <SignInButtons text="Sign up with"/>
+        </section>
+      }
 
       <div className="social-buttons">
         <a target="_blank" rel="noopener noreferrer" href="https://github.com/lakesare/memcode" className="github social button -move-up-on-hover">
@@ -137,13 +160,16 @@ class WhatsNext extends React.Component {
       </div>
 
 
-      <section className="whats-next" id="focus-on-me" tabIndex={-1}>
-        <h2>What's next?</h2>
+      {
+        this.props.currentUser &&
+        <section className="whats-next" id="focus-on-me" tabIndex={-1}>
+          <h2>What's next?</h2>
 
-        <div className="offered-courses list-of-courses">
-          {this.renderCourses()}
-        </div>
-      </section>
+          <div className="offered-courses list-of-courses">
+            {this.renderCourses()}
+          </div>
+        </section>
+      }
       {/* <Loading spe={this.state.speCourses}>{(coursesData) => ( */}
       {/*   <section className="offered-courses list-of-courses"> */}
       {/*     {coursesData.map((courseData) => ( */}

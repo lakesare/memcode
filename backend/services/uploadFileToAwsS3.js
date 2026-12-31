@@ -1,14 +1,6 @@
 import multer from 'multer';
 import multerS3 from 'multer-s3';
-import { S3Client } from '@aws-sdk/client-s3';
-
-const awsS3 = new S3Client({
-  region: process.env['AWS_REGION'],
-  credentials: {
-    accessKeyId: process.env['AWS_ACCESS_KEY_ID'],
-    secretAccessKey: process.env['AWS_SECRET_ACCESS_KEY']
-  }
-});
+import awsS3 from '#~/services/awsS3.js';
 
 const uploadFileToAwsS3 = multer({
   storage: multerS3({

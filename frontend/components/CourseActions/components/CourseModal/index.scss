@@ -1,5 +1,26 @@
 :local(.modal){
-  .standard-modal__main{
-    min-height: 600px;
+  .standard-modal.course-modal{
+    max-width: 680px;
+    .standard-modal__header{
+      padding: 24px 28px 0;
+      h2.standard-modal__title{ font-size: 26px; }
+    }
+    .standard-modal__main{
+      min-height: 420px;
+      padding: 26px 28px 28px;
+    }
+    .save-row{
+      .save-button:disabled{ opacity: 0.45; cursor: default; pointer-events: none; }
+      .cancel-button{
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-family: inherit;
+        font-size: 13px;
+        cursor: pointer;
+        &:hover{ text-decoration: underline; }
+      }
+    }
   }
 }

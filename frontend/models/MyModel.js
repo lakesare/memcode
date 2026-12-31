@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import repetitions from '~/../services/repetitions';
+import folderTree from '~/components/FolderTabs/folderTree';
 
 const getLearnedProblems = (dto) =>
   dto.problems.filter((problem) => problem._learned && !problem.ifIgnored);
@@ -151,26 +152,19 @@ const dtoToCourseCardProps = (dto) => {
   };
 };
 
-const filterCoursesByFocus = (courses, focusedCategoryId, focusedSubstring) => {
-  // If substring is active, only apply substring filter (categories disabled)
-  if (focusedSubstring && focusedSubstring.trim() !== '') {
-    return courses.filter((course) => {
-      const courseTitle = course.course ? course.course.title : course.title;
-      return courseTitle.toLowerCase().startsWith(focusedSubstring.toLowerCase());
-    });
-  }
-
-  // Otherwise apply category filter
-  if (focusedCategoryId) {
-    return courses.filter((course) => {
-      const categoryId = course.courseCategory ? course.courseCategory.id : null;
-      return categoryId === focusedCategoryId;
-    });
-  }
-
-  // No filtering active
-  return courses;
+// [claude comment] the courses in this folder (e.g. the focused one) and the folders nested in it; all courses when there's no folder, or the folders aren't loaded, or the folder is gone
+const filterCoursesByFolder = (courses, folderId, My) => {
+  const folders = My.courseFolders;
+  if (!folderId || !folders || !folders.some((f) => f.id === folderId)) return courses;
+  const folderIds = folderTree.treeOf(folders, folderId, () => false);
+  return courses.filter((dto) => folderIds.includes(My.coursePlacements[dto.course.id]));
 };
+
+// [claude comment] the focused course if there is one, otherwise the courses of the focused folder (and the folders nested in it)
+const filterCoursesByFocus = (courses, Settings, My) =>
+  Settings.focusedCourseId ?
+    courses.filter((dto) => dto.course.id === Settings.focusedCourseId) :
+    filterCoursesByFolder(courses, Settings.focusedFolderId, My);
 
 export default {
   getLearnedProblems,
@@ -184,5 +178,6 @@ export default {
   nextDueDateInToString,
   dateToDueIn,
   dtoToCourseCardProps,
+  filterCoursesByFolder,
   filterCoursesByFocus,
 };

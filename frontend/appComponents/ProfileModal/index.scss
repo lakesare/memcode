@@ -1,0 +1,63 @@
+:local(.local){
+  max-width: 500px;
+
+  .standard-modal__main{
+    min-height: 500px;
+  }
+
+  h2.title{
+    margin-bottom: 10px;
+  }
+
+  // Profile tab
+  .standard-form{
+    .form-line{
+      margin-bottom: 20px;
+    }
+    .file-input-container{
+      display: flex;
+      align-items: center;
+      gap: 15px;
+
+      .file-preview{ flex-shrink: 0; }
+
+      .file-input-wrapper{
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .file-drop-area{
+          flex: 1;
+          min-height: 80px;
+        }
+      }
+    }
+
+    .form-buttons{
+      display: flex;
+      justify-content: space-between;
+      width: 300px;
+      margin: 0 auto;
+      margin-top: 30px;
+    }
+  }
+
+  // Manage tab
+  .manage-tab{
+    h2.title{ margin-top: 30px; }
+    h2.title:first-child{ margin-top: 0; }
+
+    .delete-account-title{ color: rgb(252, 126, 126); }
+    .delete-account-description{
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .delete-account-countdown{
+      > p{ margin-top: 25px; font-weight: 600; }
+      > button{ margin-top: 15px; }
+    }
+    > button{ margin-top: 20px; }
+  }
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to memread</title>
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icons/icon-96.png" alt="" width="48" height="48">
+      <h1>memread</h1>
+    </header>
+
+    <p class="lead">
+      Save any article with one click, and read it later in a clean reader - on your computer, phone or tablet.
+    </p>
+
+    <ol class="steps">
+      <li>
+        <strong>Log in</strong> with Google, GitHub or an email.
+        <div class="login">
+          <a class="button" id="log-in" href="https://www.memcode.com/books" target="_blank">Log in</a>
+          <span class="logged-in" id="logged-in" hidden>✓ You're logged in</span>
+        </div>
+      </li>
+      <li>
+        <strong>Save an article.</strong>
+        <span class="desktop-only">On any page, click the memread button in the toolbar.</span>
+        <span class="android-only">On any page, open Firefox's menu, choose "Extensions", then memread.</span>
+      </li>
+      <li>
+        <strong>Read it.</strong> Everything you save is in <a id="books" target="_blank">your library</a>, on all your devices. Add your PDFs there too, and highlight articles and PDFs in the same reader.
+      </li>
+    </ol>
+
+    <p class="small">
+      memread sends a page only when you save it. <a href="https://www.memcode.com/privacy" target="_blank">Privacy policy</a>.
+    </p>
+  </main>
+  <script src="browserShim.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

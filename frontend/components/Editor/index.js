@@ -9,6 +9,8 @@ import quoteHandler            from '~/services/quill/handlers/quoteHandler';
 import superScriptHandler      from '~/services/quill/handlers/superScriptHandler';
 import subScriptHandler        from '~/services/quill/handlers/subScriptHandler';
 import formulaHandler        from '~/services/quill/handlers/formulaHandler';
+import clearFormattingHandler  from '~/services/quill/handlers/clearFormattingHandler';
+import dollarsToFormulaHandler from '~/services/quill/handlers/dollarsToFormulaHandler';
 import { exitInlineFormatOnArrowRight, exitInlineFormatOnArrowLeft } from '~/services/quill/handlers/exitInlineFormatHandler';
 import { exitBlockFormatOnArrowDown, exitBlockFormatOnArrowUp } from '~/services/quill/handlers/exitBlockFormatHandler';
 
@@ -74,6 +76,15 @@ const bindings = {
     shortKey: true,
     shiftKey: true,
     handler: formulaHandler
+  },
+
+  insertFormulaOnDoubleDollars: {
+    key: '$',
+    shiftKey: null,
+    altKey: null,
+    ctrlKey: null,
+    prefix: /\$\$[^$]*[^\s$][^$]*\$$/,
+    handler: dollarsToFormulaHandler
   },
 
   exitInlineFormatOnArrowRight: {
@@ -160,6 +171,10 @@ class Editor extends React.Component {
     this.uiMakeToolbarButtonsUnfocusable();
   }
 
+  componentWillUnmount = () => {
+    this.quillRef.current.getEditor().getModule('formulaEditor').destroy();
+  }
+
   // Methods to track upload state
   addPendingUpload = (uploadId) => {
     this.setState(prevState => {
@@ -209,7 +224,7 @@ class Editor extends React.Component {
         // 'For a full-quality image,<br/> press SHIFT first.'
         case 'ql-image':      { tip(button, 'Image', '⌘ v', null); break; }
         case 'ql-clean':      { tip(button, 'Clear formatting'); break; }
-        case 'ql-formula':    { tip(button, 'Insert KaTeX formula', '⌘ Shift F'); break; }
+        case 'ql-formula':    { tip(button, 'Formula', '⌘ Shift F', 'Click a formula to edit it.'); break; }
         case 'ql-answer':     { tip(button, 'Answer', '⌘ Shift ENTER', 'Select some text, and mark it as an answer.<br/>Use | to provide alternative answers.'); break; }
         case 'ql-list': {
           if (button.value === 'ordered') {
@@ -256,6 +271,8 @@ class Editor extends React.Component {
       container: this.props.toolbarContainer,
       handlers: {
         ...this.props.toolbarHandlers,
+        formula: formulaHandler,
+        clean: clearFormattingHandler,
         image: function uploadImageHandlerWrapper() {
           uploadImageHandler(this.quillRef.current.getEditor(), {
             onSuccess: this.onBlur,
@@ -280,6 +297,7 @@ class Editor extends React.Component {
 
     resize: {
       modules: ['Resize'],
+      selectedClass: null,
       parchment: {
         image:        { attribute: ['width'], limit: { minWidth: 100 } },
         video:        { attribute: ['width', 'height'], limit: { minWidth: 200, ratio: 0.5625 } },
@@ -290,6 +308,7 @@ class Editor extends React.Component {
       // [claude comment] without this, resizing an image that is still uploading doesn't stick
       onChangeSize: (blot, activeEle, size) => blot.format('width', String(size.width))
     },
+    formulaEditor: true,
     moduleDropOrPasteImage: {
       // add a custom image handler
       handler: (file, quill) => {

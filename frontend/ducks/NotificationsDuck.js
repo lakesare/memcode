@@ -171,6 +171,16 @@ const getActions = (dispatch, getState) => ({
   }
 });
 
-const selectors = {};
+const selectors = {
+  // [claude comment] the unread notifications, until the list of notifications is opened - 0 after that
+  deriveAmountOfNewNotifications: (Notifications) => {
+    const spe = Notifications.speNotificationsAndStats;
+    if (spe.status === 'success' && spe.payload && !Notifications.didSeeNotifications) {
+      return spe.payload.stats.amountOfUnreadNotifications;
+    } else {
+      return 0;
+    }
+  }
+};
 
 export default { reducer: NotificationsReducer, getActions, selectors };

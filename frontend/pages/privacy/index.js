@@ -14,12 +14,12 @@ class Page_privacy extends React.Component {
     </section>
 
   render = () =>
-    <Main className={`${css.main} -articles-page`}>
+    <Main className={css.main}>
       <article className="standard-article-formatting">
         <div className="container">
           <section className="article-headings">
             <h1 className="-glow">Privacy Policy</h1>
-            <h2 className="subtitle">Last updated: September 20, 2025</h2>
+            <h2 className="subtitle">Last updated: October 27, 2026</h2>
           </section>
 
           {this.renderSection('What Information We Collect',
@@ -28,7 +28,9 @@ class Page_privacy extends React.Component {
 
               <p><strong>Learning Data:</strong> We store the courses you create, flashcards you make, and your learning progress to provide the spaced repetition service.</p>
 
-              <p><strong>Usage Information:</strong> We collect basic analytics about how you use Memcode (pages visited, features used) to improve the platform.</p>
+              <p><strong>Books and Saved Pages:</strong> We store the books (PDF and EPUB files) you upload and the web pages you save, together with your reading position, marks, bookmarks and the address a saved page came from. They're private - only you can open them.</p>
+
+              <p><strong>Usage Information:</strong> We record which Memcode pages are opened, on our own servers. Each browser gets a random id kept in its local storage (no cookies), and with each page we record the browser's IP address and its user agent (the browser and operating system it reports); for the first page of a visit we also record the site that linked to Memcode, if any. While you're logged in, the pages you open are linked to your account.</p>
             </>
           )}
 
@@ -39,6 +41,14 @@ class Page_privacy extends React.Component {
               <p><strong>To Communicate With You:</strong> We use your email address to send important account updates, new feature announcements, and respond to your questions.</p>
 
               <p><strong>To Improve Memcode:</strong> Anonymous usage data helps us understand which features work well and what needs improvement.</p>
+            </>
+          )}
+
+          {this.renderSection('Browser Extension',
+            <>
+              <p>The memread browser extension sends a page to memcode only when you save it - with the memread button, or "Save page to memread" / "Save link to memread" in the right-click menu. It then sends that page's address and its contents as your browser shows them, so memcode can keep the article as a book in your library. Pages you don't save are never read or sent.</p>
+
+              <p>To save pages to your account, memread keeps your memcode login on your device (in the extension's own storage). It picks it up when you open memcode while logged in, and doesn't collect anything else.</p>
             </>
           )}
 
@@ -61,6 +71,8 @@ class Page_privacy extends React.Component {
             <>
               <p><strong>Access:</strong> You can download your courses and flashcards anytime through the export feature.</p>
 
+              <p><strong>Books:</strong> Deleting a book or saved page in your library deletes its file from our storage.</p>
+
               <p><strong>Deletion:</strong> Contact us at <a href="mailto:contact@memcode.com" className="standard-link">contact@memcode.com</a> to delete your account and all associated data.</p>
 
               <p><strong>Email Preferences:</strong> You can unsubscribe from our emails using the link in any message or through your account settings.</p>
@@ -77,9 +89,11 @@ class Page_privacy extends React.Component {
             <>
               <p><strong>OpenAI:</strong> We use OpenAI's text-to-speech service for audio features. Audio is processed but not stored by OpenAI.</p>
 
-              <p><strong>Amazon AWS:</strong> We use Amazon Web Services to store uploaded images and course data. AWS provides secure, encrypted storage.</p>
+              <p>We also use OpenAI to name the books and pages you add (we send their title and the beginning of their text), and, when you choose "Add as flashcard", to suggest flashcards (we send the words you marked and the sentence around them). Under OpenAI's API terms, this data isn't used to train their models.</p>
 
-              <p><strong>Analytics:</strong> We use basic web analytics to understand site usage. This data is anonymized.</p>
+              <p><strong>Amazon AWS:</strong> We use Amazon Web Services to store uploaded images, course data, and your books and saved pages. AWS provides secure, encrypted storage.</p>
+
+              <p><strong>Analytics:</strong> We don't use third-party analytics or tracking services - the page views described above stay with us.</p>
             </>
           )}
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    g{ stroke: #2a2420; }
+    @media (prefers-color-scheme: dark){ g{ stroke: #d9ae55; } }
+  </style>
+  <g fill="none">
+    <circle cx="16" cy="16" r="15" stroke-width="1.9"/>
+    <path d="M11.0 2.5H14.8M6.5 5.2H13.7M4.1 7.9H13.1M2.7 10.6H12.8M1.9 13.3H12.6M1.6 16H12.5M1.9 18.7H12.6M2.7 21.4H12.8M4.1 24.1H13.1M6.5 26.8H13.7M11.0 29.5H14.8" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -1,192 +1,292 @@
+@use '~/css/clickShine.scss';
+
 :local(.main){
-  .wrapper{
+  // [claude comment] the profile and its stats in a column on the left, the courses at the top on the right
+  .container.page-layout{
     display: flex;
-    .user, .skills, .stats{
-      padding: 15px;
-      background: rgb(24, 28, 57);
-      border-radius: 4px;
-      box-shadow: 0 1px 0 0 rgb(33, 37, 67), 0 0 0 1px rgb(32, 38, 71);
+    align-items: flex-start;
+    gap: 40px;
+    padding-top: 40px;
+  }
+
+  // [claude comment] no boxes - the profile, skills and progress are sections of one column, set apart by thin lines
+  .aside{
+    flex: 0 0 250px;
+    width: 250px;
+
+    > .wrapper{
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user, .skills, .stats, .books, .books-hint{
+      padding: 22px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      &:first-child{ padding-top: 0; border-top: none; }
 
       h1{
-        margin-bottom: 20px;
+        .folder-name{ color: rgba(255, 255, 255, 0.7); }
+        margin: 0 0 16px;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
       }
     }
 
+    .books{
+      display: none;
+      // [claude comment] the same look as the Settings · Offline · Theme row
+      .book-stats{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 8px;
+        margin: 0 0 14px;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        .separator{ color: rgba(255, 255, 255, 0.7); }
+      }
+      .open-books{
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 13px;
+        text-decoration: none;
+        &:hover{ color: #fff; }
+      }
+    }
+
+    .books-hint{
+      p{
+        margin: 0 0 14px;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .button{ display: inline-block; }
+    }
+
     .user{
-      flex-grow: 0;
-      flex-shrink: 0;
-      width: 200px;
-
-      img{
-        border-radius: 2px;
-        width: 100%;
+      .user-details{
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
       }
-
       .username{
-        margin-top: 10px;
+        font-size: 26px;
+        line-height: 1.1;
       }
-
-      .email, .created-at{
-        color: rgb(144, 138, 186);
+      // [claude comment] the avatar shines when clicked, as the header's does
+      .avatar{
+        display: block;
+        border-radius: 10px;
+        cursor: pointer;
+        @include clickShine.click-shine(0.7);
+        img{
+          display: block;
+          width: 100%;
+          aspect-ratio: 1;
+          object-fit: cover;
+          border-radius: 10px;
+        }
       }
-
-      .email, .created-at{
-        font-size: 12px;
-        margin-top: 8px;
+      .admin-links{
+        display: flex;
+        gap: 8px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.7);
+        a{
+          color: inherit;
+          &:hover{ color: #fff; }
+        }
       }
     }
 
     .skills{
-      margin-left: 40px;
-      width: 460px;
-      flex-shrink: 1;
-
-      padding: 20px;
-      padding-bottom: 0;
-
+      display: none;
       h2{
-        padding-bottom: 5px;
+        padding-bottom: 6px;
         font-size: 14px;
-        padding-left: 1px;
       }
 
       .skill{
-        margin-bottom: 17px;
-        cursor: pointer;
-        &:hover{
+        margin-bottom: 16px;
+        &:last-child{ margin-bottom: 0; }
+        &.-folder{ cursor: pointer; }
+        &.-folder:hover{
           div.inner{
             background-color: #70eca0;
             background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05));
             box-shadow: 0px 0px 6px 1px rgba(136, 125, 220, 0.33);
           }
-
-          span.n-of-flashcards{
-            opacity: 1;
-          }
         }
       }
 
       .progress-bar{
+        position: relative;
         width: 100%;
         padding: 1px;
         border-radius: 3px;
         background: rgba(255, 255, 255, 0.09) !important;
 
-        position: relative;
         span.n-of-flashcards{
-          opacity: 1;
-          font-size: 12px;
           position: absolute;
-          right: 5px;
-          top: -19px;
+          right: 1px;
+          top: -20px;
+          color: rgba(255, 255, 255, 0.7);
+          font-size: 12px;
         }
 
         > div.inner{
-          transition: width 400ms ease-in-out;
-
-          background-color: #70eca0c2;
-          height: 11px;
+          height: 8px;
           border-radius: 3px;
+          background-color: #70eca0c2;
           background-image: linear-gradient(to bottom, rgba(89, 208, 86, 0.3), rgba(17, 149, 19, 0.05));
-          box-shadow: none;
-        } 
+          transition: width 400ms ease-in-out;
+        }
       }
     }
 
     .stats{
-      margin-left: 40px;
-      flex-grow: 1;
-      flex-shrink: 0;
-
-      padding: 20px;
-
-      ul.textual-stats{
-        font-size: 14px;
-        padding-left: 20px;
-        li.stat{
-          padding-bottom: 17px;
-          ul.memory-levels{
-            padding-left: 10px;
-            li{
-              padding-top: 8px;
-            } 
-            div.square{
-              width: 12px; height: 12px;
-              border-radius: 3px;
-              border-radius: 2px;
-              display: inline-block;
-              margin-right: 7px;
-              border: 1px solid white;
-            }
+      .flashcards-learned{
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 13px;
+        .n{
+          margin-right: 2px;
+          color: #fff;
+          font-size: 22px;
+          font-variant-numeric: tabular-nums;
+        }
+      }
+      .pie_and_legend{
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-top: 14px;
+        .legend .flashcards-learned{
+          margin-bottom: 10px;
+          .n{ font-size: 17px; }
+        }
+        .pie{
+          position: relative;
+          flex: 0 0 100px;
+          width: 100px;
+          .pie-tooltip{
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, calc(-100% - 8px));
+            padding: 5px 9px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            font-size: 12px;
+            white-space: nowrap;
+            pointer-events: none;
           }
         }
       }
-
+      ul.memory-levels{
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 13px;
+        li + li{ margin-top: 8px; }
+        .percent{
+          color: #fff;
+          font-variant-numeric: tabular-nums;
+        }
+        div.square{
+          display: inline-block;
+          width: 10px;
+          height: 10px;
+          margin-right: 7px;
+          border-radius: 2px;
+        }
+      }
     }
   }
 
   .created-courses{
-    margin-top: 40px;
+    flex: 1 1 auto;
+    min-width: 0;
     h1{
-      margin-bottom: 30px;
+      margin: 0 0 24px;
+      line-height: 1;
     }
   }
 
-  @media(max-width: 1000px) {
-    .stats .left{ display: none !important; }
-    .textual-stats, .memory-levels{
-      padding-left: 0 !important;
+  @media(max-width: 1000px){
+    .container.page-layout{ gap: 32px; }
+    .aside{
+      flex-basis: 220px;
+      width: 220px;
     }
   }
-  @media(max-width: 800px){
-    .created-courses{
-      h1{
-        padding-left: 0 !important;
+  @media(min-width: 761px) and (max-width: 1000px){
+    .aside .stats .pie_and_legend{
+      gap: 14px;
+      .pie{ flex-basis: 76px; width: 76px; }
+    }
+  }
+
+  // [claude comment] on a phone the profile is a row at the top (avatar, name, settings), then the courses, then skills and progress
+  @media(max-width: 760px){
+    .container.page-layout{
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-top: 24px;
+      padding-bottom: 14px;
+    }
+    .aside, .aside > .wrapper{ display: contents; }
+    .aside .user{
+      order: 1;
+      padding-bottom: 26px;
+      .user-details{
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        grid-template-areas: "avatar name" "avatar settings";
+        align-items: center;
+        gap: 4px 16px;
       }
-      .standard-navigation_and_courses{
-        padding: 0;
+      .username{
+        grid-area: name;
+        align-self: end;
+        font-size: 24px;
+      }
+      .avatar{
+        grid-area: avatar;
+        width: 64px;
+      }
+      nav{
+        grid-area: settings;
+        align-self: start;
+      }
+      .admin-links{
+        grid-column: 2;
+        align-self: start;
       }
     }
-    .wrapper{
-      display: block;
-      .skills, .user, .stats{
-        min-height: 0;
-      }
-      .skills, .stats{
-        width: 100%;
-        margin-left: 0;
-        margin-top: 40px;
-        padding-bottom: 10px;
-      }
-      .stats{
-        h1{
-          text-align: center;
-        }
-        .left{
-          display: block !important;
-          margin: 8px auto;
-        }
-        .stat.-courses-created{
-          display: none;
-        }
-        .stat.-flashcards-learned{
-          width: fit-content;
-          max-width: 100%;
-          margin: 0 auto;
-          margin-top: 0px;
-          margin-top: 20px;
-        }
-      }
-      .user{
-        width: auto;
-        text-align: center;
-        img{
-          max-width: 115px;
-        }
-      }
-      .skills{
-        h1{ text-align: center; }
-      }
+    .created-courses{ order: 2; }
+    .aside .skills, .aside .stats, .aside .books, .aside .books-hint{
+      order: 3;
+      margin-top: 14px;
+      padding: 18px 20px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
     }
+  }
+
+  // [claude comment] the profile, the courses, progress and books each a full-width row
+  @media(min-width: 561px) and (max-width: 760px){
+    .container.page-layout{
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 14px;
+    }
+    .aside .user, .created-courses, .aside .stats, .aside .books, .aside .books-hint{ grid-column: 1 / -1; }
   }
 }

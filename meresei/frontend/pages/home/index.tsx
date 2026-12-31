@@ -1,35 +1,30 @@
-import React, { useState } from 'react';
-import moment from "moment";
-import 'moment-timezone';
-import { FormState } from '../../TYPES';
-import Settings from '../../components/Settings';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Cell, FormState, Phase } from '../../TYPES';
 import Calendar from '../../components/Calendar';
+import { Frieze } from '../../components/Scenery';
+import Tabs from '../../components/Tabs';
 
-const HomePage: React.FC = () => {
-  const userTimezone : number = moment.tz(moment.tz.guess()).utcOffset() / 60;
+interface HomePageProps {
+  phase: Phase;
+  now: Date;
+  ifTodayMissing: boolean;
+  formState: FormState;
+  setFormState: React.Dispatch<React.SetStateAction<FormState>>;
+  startDate: string;
+  clickedCells: Cell[];
+  setClickedCells: React.Dispatch<React.SetStateAction<Cell[]>>;
+}
 
-  const [formState, setFormState] = useState<FormState>({
-    nOfHoursAwake: '16',
-    nOfHoursInDay: '25',
-    nOfMinutesInDay: '00',
-
-    wakingTime: '02:00',
-    paddingTop: '0',
-    paddingBottom: '0',
-    daysToGenerate: '30',
-    displayTimezone: undefined,
-    hideMorningHours: "",
-    hideEveningHours: "",
-    hidePaddingHours: false,
-    shouldColorNightHours: false
-  });
-
-  return (
-    <div className="container">
-      <Settings formState={formState} setFormState={setFormState} userTimezone={userTimezone}/>
-      <Calendar formState={formState} userTimezone={userTimezone}/>
+const HomePage: React.FC<HomePageProps> = ({ phase, ifTodayMissing, ...calendarProps }) => (
+  <>
+    <Frieze phase={phase}/>
+    <div className="content">
+      <Tabs ifTodayMissing={ifTodayMissing}/>
+      <Calendar {...calendarProps}/>
+      <p className="log-in-hint"><Link to="/login">Log in</Link> to keep these settings, and to <Link to="/tracking">find out how long your day really is</Link>.</p>
     </div>
-  );
-};
+  </>
+);
 
 export default HomePage;

@@ -1,0 +1,349 @@
+@use '~/css/menu.scss';
+@use '~/css/variables.scss';
+@use '~/css/focusDot.scss';
+
+:local(.folderTabs){
+  .public-mark{
+    display: inline-flex;
+    margin-left: 6px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+    opacity: 0.6;
+    i{ font-size: 14px; }
+  }
+
+  margin-bottom: 30px;
+
+  .folder-tabs{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 6px;
+
+    .folder-tab{
+      height: 34px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      &:hover{ background: rgba(255, 255, 255, 0.1); }
+      &.-active{ background: rgba(255, 255, 255, 0.22); }
+      // [claude comment] a folder whose nested folder is the one shown - in the colour of the open folder, so the whole path to it looks selected
+      &.-open{ background: rgba(255, 255, 255, 0.22); }
+      &.-all{ margin-left: auto; }
+      &.-drop-target{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
+      // [claude comment] a dragged folder goes before or after this tab - a line on that side
+      &.-drop-before::before, &.-drop-after::after{
+        content: '';
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        width: 3px;
+        border-radius: 2px;
+        background: rgba(106, 174, 255, 0.9);
+      }
+      &.-drop-before::before{ left: -5px; }
+      &.-drop-after::after{ right: -5px; }
+      &.-same-folder{ box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); cursor: not-allowed; }
+      position: relative;
+      .same-folder-hint{
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        z-index: 20;
+        padding: 6px 10px;
+        border-radius: 7px;
+        background: rgba(220, 70, 70, 0.85);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      &.-all, &.-pinned{
+        .same-folder-hint{ left: auto; right: 0; }
+      }
+      .focus-dot{
+        @include focusDot.focus-dot(7px);
+        display: inline-block;
+        margin-left: 7px;
+        vertical-align: middle;
+        position: relative;
+        top: -1px;
+      }
+      // [claude comment] a tab that opens a folder menu shows an arrow in place of its count on hover (and while its menu is open)
+      .count{
+        position: relative;
+        // [claude comment] the open folder's tab with no number shows its menu arrow all the time
+        &.-empty{
+          display: inline-flex;
+          justify-content: center;
+          width: 0.8em;
+          .menu-arrow{ position: static; display: flex; }
+        }
+        &.-due{ color: variables.$review-button-color; }
+        .menu-arrow{
+          position: absolute;
+          inset: 0;
+          display: none;
+          align-items: center;
+          justify-content: center;
+          color: #fff;
+        }
+      }
+      // [claude comment] only with a mouse - on a touch screen the count stays, and a tap on the open folder (the second of a double tap) opens its menu without it
+      @media(hover: hover){
+        &.-menu-tab:hover, &.-menu-tab[aria-expanded="true"]{
+          .count{ color: transparent; }
+          .menu-arrow{ display: flex; }
+        }
+      }
+      .count{
+        margin-left: 7px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.5);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    // [claude comment] when there's neither "All" nor a pinned folder to keep it there
+    .folder-menu-holder.-on-the-right{ margin-left: auto; }
+
+    .folder-menu-holder, .folder-tab-holder{
+      position: relative;
+      .folder-menu-button{
+        width: 36px;
+        height: 34px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        color: #fff;
+        font-size: 18px;
+        line-height: 1;
+        opacity: 0.55;
+        cursor: pointer;
+        &:hover, &[aria-expanded="true"]{ opacity: 1; background: rgba(255, 255, 255, 0.08); }
+      }
+      .folder-menu{
+        @include menu.menu-box;
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        min-width: 220px;
+        .question{
+          padding: 8px 12px 4px;
+          color: rgba(255, 255, 255, 0.6);
+          font-size: 13px;
+          line-height: 1.4;
+        }
+        .menu-heading{
+          padding: 8px 12px 4px;
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 11px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .separator{
+          height: 1px;
+          margin: 4px 6px;
+          background: rgba(255, 255, 255, 0.08);
+        }
+        button{
+          @include menu.menu-item;
+          white-space: nowrap;
+          &.danger-text{ color: #ff9a8f; }
+          &.toggle{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            .switch{
+              min-width: 40px;
+              padding: 3px 8px;
+              border-radius: 999px;
+              background: rgba(255, 255, 255, 0.1);
+              color: rgba(255, 255, 255, 0.6);
+              font-size: 12px;
+              text-align: center;
+              &.-on{ background: rgba(106, 174, 255, 0.35); color: #fff; }
+            }
+            // [claude comment] the same green dot the focused folder's tab has; a faint white one when the folder isn't focused
+            .focus-switch-dot{
+              width: 9px;
+              height: 9px;
+              margin-right: 4px;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.2);
+              &.-on{ background: focusDot.$green; }
+            }
+          }
+        }
+        .move-row{
+          display: flex;
+          gap: 2px;
+          button{
+            flex: 1;
+            text-align: left;
+            & + button{ text-align: right; }
+          }
+        }
+      }
+    }
+    // [claude comment] the pinned folder ("Books" on the user page) and "All" sit on the right
+    .folder-tab-holder{
+      position: relative;
+      &.-pinned{ margin-left: auto; }
+      &.-pinned + .folder-tab.-all{ margin-left: 0; }
+      .folder-menu{ right: auto; left: 0; }
+      &.-pinned .folder-menu{ left: auto; right: 0; }
+    }
+
+    // [claude comment] the user's folders wrap on the left; pinned folders, "All" and "⋯" stay on the right of the first line
+    &.-top{
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      .left-tabs{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 6px;
+        flex: 1;
+        min-width: 0;
+      }
+      .right-tabs{
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+      }
+    }
+
+    &.-nested{
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      .folder-tab, .folder-input{ height: 30px; }
+    }
+
+    .folder-input{
+      height: 34px;
+      width: 170px;
+      padding: 0 14px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      &:focus{ outline: none; border-color: #fff; }
+    }
+  }
+
+  // [claude comment] on a phone the tabs wrap onto several lines, so the ones kept on the right would leave gaps
+  @media(max-width: 1000px){
+    .folder-tabs{
+      .folder-tab.-all, .folder-tab-holder.-pinned, .folder-menu-holder.-on-the-right{ margin-left: 0; }
+    }
+  }
+
+  // [claude comment] on a phone: the open folder's name as the title of the courses, which opens a list of every folder; the "⋯" on the right
+  &.-phone{
+    margin-bottom: 22px;
+    .focus-dot{
+      @include focusDot.focus-dot(8px);
+      display: inline-block;
+      margin-left: 9px;
+      vertical-align: middle;
+      position: relative;
+      top: -2px;
+    }
+    .folder-tabs.-picker{
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 8px;
+      .picker-holder{
+        flex: 0 1 auto;
+        min-width: 0;
+        .folder-menu{ left: 0; right: auto; }
+      }
+      .folder-picker-button{
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        max-width: 100%;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: #fff;
+        font-family: inherit;
+        font-size: 26px;
+        font-weight: 400;
+        line-height: 1.3;
+        text-align: left;
+        cursor: pointer;
+        .name{
+          min-width: 0;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+        .chevron{
+          flex-shrink: 0;
+          font-size: 26px;
+          opacity: 0.5;
+          transition: transform 150ms, opacity 150ms;
+        }
+        &:hover .chevron{ opacity: 0.85; }
+        &[aria-expanded="true"] .chevron{ transform: rotate(180deg); opacity: 0.85; }
+      }
+      .picker-list{
+        min-width: 250px;
+        max-height: 70vh;
+        overflow-y: auto;
+        .picker-item{
+          display: flex;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          &.-active{ background: rgba(255, 255, 255, 0.12); }
+          &.-nested{
+            height: 34px;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 13px;
+            font-weight: 500;
+          }
+          .name{
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .count{
+            color: rgba(255, 255, 255, 0.45);
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            &.-due{ color: variables.$review-button-color; }
+          }
+        }
+      }
+      .folder-input{
+        flex: 1;
+        width: auto;
+        min-width: 0;
+      }
+    }
+  }
+}

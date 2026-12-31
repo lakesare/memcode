@@ -132,4 +132,3 @@ const search = (pages, query) => {
 };
 
 export { buildIndex, search };
-export default { buildIndex, search };

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import MyModel from '~/models/MyModel';
+import Icon from '~/components/Icon';
 
 class LearnAndReviewButtons extends React.Component {
   static propTypes = {
@@ -42,7 +43,7 @@ class LearnAndReviewButtons extends React.Component {
   renderNextDue = (nextDueDateIn) =>
     <div className="learn-and-review-buttons">
       <section className="amount-footer -next-due">
-        <i className="material-icons timer-icon">timer</i>
+        <Icon name="timer" className="timer-icon"/>
         {MyModel.nextDueDateInToString(nextDueDateIn)}
       </section>
     </div>

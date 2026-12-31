@@ -45,7 +45,7 @@ CREATE TABLE course (
   id SERIAL PRIMARY KEY,
   title VARCHAR NOT NULL CHECK (char_length(title) >= 2),
   description TEXT,
-  if_public BOOLEAN DEFAULT true,
+  if_public BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   duplicated_from_course_id INTEGER REFERENCES course (id) ON DELETE SET NULL DEFAULT NULL,
@@ -278,7 +278,6 @@ CREATE TABLE pdf_folder (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
   name VARCHAR NOT NULL,
-  is_default BOOLEAN NOT NULL DEFAULT false,
   position INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -288,6 +287,120 @@ ALTER TABLE pdf ADD COLUMN folder_id INTEGER REFERENCES pdf_folder (id) ON DELET
 
 -- [claude comment] colours given to page numbers in the reader's page grid, { "<page>": color }
 ALTER TABLE pdf ADD COLUMN page_colors JSONB NOT NULL DEFAULT '{}';
+
+-- [claude comment] what a book says about itself (metadata, first pages), read once when its title is being tidied
+ALTER TABLE pdf ADD COLUMN clues TEXT;
+
+-- [claude comment] epub marks and the reading position are stored against the book's text (chapter + character offsets), so they survive laying the book out for another screen or text size
+ALTER TABLE pdf_highlight ADD COLUMN anchor JSONB;
+ALTER TABLE pdf_bookmark ADD COLUMN anchor JSONB;
+ALTER TABLE pdf ADD COLUMN current_anchor JSONB;
+-- [claude comment] the page a book was made from, for books added by link
+ALTER TABLE pdf ADD COLUMN source_url TEXT;
+-- [claude comment] the page last looked at (of n_of_pages, both from the same layout), for the progress shown in the library
+ALTER TABLE pdf ADD COLUMN viewed_page INTEGER NOT NULL DEFAULT 1;
+-- [claude comment] the name format a book's title was made in ('manual' once edited by hand), and the format a user wants books named in
+ALTER TABLE pdf ADD COLUMN named_format TEXT;
+ALTER TABLE "user" ADD COLUMN book_name_format TEXT;
+-- [claude comment] the memcode course that "Add as flashcard" puts a book's flashcards into, made on the first one
+ALTER TABLE pdf ADD COLUMN course_id INTEGER REFERENCES course (id) ON DELETE SET NULL;
+-- [claude comment] where in a book each card added with "Add as flashcard" came from, for "All flashcards" - page and y (a fraction of the page's height), and for epubs anchor ({ c, o } in the book's text)
+CREATE TABLE pdf_flashcard (
+  id SERIAL PRIMARY KEY,
+  pdf_id INTEGER NOT NULL REFERENCES pdf (id) ON DELETE CASCADE,
+  problem_id INTEGER NOT NULL REFERENCES problem (id) ON DELETE CASCADE,
+  marked TEXT NOT NULL,
+  page INTEGER NOT NULL,
+  y REAL NOT NULL,
+  anchor JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX pdf_flashcard_pdf_id ON pdf_flashcard (pdf_id);
+-- [claude comment] the order of books in the library, set by dragging them - higher is nearer the top; a new book gets the current time, so it lands on top
+ALTER TABLE pdf ADD COLUMN position DOUBLE PRECISION NOT NULL DEFAULT extract(epoch from now());
+-- [claude comment] folders on /books can be nested, like the course folders - the folder this one is in (null for a top-level folder); nested folders show as a second row of tabs
+ALTER TABLE pdf_folder ADD COLUMN parent_id INTEGER REFERENCES pdf_folder (id) ON DELETE SET NULL;
+-- [claude comment] how many times the book's file was replaced by a new version (PdfFileApi's /:id/replace), so devices fetch the new file and lay it out again
+ALTER TABLE pdf ADD COLUMN file_version INTEGER NOT NULL DEFAULT 0;
+
+-- [claude comment] folders for the courses on a user's own page, and which folder each of the user's courses is in (no row, or a null folder, for "All")
+CREATE TABLE course_folder (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  -- [claude comment] the folder this one is nested in (null for a top-level folder); nested folders show as a second row of tabs
+  parent_id INTEGER REFERENCES course_folder (id) ON DELETE SET NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  -- [claude comment] a public folder (and the folders nested in it) has a page at /folders/:id that shows its public courses to anyone
+  if_public BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX course_folder_user_id ON course_folder (user_id);
+
+CREATE TABLE course_placement (
+  user_id INTEGER NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
+  course_id INTEGER NOT NULL REFERENCES course (id) ON DELETE CASCADE,
+  folder_id INTEGER REFERENCES course_folder (id) ON DELETE SET NULL,
+  PRIMARY KEY (user_id, course_id)
+);
+
+-- [claude comment] memcode's own analytics - one row per page view; visitor_id is a random id kept in the visitor's browser (no ip address, no cookies), user_id is set while they're signed in; referrer and utm_source are only set on the first page of a visit (if_visit_start)
+CREATE TABLE page_view (
+  id BIGSERIAL PRIMARY KEY,
+  visitor_id TEXT NOT NULL,
+  user_id INTEGER REFERENCES "user" (id) ON DELETE SET NULL,
+  path TEXT NOT NULL,
+  if_visit_start BOOLEAN NOT NULL DEFAULT false,
+  referrer TEXT,
+  utm_source TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX page_view_created_at ON page_view (created_at);
+CREATE INDEX page_view_visitor_id ON page_view (visitor_id);
+
+-- [claude comment] test drives (/courses/:id/review/simulated) - one row per run through a course, updated as flashcards are answered
+CREATE TABLE simulated_review (
+  id BIGSERIAL PRIMARY KEY,
+  session_id TEXT NOT NULL UNIQUE,
+  visitor_id TEXT NOT NULL,
+  user_id INTEGER REFERENCES "user" (id) ON DELETE SET NULL,
+  course_id INTEGER REFERENCES course (id) ON DELETE CASCADE NOT NULL,
+  n_of_flashcards INTEGER NOT NULL,
+  n_answered INTEGER NOT NULL DEFAULT 0,
+  if_finished BOOLEAN NOT NULL DEFAULT false,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX simulated_review_started_at ON simulated_review (started_at);
+CREATE INDEX simulated_review_visitor_id ON simulated_review (visitor_id);
+
+CREATE TABLE meresei_user (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE meresei_settings (
+  user_id INTEGER PRIMARY KEY REFERENCES meresei_user (id) ON DELETE CASCADE,
+  settings JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE meresei_wake_up (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES meresei_user (id) ON DELETE CASCADE,
+  woke_up_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, woke_up_at)
+);
+
+CREATE TABLE meresei_shared_calendar (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER REFERENCES meresei_user (id) ON DELETE CASCADE,
+  calendar JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
 -- Default category values
 INSERT INTO "public"."course_category_group" ("id", "name") VALUES

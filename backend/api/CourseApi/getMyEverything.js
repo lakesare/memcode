@@ -1,5 +1,6 @@
 import knex from '#~/db/knex.js';
 import { mustBeAuthenticated } from '#~/services/auth.js';
+import { publicUserJson } from '#~/services/publicUser.js';
 
 // [claude comment] row_to_json() keeps snake_case inside each nested object, and knex-stringcase only camelizes the top-level result keys - so course/author/courseCategory reach the frontend snake_cased, while repeatEveryHours next to them is camelCase
 const getMyEverything = async (request, response) => {
@@ -12,7 +13,7 @@ const getMyEverything = async (request, response) => {
   const courses = await knex('course')
     .select(
       knex.raw('row_to_json(course.*) AS course'),
-      knex.raw('row_to_json("user".*) AS author'),
+      knex.raw(`${publicUserJson} AS author`),
       knex.raw('row_to_json(course_category.*) AS course_category'),
       'courseUserIsLearning.repeatEveryHours'
     )

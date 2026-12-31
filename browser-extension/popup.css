@@ -1,0 +1,64 @@
+body{
+  margin: 0;
+  width: 320px;
+  background: #1f2340;
+  color: #fff;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+#popup{
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  column-gap: 12px;
+  align-items: start;
+  padding: 14px 16px 16px;
+}
+.icon{
+  width: 44px;
+  height: 44px;
+}
+.text{ min-height: 44px; }
+.state{
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.title{
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.title:empty{ display: none; }
+.error{
+  margin: 8px 0 0;
+  color: #ff9a8f;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.buttons{
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.buttons:not(:has(:not([hidden]))){ display: none; }
+.primary, .secondary{
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primary{ background: rgba(255, 255, 255, 0.16); color: #fff; }
+.primary:hover{ background: rgba(255, 255, 255, 0.24); }
+.secondary{ background: transparent; color: rgba(255, 255, 255, 0.75); }
+.secondary:hover{ color: #fff; }
+[hidden]{ display: none !important; }

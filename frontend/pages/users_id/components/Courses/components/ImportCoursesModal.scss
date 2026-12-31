@@ -1,0 +1,86 @@
+:local(.importCourses){
+  .standard-modal__main{
+    // [claude comment] the folder picker (FolderTabs) as a field: the chosen folder in a box, the list of folders under it - through its own classes, to outweigh the picker's title-sized look
+    .into-folder{
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 20px;
+      .label{ font-size: 13px; color: rgba(255, 255, 255, 0.7); }
+      > div{ margin-bottom: 0; }
+      .folder-tabs.-picker .picker-holder{
+        flex: 1;
+        .folder-picker-button{
+          width: 100%;
+          justify-content: space-between;
+          height: 40px;
+          padding: 0 10px 0 12px;
+          border: 1px solid rgba(255, 255, 255, 0.25);
+          border-radius: 6px;
+          font-size: 15px;
+          font-weight: 500;
+          &:hover{ border-color: rgba(255, 255, 255, 0.45); }
+          .chevron{ font-size: 20px; }
+        }
+        .picker-list{ width: 100%; }
+      }
+    }
+    .by, .categories{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      button{
+        height: 34px;
+        padding: 0 14px;
+        border: none;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        &:hover{ background: rgba(255, 255, 255, 0.1); }
+        &.-active{ background: rgba(255, 255, 255, 0.22); }
+        .count{ margin-left: 6px; color: rgba(255, 255, 255, 0.5); font-weight: 500; }
+      }
+    }
+    .categories{ margin-top: 14px; }
+
+    .title-start{
+      width: 100%;
+      margin-top: 14px;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      &:focus{ outline: none; border-color: rgba(255, 255, 255, 0.6); }
+    }
+
+    .matching{
+      max-height: 40vh;
+      margin: 14px 0 0;
+      padding: 0;
+      overflow-y: auto;
+      list-style: none;
+      li{
+        padding: 6px 2px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.85);
+      }
+    }
+
+    .buttons{
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      button:disabled{ opacity: 0.5; cursor: default; }
+    }
+  }
+}

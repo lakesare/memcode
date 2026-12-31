@@ -1,3 +1,5 @@
+@use '~/css/variables.scss';
+
 .react-select-container{
   *{
     cursor: pointer !important;
@@ -11,11 +13,11 @@
 
 .react-select{
   .react-select__control{
-    background-color: rgba(21, 23, 55, 0.48);
+    background-color: variables.$color-main-3;
     border-color: transparent;
   }
   .react-select__control--is-focused, .react-select__control--menu-is-open, .react-select__control:hover{
-    background-color: rgba(21, 23, 55, 0.664);
+    background-color: variables.$color-main-3-hover;
     border-color: transparent;
     box-shadow: none;
   }

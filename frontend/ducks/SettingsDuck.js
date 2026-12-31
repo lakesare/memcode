@@ -1,18 +1,14 @@
+import analytics from '~/services/analytics';
+
 const namespace = 'global.settings';
 
 const UPDATE_SETTING = `${namespace}.UPDATE_SETTING`;
 
-// Helper function for parsing localStorage values
-const parsePinnedCourseIdsFromLS = (pinnedCourseIds) => {
-  return pinnedCourseIds ? JSON.parse(pinnedCourseIds) : [];
-};
-
-// [claude comment] recomputes from localStorage (not just the value passed in) since 'followTheme' also depends on the theme setting
+// [claude comment] recomputes from localStorage (not just the value passed in) since the editor theme also depends on the theme setting - the bright theme always has bright flashcards, the dark theme has whichever the user picked
 const applyEditorThemeClass = () => {
   const theme = localStorage.getItem('theme') || 'dark';
-  const editorTheme = localStorage.getItem('editorTheme') || 'followTheme';
-  const ifBright = editorTheme === 'followTheme' ? theme === 'bright' : editorTheme === 'bright';
-  document.body.classList.toggle('-bright-editor-theme', ifBright);
+  const editorTheme = localStorage.getItem('editorTheme');
+  document.body.classList.toggle('-bright-editor-theme', theme === 'bright' || editorTheme === 'bright');
 };
 
 // Side effect functions for DOM manipulation
@@ -45,25 +41,32 @@ const sideEffects = {
 const initialState = {
   flashcardOrder: localStorage.getItem('flashcardOrder') === 'false' ? false : true,
   ifMonospace: localStorage.getItem('ifMonospace') === 'true' ? true : false,
-  pinnedCourseIds: parsePinnedCourseIdsFromLS(localStorage.getItem('pinnedCourseIds')),
   backgroundImage:
     (localStorage.getItem('backgroundImage') &&
     localStorage.getItem('backgroundImage') !== 'false') ?
       localStorage.getItem('backgroundImage') : false,
-  clozeDeletionMode: localStorage.getItem('clozeDeletionMode') === "clicking" ?
-    "clicking" : "typing",
+  // [claude comment] signed-out visitors (test drives) don't know the answers yet, so they click to reveal them unless they chose typing
+  clozeDeletionMode:
+    localStorage.getItem('clozeDeletionMode') ? (localStorage.getItem('clozeDeletionMode') === "clicking" ? "clicking" : "typing") :
+    localStorage.getItem('jwt') ? "typing" : "clicking",
   theme: localStorage.getItem('theme') || 'dark',
-  editorTheme: localStorage.getItem('editorTheme') || 'followTheme',
+  editorTheme: localStorage.getItem('editorTheme') === 'bright' ? 'bright' : 'followTheme',
   hideSocialButtons: localStorage.getItem('hideSocialButtons') === 'true' ? true : false,
-  focusedCategoryId: (() => {
-    const stored = localStorage.getItem('focusedCategoryId');
-    if (!stored || stored === 'null' || stored === 'undefined') {
-      return null;
-    }
-    const parsed = parseInt(stored, 10);
+  // [claude comment] the course folder reviews and the header's course list are narrowed to - set with "Focus on" in the folders menu of the user page
+  focusedFolderId: (() => {
+    const parsed = parseInt(localStorage.getItem('focusedFolderId'), 10);
     return isNaN(parsed) ? null : parsed;
   })(),
-  focusedSubstring: localStorage.getItem('focusedSubstring') || ''
+  // [claude comment] the folder /books opens on - set with "Focus" in its folders menu
+  focusedBookFolderId: (() => {
+    const parsed = parseInt(localStorage.getItem('focusedBookFolderId'), 10);
+    return isNaN(parsed) ? null : parsed;
+  })(),
+  // [claude comment] the one course reviews and the header's course list are narrowed to - set with "Focus" in the course's menu; replaces focusedFolderId while set
+  focusedCourseId: (() => {
+    const parsed = parseInt(localStorage.getItem('focusedCourseId'), 10);
+    return isNaN(parsed) ? null : parsed;
+  })()
 };
 
 // Reducer
@@ -81,14 +84,8 @@ const reducer = (state = initialState, action) => {
 // Action creators
 const getActions = (dispatch) => ({
   updateSetting: (key, value) => {
-    // Handle special cases for localStorage serialization
-    let storageValue = value;
-    if (key === 'pinnedCourseIds') {
-      storageValue = JSON.stringify(value);
-    }
-
     // Persist to localStorage
-    localStorage.setItem(key, storageValue);
+    localStorage.setItem(key, value);
 
     // Apply side effects if any
     if (sideEffects[key]) {
@@ -97,34 +94,14 @@ const getActions = (dispatch) => ({
 
     // Dispatch Redux action
     dispatch({ type: UPDATE_SETTING, payload: { key, value } });
+
+    if (!key.startsWith('focused')) analytics.event('changed setting', { key, value: typeof value === 'string' ? value.slice(0, 200) : value });
   },
 
   // Convenience methods for common operations
   toggleSetting: (key, currentValue) => {
     const actions = getActions(dispatch);
     actions.updateSetting(key, !currentValue);
-  },
-
-  addPinnedCourse: (courseId, currentIds) => {
-    const safeCurrentIds = Array.isArray(currentIds) ? currentIds : [];
-    const newIds = [...safeCurrentIds, courseId];
-
-    // Persist to localStorage
-    localStorage.setItem('pinnedCourseIds', JSON.stringify(newIds));
-
-    // Dispatch Redux action
-    dispatch({ type: UPDATE_SETTING, payload: { key: 'pinnedCourseIds', value: newIds } });
-  },
-
-  removePinnedCourse: (courseId, currentIds) => {
-    const safeCurrentIds = Array.isArray(currentIds) ? currentIds : [];
-    const newIds = safeCurrentIds.filter(id => id !== courseId);
-
-    // Persist to localStorage
-    localStorage.setItem('pinnedCourseIds', JSON.stringify(newIds));
-
-    // Dispatch Redux action
-    dispatch({ type: UPDATE_SETTING, payload: { key: 'pinnedCourseIds', value: newIds } });
   }
 });
 

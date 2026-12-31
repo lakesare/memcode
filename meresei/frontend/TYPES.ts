@@ -3,6 +3,7 @@ interface FormState {
   nOfHoursInDay: string;
   nOfMinutesInDay: string;
   wakingTime: string;
+  wakingDayOffset: number;
   paddingTop: string;
   paddingBottom: string;
   daysToGenerate: string;
@@ -33,6 +34,39 @@ interface TimeSlot {
 interface Cell {
   timeSlotId: number;
   dateSlotId: number;
+  ifFree?: boolean;
 }
 
-export type { FormState, Event, DateSlot, TimeSlot, Cell };
+interface Session {
+  token: string;
+  email: string;
+}
+
+interface WakeUp {
+  id: number;
+  wokeUpAt: string;
+}
+
+type Phase = 'morning' | 'day' | 'evening' | 'night';
+
+interface PersonalTime {
+  phase: Phase;
+  ifAwake: boolean;
+  ifPredicted: boolean;
+  wokeUpAt: Date;
+  sleepAt: Date;
+  wakeUpAt: Date;
+  hoursIntoDay: number;
+  hoursAsleep: number;
+  hoursLeft: number;
+  progress: number;
+}
+
+interface SharedCalendar {
+  formState: FormState;
+  clickedCells: Cell[];
+  startDate: string;
+  userTimezone: number;
+}
+
+export type { FormState, Event, DateSlot, TimeSlot, Cell, Session, WakeUp, SharedCalendar, Phase, PersonalTime };

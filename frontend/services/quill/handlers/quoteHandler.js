@@ -1,4 +1,4 @@
-function codeBlockHandler (range, context) {
+function quoteHandler (range, context) {
   if (context.format['blockquote']) {
     this.quill.formatLine(range, 'blockquote', false);
   } else {
@@ -7,4 +7,4 @@ function codeBlockHandler (range, context) {
   this.quill.setSelection(range);
 }
 
-export default codeBlockHandler;
+export default quoteHandler;

@@ -1,4 +1,5 @@
 @use '~/css/variables.scss';
+@use '~/css/menu.scss';
 
 $yellowish: rgb(247, 248, 228);
 
@@ -14,33 +15,14 @@ body{
   background: rgb(15, 17, 34);
 }
 body.-bright-theme{
-  background: rgb(242, 236, 233);
-}
-
-// Exclude articles pages from bright theme
-body.-bright-theme .-articles-page{
-  background: rgb(15, 17, 34) !important;
-}
-
-// Modal styles for bright theme
-.-bright-theme .sign-in-modal .standard-modal{
-  background: rgb(222, 204, 197);
-  .standard-modal__header{
-    background: rgb(222, 204, 197);
-    color: rgb(65, 52, 44);
-    text-align: center;
-  }
-  .standard-modal__main{
-    background: rgb(242, 236, 233);
-  }
+  background: rgb(235, 229, 217);
 }
 
 // Not using the body tag for the /courses/1490/review/print page (we have to manually assign .-bright-theme, and assigning it to the body is not that easy from inside the page)
-// Exclude articles pages from bright theme styles
-.-bright-theme :is(.-with-bg, .-without-bg):not(.-articles-page){
+.-bright-theme :is(.-with-bg, .-without-bg){
 
   .standard-navigation_and_courses .search-bar{
-    background-color: rgb(234, 225, 220);
+    background-color: rgb(224, 216, 200);
     border-radius: 7px !important;
   }
 
@@ -49,25 +31,25 @@ body.-bright-theme .-articles-page{
     .sign-in{
       padding: 0px 13px !important;
       height: 31px;
-      background: rgb(234, 225, 220);
+      background: rgb(224, 216, 200);
     }
-    a:hover, button:hover, a:focus, button:focus{
-      opacity: 1;
-      background: rgb(234, 225, 220) !important;
-    }
-    a, button{
+    > nav a, > nav button, .sign-in{
       font-weight: 600 !important;
+      &:hover, &:focus{
+        opacity: 1;
+        background: rgb(224, 216, 200) !important;
+      }
     }
   }
 
   .pagination{
-    .epsilon{ color: rgb(65, 52, 44); }
+    .epsilon{ color: rgb(42, 36, 32); }
     .page-n{
       border-radius: 8px;
-      color: rgb(65, 52, 44);
-      background: rgb(234, 225, 220);
+      color: rgb(42, 36, 32);
+      background: rgb(224, 216, 200);
       &.-current, &:hover{
-        background: rgba(214, 186, 175, 0.725) !important;
+        background: rgba(201, 188, 165, 0.725) !important;
       }
       a:hover, a:focus{
         background: none;
@@ -80,50 +62,48 @@ body.-bright-theme .-articles-page{
 
   div.title_and_sorting{
     .sort-by-dropdown-wrapper{
-      background-color: rgb(234, 225, 220);
+      background-color: rgb(224, 216, 200);
       border-radius: 7px !important;
-      color: rgb(65, 52, 44);
-      i{ color: rgb(65, 52, 44); }
+      color: rgb(42, 36, 32);
+      i{ color: rgb(42, 36, 32); }
     }
     .standard-tooltip{
-      background-color: rgb(234, 225, 220) !important;
-      color: rgb(65, 52, 44);
+      background-color: rgb(224, 216, 200) !important;
+      color: rgb(42, 36, 32);
       border-radius: 7px;
     }
   }
 
   header{
     .my-courses-dropdown{
-      background-color: rgb(234, 225, 220) !important;
+      background-color: rgb(224, 216, 200) !important;
       border-radius: 10px !important;
       .standard-input.-TextInput{
         background: transparent !important;
-        color: rgb(65, 52, 44) !important;
+        color: rgb(42, 36, 32) !important;
       }
-      .sync-button{
-        background: #d6baaf6b !important;
-        color: #684f4fa1;
-        &:hover{
-          background: #d6baafb9 !important;
-        }
+      // [claude comment] under a "Focused on" line a little lighter, so the two stand apart - a band across the dropdown, with square corners
+      .focus-line ~ .search-courses .standard-input.-TextInput{
+        background: rgba(255, 255, 255, 0.3) !important;
+        border-radius: 0 !important;
       }
       a.title{
-        background: rgba(157, 101, 101, 0.07);
+        background: transparent;
       }
       a.title .title{
         background: none !important;
-        color: rgb(65, 52, 44) !important;
+        color: rgb(42, 36, 32) !important;
       }
       .course-li.-review .action,
       .course-li.-learn .action{
         color: white !important;
       }
       .course-li.-next-due-date-in .action{
-        background: #d6baaf6b !important;
-        color: #684f4fa1;
+        background: rgba(201, 188, 165, 0.42) !important;
+        color: rgb(106, 94, 83);
       }
       .course-li.-next-due-date-in a:hover{
-        background: #d6baaf6b !important;
+        background: rgba(201, 188, 165, 0.42) !important;
       }
       a:hover{
         opacity: 1;
@@ -141,60 +121,59 @@ body.-bright-theme .-articles-page{
         }
         .action{ border-bottom-right-radius: 10px; }
       }
-      .course-li.-review a:hover { background: rgba(212, 85, 18, 0.33); }
-      .course-li.-learn a:hover { background: rgba(33, 165, 130, 0.42); }
-    }
+      .course-li.-review .action{ background: rgb(181, 83, 47); }
+      .course-li.-learn .action{ background: rgb(96, 125, 86); }
+      .course-li.-review a:hover { background: rgba(181, 83, 47, 0.33); }
+      .course-li.-learn a:hover { background: rgba(96, 125, 86, 0.42); }
 
-    .current-user .tippy-box{
-      background-color: rgb(234, 225, 220) !important;
-      border-radius: 10px !important;
-      color: rgb(65, 52, 44);
-    }
-    .notifications-dropdown{
-      .header{
-        border-bottom: 1px solid rgba(216, 179, 153, 0.15) !important;
-        div.title, .read-all-button{
-          font-weight: 700;
-          color: rgb(65, 52, 44);
-        }
-      }
-      .-already-read .circle{
-        background: rgba(157, 101, 101, 0.209);
-      }
-      li.-not-yet-read{
-        background: rgba(214, 186, 175, 0.5) !important;
-      }
-      li div.title span{
-        filter: brightness(0.45);
-      }
-      li i.fa{
-        filter: brightness(0.52);
-      }
-      li div.title{
-        color: rgb(65, 52, 44);
-      }
-      li a{
-        color: rgb(65, 52, 44) !important;
-        font-weight: 600;
-      }
-      div.created-at{
-        color: #684f4fa1;
+      .focus-line{
+        color: rgb(106, 94, 83);
+        .focus-dot::before{ background: rgb(96, 125, 86); }
+        button.focus-dot:hover, button.focus-dot:focus-visible{ background: rgba(96, 125, 86, 0.2); }
+        .unfocus-hint, .refocus{ color: rgb(96, 125, 86); }
+        &.-off .focus-dot::before{ background: rgba(42, 36, 32, 0.2); }
       }
     }
-    .notifications-toggler[aria-expanded="true"]{
-      background: rgb(234, 225, 220) !important;
-    }
-    // 10px to match CREATE / COURSES, which get it from .button.
-    .notifications-toggler{
-      border-radius: 10px;
-    }
+  }
 
+  .notifications-dropdown{
+    border-radius: 10px !important;
+    .header{
+      border-bottom: 1px solid rgba(216, 179, 153, 0.15) !important;
+      div.title, .read-all-button{
+        font-weight: 700;
+        color: rgb(42, 36, 32);
+      }
+    }
+    .-already-read .circle{
+      background: rgba(157, 101, 101, 0.209);
+    }
+    li.-not-yet-read{
+      background: rgba(201, 188, 165, 0.5) !important;
+    }
+    li div.title span{
+      filter: brightness(0.45);
+    }
+    li i.fa{
+      filter: brightness(0.52);
+    }
+    li div.title{
+      color: rgb(42, 36, 32);
+    }
+    li a{
+      color: rgb(42, 36, 32) !important;
+      font-weight: 600;
+    }
+    div.created-at{
+      color: rgb(106, 94, 83);
+    }
+    ul.notifications{ scrollbar-color: rgba(42, 36, 32, 0.25) transparent; }
   }
 
 
 
 
-  color: rgb(65, 52, 44);
+  color: rgb(42, 36, 32);
   font-family: 'Open Sans';
   font-weight: 400;
 
@@ -202,6 +181,15 @@ body.-bright-theme .-articles-page{
     font-family: 'Open Sans';
     font-weight: 600 !important;
   }
+  h1, .page-layout > .aside .username{
+    font-family: 'Fraunces', 'Literata', Georgia, serif;
+    font-weight: 600;
+    color: rgb(181, 83, 47);
+  }
+  .standard-course-card h2.title{
+    font-family: 'Fraunces', 'Literata', Georgia, serif;
+  }
+  .page-layout > .aside :is(.skills, .stats, .books, .books-hint) h1{ font-family: 'Open Sans'; }
   .button, input, textarea, select, button, label{
     font-family: 'Open Sans';
   }
@@ -215,11 +203,11 @@ body.-bright-theme .-articles-page{
   .category_and_author .category,
   .category_and_author .author,
   .course-stats .label,
+  .course-stats .number,
+  .meta-and-description,
   section.choose-type label,
   section.how-to-create label,
   section.how-to-create .shortcut,
-  .edit-button,
-  .invite-coauthor-button,
   .resume-learning-button,
   .how-to-create button{
     font-size: 11px !important;
@@ -240,31 +228,23 @@ body.-bright-theme .-articles-page{
       width: 104px;
     }
   }
-  // The stat itself is a number, not a label - it stays a step larger and untracked.
-  .course-stats .number{
-    font-size: 13px !important;
-    font-weight: 600;
-    letter-spacing: normal !important;
-  }
 
   .button.-orange,
   .resume-learning-button,
   .choose-type button,
   .how-to-create button,
-  .save-changes-button,
-  section.checkbox,
-  div.index{
-    background: rgb(212, 85, 18) !important;
+  .save-changes-button{
+    background: rgb(181, 83, 47) !important;
+  }
+  section.checkbox, div.index{
+    background: rgb(181, 83, 47) !important;
   }
 
   .button.link:hover,
-  .notifications-toggler:hover,
-  .edit-button:hover,
-  .invite-coauthor-button:hover,
   .more-button:hover,
   .course-categories-nav li a.name:hover,
   ul.categories > li a.cross:hover{
-    background: rgb(234, 225, 220) !important;
+    background: rgb(224, 216, 200) !important;
     opacity: 1 !important;
     border-radius: 10px;
   }
@@ -284,7 +264,7 @@ body.-bright-theme .-articles-page{
   .resume-learning-button:hover,
   .choose-type button:not(.-active):hover,
   button.reveal:hover{
-    background: rgb(221, 130, 83) !important;
+    background: rgb(199, 113, 79) !important;
     opacity: 1 !important;
     filter: none !important;
   }
@@ -293,7 +273,7 @@ body.-bright-theme .-articles-page{
   .save-changes-button:hover,
   section.checkbox:hover,
   .old-problem-wrapper.-not-checked > section.checkbox:hover{
-    background: #c04d10 !important;
+    background: rgb(156, 69, 38) !important;
     opacity: 1 !important;
     filter: none !important;
   }
@@ -302,8 +282,7 @@ body.-bright-theme .-articles-page{
     opacity: 1;
   }
 
-  .button.link,
-  .notifications-toggler{
+  .button.link{
     height: 31px;
     align-self: center;
   }
@@ -317,23 +296,25 @@ body.-bright-theme .-articles-page{
 
   // Hierarchy comes from colour, not weight, so the labels stay one visual family.
   .category_and_author .category,
-  .category_and_author .author{
-    color: rgb(118, 100, 86) !important;
+  .category_and_author .author,
+  .meta-and-description,
+  .course-stats{
+    color: rgb(106, 94, 83) !important;
   }
   header a.logo{
-    font-weight: 700 !important;
+    font-family: 'Fraunces', 'Literata', Georgia, serif;
+    font-weight: 600 !important;
+    text-transform: none;
+    @media(min-width: 440px){ font-size: 21px; }
   }
   strong, b{
     font-weight: 700;
   }
 
-  .notifications-toggler i, .next-review-time, section.whats-next > h2{
-    color: rgb(65, 52, 44) !important;
+  .next-review-time, section.whats-next > h2{
+    color: rgb(42, 36, 32) !important;
   }
 
-  section.title-and-buttons section.category_and_author{
-    border-left: 2px solid rgba(118, 100, 86, 0.8) !important;
-  }
   .standard-course-card .category{
     border-left: none !important;
     padding-left: 0 !important;
@@ -342,11 +323,11 @@ body.-bright-theme .-articles-page{
   section.how-to-create label, section.choose-type label, section.how-to-create .shortcut,
   .course-description  .placeholder,
   .wrapper .user .created-at{
-    color: rgb(118, 100, 86) !important;
+    color: rgb(106, 94, 83) !important;
   }
 
 
-  section.problems div.problem-wrapper > div.index{
+  div.index{
     color: white !important;
     font-weight: 700;
   }
@@ -367,7 +348,7 @@ body.-bright-theme .-articles-page{
   // }
 
   section.congratulations h2{
-    color: rgb(37, 176, 139);
+    color: rgb(96, 125, 86);
   }
 
   
@@ -375,10 +356,12 @@ body.-bright-theme .-articles-page{
     h2.group-name{
       font-weight: bold !important;
       background-image: none !important;
+      border-left-color: rgb(181, 83, 47) !important;
     }
+    ul.groups > li.group > ul.categories > li.-active a.name{ color: rgb(181, 83, 47) !important; }
     .amount-of-courses{
       // color: inherit;
-      color: rgb(118, 100, 86) !important;
+      color: rgb(106, 94, 83) !important;
     }
     li a.name:hover{
       opacity: 0.6;
@@ -389,22 +372,65 @@ body.-bright-theme .-articles-page{
     &:hover{ opacity: 0.7; }
   }
 
+  .standard-tooltip-button > i{ color: rgb(106, 94, 83); }
+  em.review{ color: rgb(181, 83, 47) !important; }
+  em.learn{ color: rgb(77, 106, 67) !important; }
+
   .flashcard-buttons button{
     color: white;
   }
 
+  // [claude comment] the lock notice of a private folder or course (LockedNotice)
+  .locked-notice{
+    border-color: rgba(42, 36, 32, 0.15);
+    background: rgb(224, 216, 200);
+    .notice-icon{ background: rgba(42, 36, 32, 0.1); color: rgb(42, 36, 32); }
+    .notice-description{ color: rgb(106, 94, 83); }
+    .notice-description a{ color: rgb(42, 36, 32); }
+  }
+
+  // [claude comment] the greys of the user page's courses (users_id Courses), as in its aside
+  .folder-bar{
+    .folder-stats, .public-note, .my-courses-link, .copy-link{ color: rgb(106, 94, 83); }
+    .my-courses-link:hover, .copy-link:hover{ color: rgb(21, 17, 14); }
+    // [claude comment] the weight of the note next to it, not the bright theme's bold buttons
+    .copy-link{ font-weight: 400; }
+  }
+  .page-layout .created-courses{
+    .empty, h1 .offline-message{ color: rgb(106, 94, 83); }
+  }
+
+  .folder-bar .learning-all{
+    color: rgb(77, 106, 67);
+    border-color: rgba(96, 125, 86, 0.5);
+  }
+
+  .sign-up-invitation{
+    h3{ color: rgb(42, 36, 32) !important; }
+    p{ color: rgb(106, 94, 83) !important; }
+  }
+
+  .folder-card{
+    background: rgb(244, 241, 234);
+    &:hover{ filter: none; background: rgb(214, 204, 185); }
+  }
+
+  .standard-course-card, .folder-card{
+    box-shadow: 0 0 0 1px rgb(211, 200, 182);
+  }
+  .folder-card .folder-icon{ color: rgb(181, 83, 47); }
   .standard-course-card{
-    background: rgb(254, 249, 246);
+    background: rgb(244, 241, 234);
     > .go{
       background: none !important;
     }
     &:hover, &.-focusable-link:hover{
-      background: rgb(250, 240, 235) !important;
+      background: rgb(214, 204, 185) !important;
       filter: none !important;
       opacity: 1 !important;
     }
     .go{
-      color: rgb(65, 52, 44);
+      color: rgb(42, 36, 32);
     }
   }
 
@@ -413,22 +439,16 @@ body.-bright-theme .-articles-page{
   }
 
   .wrapper{
-    .user, .skills, .stats{
-      background: rgb(238, 231, 227);
-      box-shadow: 0 1px 2px rgba(120, 96, 66, 0.06), 0 0 0 1px rgba(120, 96, 66, 0.1);
-    }
     .skill .progress-bar{
-      background: white !important;
-      box-shadow: 0 0 0 1px rgba(120, 96, 66, 0.12);
       transition: box-shadow 150ms ease-in-out;
       > div.inner{
         transition: width 400ms ease-in-out, background-color 150ms ease-in-out;
       }
     }
-    .skill:hover .progress-bar{
-      box-shadow: 0 0 0 1px rgba(24, 120, 94, 0.35);
+    .skill.-folder:hover .progress-bar{
+      box-shadow: 0 0 0 1px rgba(77, 106, 67, 0.35);
       > div.inner{
-        background-color: rgb(33, 165, 130);
+        background-color: rgb(96, 125, 86);
         background-image: none;
         box-shadow: none;
       }
@@ -436,60 +456,85 @@ body.-bright-theme .-articles-page{
   }
 
   .Subheader .buttons{
-    color: rgba(124, 106, 92, 0.85);
+    color: rgba(106, 94, 83, 0.85);
   }
   .randomize-button{
-    color: rgba(124, 106, 92, 0.85);
-    border: 1px solid rgba(124, 106, 92, 0.6);
+    color: rgba(106, 94, 83, 0.85);
+    border: 1px solid rgba(106, 94, 83, 0.6);
     opacity: 1;
   }
+
+  &.-with-bg .Subheader .buttons, &.-with-bg .randomize-button{ color: rgb(42, 36, 32); }
 
   button.bg-image-button, button.volume-button, .randomize-button{
     border-radius: 10px;
     &:hover{
       transition: background 60ms ease-in-out;
-      background: rgba(65, 52, 44, 0.1) !important;
-      color: rgb(65, 52, 44);
+      background: rgba(42, 36, 32, 0.1) !important;
+      color: rgb(42, 36, 32);
       opacity: 1;
     }
   }
   .randomize-button:hover{
-    border: 1px solid rgba(65, 52, 44, 0.5);
-  }
-  .toggle-button:hover .toggle-button-label-left{
-    &:after{
-      transition: background 60ms ease-in-out;
-      background: rgba(65, 52, 44, 0.1);
-      border-color: rgba(65, 52, 44, 0.5);
-    }
-    &:before{ background: rgba(65, 52, 44, 0.5); }
+    border: 1px solid rgba(42, 36, 32, 0.5);
   }
   .bg-button-dropdown{
-    color: rgb(65, 52, 44);
-    button{
-      background: rgba(65, 52, 44, 0.1);
-      color: rgb(65, 52, 44);
-      &:hover{
-        background: rgba(65, 52, 44, 0.17);
-        opacity: 1;
+    background-color: rgb(244, 241, 234);
+    box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
+    .elements{
+      .choice{
+        background: rgb(224, 216, 200);
+        button{
+          color: rgb(106, 94, 83);
+          &:hover{ background: none; color: rgb(21, 17, 14); }
+          &.-active, &.-active:hover{
+            background: rgb(246, 243, 236);
+            color: rgb(42, 36, 32);
+            box-shadow: 0 1px 2px rgba(42, 36, 32, 0.15);
+          }
+        }
       }
-      &.-active{
-        background: rgba(65, 52, 44, 0.28) !important;
+      .url-input{
+        background: rgb(229, 222, 208);
+        color: rgb(42, 36, 32);
+        &::placeholder{ color: rgb(125, 112, 99); opacity: 1; }
       }
-    }
-    input::placeholder{
-      color: rgba(65, 52, 44, 0.55);
-      opacity: 1;
     }
   }
-  .toggle-button-label-left{
-    &:after{ border-color: rgba(124, 106, 92, 0.6); }
-    &:before{ background: rgba(124, 106, 92, 0.6); }
+  .standard-course-card > div.main > div.learn-and-review-buttons > section.amount-footer{
+    &.-review, &.-learn{ color: white !important; }
+    &.-review{ background: rgb(181, 83, 47); }
+    &.-learn{ background: rgb(96, 125, 86); }
+    &.-next-due{
+      background: rgb(224, 216, 200);
+      color: rgb(106, 94, 83) !important;
+      i.timer-icon{ color: rgb(106, 94, 83) !important; }
+    }
+  }
+  .standard-course-card.-simple > section.total-amount-of-flashcards{
+    background: rgb(224, 216, 200);
+    color: rgb(106, 94, 83);
   }
 
-  section.amount-footer{
-    &.-review, &.-learn{ color: white !important; }
-    &.-next-due{ color: rgb(65, 52, 44) !important; }
+  .button.-to-review, .button.-purple, .button.-pink{ background: rgb(181, 83, 47); }
+  .button.-to-learn{ background: rgb(96, 125, 86); }
+
+  // [claude comment] the "⋯" of a course card and its menu, in the colours of the folder menus
+  .standard-course-card{
+    > .card-menu-button{
+      color: rgb(42, 36, 32);
+      &:hover, &[aria-expanded="true"]{ text-shadow: none; }
+    }
+    > .card-menu{
+      background: rgb(224, 216, 200);
+      box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
+      button{
+        color: rgb(42, 36, 32);
+        &:hover{ background: rgba(201, 188, 165, 0.55); }
+        .focus-switch-dot{ background: rgba(42, 36, 32, 0.1); }
+        .focus-switch-dot.-on{ background: rgb(96, 125, 86); }
+      }
+    }
   }
 
   div.learn-and-review-buttons a.link{
@@ -497,42 +542,50 @@ body.-bright-theme .-articles-page{
   }
 
   button.reveal{
-    background: #25b08b;
+    background: rgb(96, 125, 86);
   }
 
   nav > section.instructions em {
     font-weight: 600;
   }
 
-  .problem-wrapper-wrapper{
+  section.tab-content div.problem-wrapper-wrapper{
     .three-dots-menu{
-      border-radius: 50%;
-      background: rgba(214, 186, 175, 0.4196078431) !important;
-      color: rgba(104, 79, 79, 0.631372549);
       top: 7px; right: 7px;
       width: 21px; height: 21px;
+      border-radius: 50%;
+      background: transparent;
+      color: rgb(106, 94, 83);
+      opacity: 1;
       &:hover, &[aria-expanded=true]{
-        background: rgba(214, 186, 175, 0.7254901961) !important;
-        color: rgba(104, 79, 79, 0.8);
+        background: rgba(42, 36, 32, 0.12);
+        color: rgb(42, 36, 32);
       }
       @media(max-width: 600px){
         top: 3px; right: 2px;
         width: 23px; height: 23px;
       }
     }
+    .problem-wrapper.-learned + .three-dots-menu, .three-dots-menu:has(+ .problem-wrapper.-learned){
+      color: rgba(255, 255, 255, 0.85);
+      &:hover, &[aria-expanded=true]{ background: rgba(255, 255, 255, 0.2); color: white; }
+    }
+  }
+
+  .problem-wrapper-wrapper{
     .problem-wrapper{
-      background: rgb(234, 225, 220) !important;
-      border-radius: 22px !important;
+      background: rgb(224, 216, 200) !important;
+      border-radius: 14px !important;
       @media(max-width: 600px){
         border-radius: 12px !important;
       }
     }
   
     .problem-wrapper.-yet-to-learn:hover{
-      background: #25b08b70 !important;
+      background: rgba(96, 125, 86, 0.35) !important;
     }
     .problem-wrapper.-learned{
-      background: variables.$learn-button-color !important;
+      background: rgb(96, 125, 86) !important;
       &:hover{
         opacity: 1 !important;
       }
@@ -542,17 +595,20 @@ body.-bright-theme .-articles-page{
 
   ul.tab-links{
     li.-active{
-      background: rgba(30, 28, 28, 0.04);
+      background: rgb(224, 216, 200);
     }
     li.-not-active:hover{
-      background: rgba(30, 28, 28, 0.01);
+      background: rgb(229, 222, 208);
     }
   }
 }
 
-.-bright-theme :is(.-with-bg, .-without-bg):not(.-articles-page){
+.-bright-theme :is(.-with-bg, .-without-bg){
   // _________BORDER RADIUS_________
   .button{
+    border-radius: 10px !important;
+  }
+  .course-actions .learn-and-review-buttons .repetitions-due{
     border-radius: 10px !important;
   }
   .standard-course-card{
@@ -563,11 +619,19 @@ body.-bright-theme .-articles-page{
   }
 
   .audio-button{
-    border-radius: 10px !important;
+    top: 4px; right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50% !important;
   }
   .button.total-n-to-review-button{
     border-radius: 50% !important;
-    &.-zero.-not-loading{ background: #df9b6a4a !important; &:hover{ background: #df9b6a4a; } }
+    &.-not-loading:not(.-zero){ background: rgb(181, 83, 47) !important; }
+    &.-zero.-not-loading{ background: rgb(224, 216, 200) !important; }
   }
   input.answer-input{
     border-radius: 6px !important;
@@ -577,7 +641,7 @@ body.-bright-theme .-articles-page{
   section.choose-type button.button.-inlinedAnswers{ border-top-left-radius: 0px !important; border-top-right-radius: 0px !important; }
 
   section.checkbox, div.index{ border-radius: 7px !important; }
-  .old-problem-wrapper.-checked{ border-radius: 10px !important; }
+  .old-problem-wrapper.-checked{ border-radius: 10px !important; background: rgb(181, 83, 47) !important; }
   // _________________________________
 
   .course-actions h1.title a{
@@ -591,12 +655,22 @@ body.-bright-theme .-articles-page{
   header nav .link{
     font-weight: 600 !important;
   }
+  header :is(.link.create, .link.courses, .header-tools .tool)::before{
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  }
+  header nav .my-courses-toggler{
+    &[aria-expanded=true] .link.courses, &[aria-expanded=false] .link.courses:hover, .link.courses.-shining-back{
+      background: rgb(224, 216, 200) !important;
+      opacity: 1;
+      .button.total-n-to-review-button.-zero.-not-loading{ background: rgb(206, 194, 173) !important; }
+    }
+  }
 
   .ProblemBeingSolved{
     div.instructions{
-      em.review-emphasis{ color: rgb(24, 120, 94); font-weight: 600; }
+      em.review-emphasis{ color: rgb(77, 106, 67); font-weight: 600; }
       .rate-worse{ color: rgb(186, 58, 56) !important; }
-      .rate-better{ color: rgb(24, 120, 94) !important; }
+      .rate-better{ color: rgb(77, 106, 67) !important; }
       em.red-emphasis{ text-shadow: none !important; font-weight: 600; }
     }
     section.problem{
@@ -609,22 +683,22 @@ body.-bright-theme .-articles-page{
     div.inner{ height: 14px !important; }
 
     button.audio-button{
-      color: rgba(166, 163, 163, 0.79);
-      &:hover, &:focus {
-        color: rgba(166, 163, 163, 1);
-        background: rgba(100, 100, 100, 0.1);
+      color: rgb(150, 138, 125);
+      &:hover, &:focus-visible {
+        color: rgb(106, 94, 83);
+        background: rgb(229, 222, 208);
       }
     }
 
     section.problem.-withInlinedAnswers input.answer-input[data-answered='right'] {
       box-shadow: none;
-      border: 2px solid rgb(153, 233, 212);
-      background: rgb(175, 246, 227) !important;
-      color: rgb(65, 52, 44) !important;
+      border: 2px solid rgb(166, 184, 150);
+      background: rgb(213, 220, 199) !important;
+      color: rgb(42, 36, 32) !important;
     }
     .n-of-problems-left .inner{
       box-shadow: none;
-      background-color: #25b08b;
+      background-color: rgb(96, 125, 86);
     }
     .n-of-problems-left.-failed .inner{
       background-color: #d34242;
@@ -632,9 +706,13 @@ body.-bright-theme .-articles-page{
     .n-of-problems-left > .container > section{
       background: rgba(112, 111, 109, 0.07) !important;
     }
-    ul.stars > li > div.star{
-      box-shadow: none !important;
-      border-right: 1px solid rgba(255, 255, 255, 0.83);
+    ul.stars > li{
+      > div.star{
+        box-shadow: none !important;
+        border-right: 1px solid rgb(235, 229, 217);
+      }
+      &.-not-selected > div.star{ background: rgb(214, 204, 185); }
+      &.-selected > div.star{ background: rgb(132, 160, 117); }
     }
   }
   section.problem, .course-description-and-stats{
@@ -642,8 +720,8 @@ body.-bright-theme .-articles-page{
 
     &.-withInlinedAnswers{
       input.answer-input[data-answered='waiting']{
-        color: rgb(58, 47, 39) !important;
-        border: 2px solid #71e3c5 !important;
+        color: rgb(42, 36, 32) !important;
+        border: 2px solid rgb(166, 184, 150) !important;
         &:hover, &:focus{
           background: none !important;
         }
@@ -654,15 +732,15 @@ body.-bright-theme .-articles-page{
 
 body.-bright-theme .tippy-box:not(.bg-button-dropdown){
   &, &.-bright, &[data-theme='-bright'], &.-dark, &[data-theme='-dark']{
-    background-color: rgb(234, 225, 220);
-    color: rgb(65, 52, 44);
+    background-color: rgb(224, 216, 200);
+    color: rgb(42, 36, 32);
     > .tippy-arrow{
-      color: rgb(234, 225, 220);
+      color: rgb(224, 216, 200);
     }
   }
   .standard-tooltip-dropdown{
     li > button, li > a{
-      color: rgb(65, 52, 44) !important;
+      color: rgb(42, 36, 32) !important;
       .text{
         font-weight: 600;
       }
@@ -670,15 +748,1076 @@ body.-bright-theme .tippy-box:not(.bg-button-dropdown){
         opacity: 1;
       }
       &:hover{
-        color: rgb(26, 18, 13) !important;
+        color: rgb(21, 17, 14) !important;
         .comment{
-          color: rgb(65, 52, 44);
+          color: rgb(42, 36, 32);
         }
       }
     }
     .comment, .comment.-white{
-      color: rgb(118, 100, 86);
+      color: rgb(106, 94, 83);
       font-weight: 400;
+    }
+  }
+}
+
+body.-bright-theme .folder-courses-tippy{
+  a:hover{ background: rgba(42, 36, 32, 0.08); }
+  .open-folder{
+    color: rgb(106, 94, 83);
+    font-weight: 600;
+    letter-spacing: 0.8px;
+  }
+  .courses{
+    border-top-color: rgba(42, 36, 32, 0.12);
+    scrollbar-color: rgba(42, 36, 32, 0.25) transparent;
+    a.-current{ background: rgba(42, 36, 32, 0.12); }
+  }
+}
+
+// [claude comment] folder tabs (FolderTabs - the user page and /books) and the left column of the user page
+body.-bright-theme{
+  .folder-tabs{
+    .folder-tab{
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:hover{ background: rgb(214, 204, 185); }
+      // [claude comment] the open folder and the folders it is in dark, as they are light in the dark theme
+      &.-active, &.-open{
+        background: rgb(92, 74, 61);
+        color: rgb(244, 241, 234);
+        .count{ color: rgba(244, 241, 234, 0.75); }
+        .count.-due{ color: rgb(243, 176, 142); }
+        .count .menu-arrow{ color: rgb(244, 241, 234); }
+      }
+      &.-same-folder{ box-shadow: 0 0 0 2px rgba(42, 36, 32, 0.25); }
+      .count{ color: rgb(106, 94, 83); }
+      // [claude comment] through .count, to outweigh the component's white arrow
+      .count .menu-arrow{ color: rgb(42, 36, 32); }
+      .count.-due{ color: rgb(181, 83, 47); }
+      // [claude comment] the number makes way for the menu arrow on hover, as in the dark theme - repeated here to outweigh the colours above
+      @media(hover: hover){
+        &.-menu-tab:hover, &.-menu-tab[aria-expanded="true"]{
+          .count{ color: transparent; }
+        }
+      }
+    }
+    &.-nested{ border-top-color: rgba(42, 36, 32, 0.12); }
+    // [claude comment] the folder picker on a phone - through its holders, to outweigh the component's own selectors
+    &.-picker .picker-holder .folder-picker-button{
+      color: rgb(21, 17, 14);
+      .chevron{ color: rgb(42, 36, 32); }
+    }
+    &.-picker .folder-tab-holder.picker-holder .picker-list .picker-item{
+      &.-nested{ color: rgb(42, 36, 32); }
+      &.-active{ background: rgb(92, 74, 61); color: rgb(244, 241, 234); .count{ color: rgba(244, 241, 234, 0.75); } }
+      .count{ color: rgb(106, 94, 83); }
+      .count.-due{ color: rgb(181, 83, 47); }
+      &.-active .count.-due{ color: rgb(243, 176, 142); }
+    }
+    .folder-menu-holder .folder-menu .menu-heading{ color: rgb(106, 94, 83); }
+    // [claude comment] through the holders, to outweigh the component's own selectors
+    .folder-menu-holder .folder-menu-button{
+      color: rgb(42, 36, 32);
+      &:hover, &[aria-expanded="true"]{ background: rgb(224, 216, 200); }
+    }
+    .folder-menu-holder .folder-menu, .folder-tab-holder .folder-menu{
+      @include menu.bright-menu-box;
+      .question, .menu-note{ color: rgb(106, 94, 83); }
+      .separator{ background: rgba(42, 36, 32, 0.12); }
+      button{
+        @include menu.bright-menu-item;
+        &.danger-text{ color: rgb(170, 52, 44); }
+        // [claude comment] through .toggle, to outweigh the component's white switch
+        &.toggle .switch{
+          background: rgba(42, 36, 32, 0.1);
+          color: rgb(106, 94, 83);
+          &.-on{ background: rgba(96, 125, 86, 0.3); color: rgb(42, 36, 32); }
+        }
+        // [claude comment] the colour of the "Off" switch below it
+        &.toggle .focus-switch-dot{ background: rgba(42, 36, 32, 0.1); }
+        &.toggle .focus-switch-dot.-on{ background: rgb(96, 125, 86); }
+      }
+    }
+    .folder-input{
+      border-color: rgba(42, 36, 32, 0.35);
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:focus{ border-color: rgb(42, 36, 32); }
+    }
+  }
+
+  // [claude comment] the folder path of the user page on a computer (Courses' FolderPath)
+  .folder-path{
+    .pill{
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:hover, &.-open{ background: rgb(214, 204, 185); }
+      // [claude comment] the open folder dark, as it is light in the dark theme
+      &.-active{
+        background: rgb(92, 74, 61);
+        color: rgb(244, 241, 234);
+        .count{ color: rgba(244, 241, 234, 0.75); }
+        .count.-due{ color: rgb(243, 176, 142); }
+      }
+      &.-same-folder{ box-shadow: 0 0 0 2px rgba(42, 36, 32, 0.25); }
+      .count{ color: rgb(106, 94, 83); }
+      .count.-due{ color: rgb(181, 83, 47); }
+    }
+    .path-separator{ color: rgb(42, 36, 32); }
+    .menu-button{
+      color: rgb(42, 36, 32);
+      &:hover, &[aria-expanded="true"]{ background: rgb(224, 216, 200); }
+    }
+    .path-menu{
+      @include menu.bright-menu-box;
+      .question, .menu-heading{ color: rgb(106, 94, 83); }
+      .separator{ background: rgba(42, 36, 32, 0.12); }
+      button{
+        @include menu.bright-menu-item;
+        &.danger-text{ color: rgb(170, 52, 44); }
+        &.danger-text:hover{ background: rgba(170, 52, 44, 0.1); }
+        &.toggle .switch{
+          background: rgba(42, 36, 32, 0.1);
+          color: rgb(106, 94, 83);
+          &.-on{ background: rgba(96, 125, 86, 0.3); color: rgb(42, 36, 32); }
+        }
+        &.toggle .focus-switch-dot{ background: rgba(42, 36, 32, 0.1); }
+        &.toggle .focus-switch-dot.-on{ background: rgb(96, 125, 86); }
+      }
+    }
+    .folder-list .list-row{
+      &:hover, &.-context-menu-open{ background: rgba(201, 188, 165, 0.55); }
+      > button:hover{ background: transparent; }
+      .count{ color: rgb(106, 94, 83); }
+      .count.-due{ color: rgb(181, 83, 47); }
+      &.-active{
+        background: rgb(92, 74, 61);
+        > button{ color: rgb(244, 241, 234); }
+        .count{ color: rgba(244, 241, 234, 0.75); }
+        .count.-due{ color: rgb(243, 176, 142); }
+      }
+    }
+    .folder-input{
+      border-color: rgba(42, 36, 32, 0.35);
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:focus{ border-color: rgb(42, 36, 32); }
+    }
+    &.-sidebar{
+      .folder-list .separator{ background: rgba(42, 36, 32, 0.12); }
+      .folder-list .list-row{
+        .row-name{
+          color: rgb(42, 36, 32);
+          .count{ color: rgb(125, 112, 99); }
+        }
+        &:hover > .row-name, &.-context-menu-open > .row-name{ color: rgb(21, 17, 14); }
+        &.-active{
+          > .row-name{ color: rgb(244, 241, 234); }
+          > .row-name .count{ color: rgba(244, 241, 234, 0.75); }
+        }
+        .collapse-toggle{
+          color: rgb(106, 94, 83);
+          &:hover{ color: rgb(21, 17, 14); background: rgba(42, 36, 32, 0.08); }
+        }
+        &.-active .collapse-toggle{
+          color: rgba(244, 241, 234, 0.7);
+          &:hover{ color: rgb(244, 241, 234); background: rgba(244, 241, 234, 0.14); }
+        }
+      }
+    }
+  }
+
+  // [claude comment] the headings of the folders nested in the open one (users_id Courses, and /books - where "main .container.pdfs-page" outweighs the page's own main.main styles)
+  .nested-folder h2 button, main .container.pdfs-page .nested-folder h2 button{
+    font-family: 'Fraunces', 'Literata', Georgia, serif;
+    font-weight: 600;
+    color: rgb(106, 94, 83);
+    &:hover{ color: rgb(21, 17, 14); }
+    .count{ color: rgba(42, 36, 32, 0.45); }
+  }
+
+  .page-layout > .aside{
+    .books-hint p{ color: rgb(106, 94, 83); }
+    // [claude comment] "Edit · Notifications · Books" under the avatar (ProfileLinks)
+    .user .user-details nav{
+      > button, > a{
+        color: rgb(106, 94, 83);
+        &:hover{ color: rgb(21, 17, 14); }
+      }
+      .separator{ color: rgba(42, 36, 32, 0.35); }
+    }
+    .user .user-details .admin-links{
+      a{
+        color: rgb(106, 94, 83);
+        &:hover{ color: rgb(21, 17, 14); }
+      }
+      .separator{ color: rgba(42, 36, 32, 0.35); }
+    }
+    .books{
+      .book-stats{ color: rgb(106, 94, 83); .separator{ color: rgba(42, 36, 32, 0.35); } }
+      .open-books{ color: rgb(42, 36, 32); &:hover{ color: rgb(21, 17, 14); } }
+    }
+    .user, .skills, .stats, .books, .books-hint{
+      border-top-color: rgba(42, 36, 32, 0.12);
+      h1{ color: rgb(106, 94, 83); }
+    }
+    .skills .progress-bar{
+      background: rgba(42, 36, 32, 0.1) !important;
+      span.n-of-flashcards{ color: rgb(106, 94, 83); }
+      // [claude comment] one green, also on hover (where .wrapper .skill.-folder:hover would make it darker)
+      > div.inner{
+        background-color: rgb(132, 160, 117) !important;
+        background-image: none !important;
+        box-shadow: none !important;
+      }
+    }
+    .stats{
+      h1 .folder-name{ color: rgb(42, 36, 32); }
+      .flashcards-learned, ul.memory-levels{ color: rgb(106, 94, 83); }
+      .flashcards-learned .n, ul.memory-levels .percent{ color: rgb(42, 36, 32); }
+    }
+  }
+  .-with-bg .page-layout > .aside .stats :is(.flashcards-learned, ul.memory-levels){ color: rgb(42, 36, 32); }
+}
+
+// [claude comment] the dot of the focused folder - lighter on the open folder, which is dark
+body.-bright-theme{
+  .folder-tabs .focus-dot, .folder-path .focus-dot{ background: rgb(96, 125, 86); }
+  .folder-tabs :is(.folder-tab.-active, .folder-tab.-open, .picker-item.-active), .folder-path :is(.pill.-active, .list-row.-active){
+    .focus-dot{ background: rgb(166, 184, 150); }
+  }
+}
+
+// [claude comment] /books - "main" in the selector outweighs the page's own main.main styles
+body.-bright-theme main .container.pdfs-page{
+  .folders-drawer{ background: rgba(42, 36, 32, 0.05); }
+  .done-shelf{
+    &:hover{ background: rgba(42, 36, 32, 0.05); }
+    &.-active{
+      background: rgb(172, 190, 152);
+      .shelf-caption, .shelf-caption .count{ color: rgb(21, 17, 14); }
+    }
+    .shelf-board{ background: rgba(42, 36, 32, 0.3); }
+    .shelf-caption, .shelf-caption .count{ color: rgb(106, 94, 83); }
+  }
+  .top .top-actions .add-link, .top .top-actions .page-menu-holder .page-menu-button{
+    background: rgb(224, 216, 200);
+    color: rgb(42, 36, 32);
+    &:hover, &[aria-expanded="true"]{ background: rgba(201, 188, 165, 0.85); }
+  }
+  .page-menu{
+    background: rgb(244, 241, 234);
+    box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
+    button{
+      color: rgb(42, 36, 32);
+      &:hover{ background: rgba(201, 188, 165, 0.55); }
+      &.danger-text{ color: rgb(170, 52, 44); }
+      &.danger-text:hover{ background: rgba(170, 52, 44, 0.1); }
+      i{ color: rgb(106, 94, 83); }
+      &.danger-text i{ color: rgb(170, 52, 44); }
+      &.toggle .focus-switch-dot{ background: rgba(42, 36, 32, 0.15); }
+      &.toggle .focus-switch-dot.-on{ background: rgb(96, 125, 86); }
+    }
+    .separator{ background: rgba(42, 36, 32, 0.12); }
+    .question, .menu-heading{ color: rgb(106, 94, 83); }
+  }
+  .top .top-actions .upload{
+    background: rgb(92, 74, 61);
+    color: #fff;
+    &:hover{ background: rgb(112, 92, 77); }
+    &.-busy:hover{ background: rgb(92, 74, 61); }
+    &:focus-within{ outline-color: rgb(42, 36, 32); }
+  }
+  .link-form{
+    input{
+      border-color: rgba(42, 36, 32, 0.25);
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:focus{ border-color: rgba(42, 36, 32, 0.6); }
+    }
+    button{
+      background: rgb(92, 74, 61);
+      color: #fff;
+      &.cancel{
+        background: transparent;
+        color: rgb(106, 94, 83);
+        &:hover{ color: rgb(42, 36, 32); }
+      }
+    }
+  }
+  .top h1 .focus-dot{ background: rgb(96, 125, 86) !important; }
+  .error{ color: rgb(170, 52, 44); }
+
+  ul.pdfs li.pdf{
+    background: rgb(224, 216, 200);
+    &:hover{ background: rgba(201, 188, 165, 0.6); }
+    &.-done{
+      background: rgb(172, 190, 152);
+      &:hover{ background: rgb(160, 180, 139); }
+    }
+    &.-highlighted{ animation: book-highlight-bright 2.4s ease-out; }
+    .open .cover{ background: rgb(92, 74, 61); }
+    .open .info{
+      .rename-input{
+        border-color: rgba(42, 36, 32, 0.35);
+        background: rgb(244, 241, 234);
+        &:focus{ border-color: rgb(42, 36, 32); }
+      }
+      .source{ color: rgb(106, 94, 83); }
+      .bookmarks, .flashcards{ text-decoration-color: rgba(42, 36, 32, 0.35); }
+      .progress{
+        background: rgba(42, 36, 32, 0.12);
+        div{ background: rgba(42, 36, 32, 0.5); }
+      }
+    }
+    &.-done .open{
+      .cover{ background: rgb(77, 106, 67); }
+      .info{
+        .source{ color: rgb(58, 70, 50); }
+        .stats{ opacity: 0.8; }
+        .progress{
+          background: rgba(77, 106, 67, 0.25);
+          div{ background: rgb(77, 106, 67); }
+        }
+      }
+    }
+    .actions{
+      a, button{ background: rgba(42, 36, 32, 0.08); }
+      .menu-holder{
+        .menu-button{
+          background: transparent;
+          &:hover, &[aria-expanded="true"]{ background: rgba(42, 36, 32, 0.08); }
+        }
+        .book-menu{
+          background: rgb(244, 241, 234);
+          box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
+          button{
+            background: transparent;
+            color: rgb(42, 36, 32);
+            &:hover, &.-current{ background: rgba(201, 188, 165, 0.55); }
+            &.back{ color: rgb(106, 94, 83); }
+            i{ color: rgb(106, 94, 83); }
+            &.mark-done{
+              .done-check i{ color: rgb(77, 106, 67); }
+              .done-check:empty::before{ box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.4); }
+              &[aria-checked="true"]{
+                background: rgb(172, 190, 152);
+                &:hover{ background: rgb(160, 180, 139); }
+              }
+            }
+            &.danger-text{ color: rgb(170, 52, 44); }
+            &.danger-text i{ color: rgb(170, 52, 44); }
+            &.danger-text:hover{ background: rgba(170, 52, 44, 0.1); }
+          }
+        }
+      }
+      .confirm .cancel{ background: rgba(42, 36, 32, 0.08); }
+      .danger{ background: rgba(220, 70, 70, 0.85); color: #fff; }
+    }
+  }
+}
+
+@keyframes book-highlight-bright{
+  0%, 40%{ background: rgba(106, 174, 255, 0.35); box-shadow: 0 0 0 2px rgba(106, 174, 255, 0.7); }
+  100%{ background: rgb(224, 216, 200); box-shadow: 0 0 0 2px transparent; }
+}
+
+// [claude comment] the user page with no courses yet, and its "Books" hint
+body.-bright-theme main .page-layout{
+  .no-courses .button.-white, .books-hint .button.-white{
+    background: rgb(224, 216, 200);
+    color: rgb(42, 36, 32);
+    &:hover{ background: rgba(201, 188, 165, 0.85); }
+  }
+}
+
+body.-bright-theme{
+  .header-tools{
+    background: rgb(224, 216, 200);
+    .tool{
+      color: rgb(42, 36, 32);
+      &:hover, &:focus-visible{ background: rgb(211, 200, 182); }
+    }
+  }
+
+  .current-user{
+    .avatar-and-count .amount-of-new-notifications{
+      box-shadow: 0 0 0 2px rgb(235, 229, 217);
+    }
+  }
+
+  .standard-settings-modal{
+    .standard-modal__header{
+      border-bottom-color: rgba(42, 36, 32, 0.1);
+    }
+    .group .group-title{
+      font-weight: 700;
+      color: rgb(106, 94, 83);
+    }
+    .settings{
+      background: rgb(244, 241, 234);
+      box-shadow: 0 0 0 1px rgba(42, 36, 32, 0.06);
+      .setting{
+        & + .setting{ border-top-color: rgba(42, 36, 32, 0.08); }
+        .name_and_hint{
+          .name{
+            font-weight: 600;
+            color: rgb(42, 36, 32);
+          }
+          .hint{ color: rgb(106, 94, 83); }
+        }
+        .text-input{
+          background: rgba(42, 36, 32, 0.07);
+          color: rgb(42, 36, 32);
+          &::placeholder{ color: rgba(42, 36, 32, 0.45); }
+          &:focus{ box-shadow: inset 0 0 0 1px rgba(42, 36, 32, 0.3); }
+        }
+        .choice{
+          background: rgba(42, 36, 32, 0.07);
+          button{
+            font-weight: 600;
+            color: rgb(106, 94, 83);
+            &:hover{ color: rgb(21, 17, 14); }
+            &:focus-visible{ box-shadow: inset 0 0 0 1px rgba(42, 36, 32, 0.4); }
+            &.-active{
+              background: rgb(246, 243, 236);
+              color: rgb(42, 36, 32);
+              box-shadow: 0 1px 2px rgba(42, 36, 32, 0.15);
+            }
+          }
+        }
+        input[role=switch]{
+          background: rgba(42, 36, 32, 0.2);
+          &:checked{ background: rgb(96, 125, 86); }
+          &:focus-visible{ box-shadow: 0 0 0 2px rgba(42, 36, 32, 0.4); }
+        }
+      }
+    }
+  }
+
+  .offline-settings{
+    .status .counts, .background-hint, .queued-changes {
+      color: rgb(106, 94, 83);
+    }
+    .progress .progress-label {
+      .failed { color: rgb(106, 94, 83); }
+      .pause-button {
+        background: rgba(42, 36, 32, 0.08);
+        color: rgb(42, 36, 32);
+      }
+    }
+    .notices .notice {
+      background: rgb(244, 241, 234);
+      box-shadow: 0 0 0 1px rgba(42, 36, 32, 0.06);
+      .text a { color: rgb(42, 36, 32); }
+      .dismiss-button {
+        color: rgba(42, 36, 32, 0.5);
+        &:hover { color: rgb(21, 17, 14); }
+      }
+    }
+    .error { color: rgb(186, 58, 56); }
+  }
+
+  .welcome-page{
+    // [claude comment] the colour the header has on the other pages, but solid, so the GitHub ribbon doesn't show through it
+    header{ background: rgb(235, 229, 217) !important; }
+
+    .-glow{
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.9), 0 0 50px rgba(181, 83, 47, 0.22);
+    }
+    section.article-headings h2.more{
+      .with-formatting{ color: rgb(77, 106, 67); }
+      .with-images{ color: rgb(206, 64, 128); }
+      .with-sound{ color: rgb(196, 132, 0); }
+    }
+
+    .feature-list .feature-box{
+      background: rgb(244, 241, 234);
+      box-shadow: 0 0 0 1px rgba(42, 36, 32, 0.06);
+      .image{
+        i{
+          color: rgb(42, 36, 32);
+          text-shadow: none !important;
+        }
+        svg{ filter: none; }
+      }
+      &.formulas{ i, h5{ color: rgb(13, 148, 136); } }
+      &.sound{ i, h5{ color: rgb(52, 92, 220); } }
+      &.gifs{ i, h5{ color: rgb(196, 72, 96); } }
+      &.creations, &.offline{ i, h5{ color: rgb(46, 150, 72); } }
+      &.comfortable{ i, h5{ color: rgb(26, 128, 190); } }
+      &.open-source{
+        i, h5{ color: rgb(146, 82, 214); }
+        a{ color: rgb(170, 60, 190); }
+      }
+      &.algorithm{ i, h5{ color: rgb(206, 50, 160); } }
+    }
+
+    section.two-types-of-flashcards ol li{
+      background: rgb(244, 241, 234);
+      box-shadow: 0 0 0 1px rgba(42, 36, 32, 0.06);
+      div.instruction.-top{
+        background: rgb(181, 83, 47);
+        color: white;
+      }
+      div.instruction.-bottom{
+        background: none;
+        border-top: 1px solid rgba(42, 36, 32, 0.08);
+        color: rgb(90, 74, 62);
+      }
+    }
+
+    section.creation{
+      section.problem .ql-editor:focus{ background: rgb(246, 243, 236); }
+      .new-problem > section.choose-type > label{ color: rgb(106, 94, 83); }
+    }
+
+    section.courses{
+      .more-courses-link a{ color: rgb(77, 106, 67); }
+      .list-of-courses .standard-course-card:hover{ background: rgb(214, 204, 185); }
+    }
+  }
+
+  .standard-article-formatting{
+    color: rgb(42, 36, 32);
+    mark{ color: rgb(181, 83, 47); }
+  }
+
+  .tippy-box.standard-menu-tooltip{
+    @include menu.bright-menu-box;
+  }
+  .standard-menu li > button, .standard-menu li > a{
+    @include menu.bright-menu-item;
+    // [claude comment] outweighs the options' inline colors
+    color: rgb(42, 36, 32) !important;
+    .text{
+      font-weight: 600;
+    }
+    .comment{
+      color: rgb(106, 94, 83);
+      font-weight: 400;
+    }
+    &.item{ font-weight: 500; i{ color: rgb(106, 94, 83); } }
+  }
+  .standard-menu{
+    .separator{ background: rgba(42, 36, 32, 0.12); }
+    .focus-switch-dot{ background: rgba(42, 36, 32, 0.15); &.-on{ background: rgb(96, 125, 86); } }
+  }
+
+  main.comparison-page{
+    --text:         rgb(42, 36, 32);
+    --text-strong:  rgb(38, 29, 24);
+    --muted:        rgb(106, 94, 83);
+    --accent:       rgb(181, 83, 47);
+    --border:       rgba(106, 94, 83, 0.18);
+    --card-bg:      rgb(244, 241, 234);
+    --card-border:  rgba(106, 94, 83, 0.18);
+    --rating:       rgb(181, 83, 47);
+    --tile-bg:      rgb(235, 229, 217);
+  }
+
+  section.course-actions > section.title-and-buttons > .container > .buttons > .learn-and-review-buttons{
+    .save-progress-button{ color: rgb(77, 106, 67); }
+    .start-over-button{
+      color: rgb(106, 94, 83);
+      &:hover{ color: rgb(21, 17, 14); }
+    }
+  }
+
+  section.course-actions > section.course-description-and-stats > .container > .meta-and-description > .course-description .ql-snow.ql-container > .ql-editor{
+    strong, em{
+      color: inherit !important;
+    }
+    strong, b{
+      font-weight: 700;
+    }
+    pre.ql-syntax, .ql-code-block-container, code, code *{
+      background: rgb(229, 222, 208) !important;
+      color: rgb(90, 74, 62) !important;
+    }
+    blockquote, [data-quote]{
+      background: rgba(120, 96, 66, 0.05) !important;
+      box-shadow: -1px 0 0 rgba(120, 96, 66, 0.2);
+    }
+    .ql-code-block-container:has(> [data-quote]){
+      background: linear-gradient(rgb(229, 222, 208), rgb(229, 222, 208)) padding-box, rgba(120, 96, 66, 0.05) border-box !important;
+      box-shadow: -1px 0 0 rgba(120, 96, 66, 0.2);
+      > [data-quote]{
+        background: none !important;
+        box-shadow: none;
+      }
+    }
+  }
+}
+
+// [claude comment] popups (standard-modal) - rendered at the end of the body, so the page's own bright styles above don't reach them
+body.-bright-theme .ReactModal__Content .standard-modal{
+  &, h2, h3, button, input, textarea, label, .button{ font-family: 'Open Sans'; }
+  background: rgb(235, 229, 217);
+  color: rgb(42, 36, 32);
+  border-radius: 10px;
+  .standard-modal__header, .standard-modal__main{ background: transparent; }
+  .standard-modal__header:has(.standard-tab-navigation){ border-bottom-color: rgb(211, 200, 182); }
+  h2.standard-modal__title{
+    font-family: 'Fraunces', 'Literata', Georgia, serif;
+    font-weight: 600;
+    color: rgb(181, 83, 47);
+  }
+  .standard-modal__description{ color: rgb(106, 94, 83); }
+
+  .standard-tab-navigation > button{
+    background: none;
+    font-weight: 600;
+    color: rgb(106, 94, 83);
+    &:hover{ color: rgb(21, 17, 14); }
+    &.-selected{
+      border-bottom-color: rgb(181, 83, 47);
+      color: rgb(42, 36, 32);
+    }
+    .notice-dot{ background: rgb(181, 83, 47); }
+  }
+
+  .button{
+    border-radius: 10px;
+    font-weight: 600;
+    &.-purple, &.-pink, &.-orange{ background: rgb(181, 83, 47); }
+    &.-purple:hover, &.-pink:hover, &.-orange:hover{ background: rgb(156, 69, 38); }
+    &.-red{ background: rgb(170, 52, 44); }
+    &.-white{
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:hover{ background: rgb(214, 204, 185); }
+    }
+  }
+
+  .standard-form.-bordered{ background: transparent; }
+  .standard-form .form-line{
+    > label{
+      font-weight: 600;
+      color: rgb(42, 36, 32);
+    }
+    > div.input-and-validation-error > div.validation-error{
+      background: rgba(170, 52, 44, 0.1);
+      color: rgb(170, 52, 44);
+    }
+  }
+  // [claude comment] every form field looks the same: text, description, select and folder picker
+  .standard-input.-TextInput, .standard-input.-EditorTextarea.quill .ql-editor{
+    border-radius: 6px;
+    background: rgb(246, 243, 236);
+    color: rgb(42, 36, 32);
+    font-size: 15px;
+    box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+    &:hover{ box-shadow: inset 0 0 0 1px rgb(190, 176, 154); }
+    &:focus{ box-shadow: inset 0 0 0 1px rgb(106, 94, 83); }
+    &::placeholder{ color: rgb(150, 138, 125); }
+  }
+  .standard-input.-TextInput{
+    height: 40px;
+    padding: 0 16px;
+  }
+  .standard-input.-EditorTextarea.quill{
+    > .ql-toolbar{
+      border-radius: 6px 6px 0 0;
+      background: rgb(224, 216, 200);
+      box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+      .ql-stroke{ stroke: rgb(106, 94, 83); }
+      .ql-fill, .ql-stroke.ql-fill{ fill: rgb(106, 94, 83); }
+    }
+    > .ql-container > .ql-editor{ padding: 10px 16px; }
+    > .ql-toolbar + .ql-container > .ql-editor{
+      @media(min-width: 551px){
+        margin-top: -1px;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+      }
+    }
+    > .ql-container > .ql-editor p{ color: inherit !important; }
+  }
+
+  .react-select{
+    .react-select__control{
+      min-height: 40px;
+      border: none;
+      border-radius: 6px;
+      background-color: rgb(246, 243, 236);
+      font-size: 15px;
+      box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+      &:hover{ box-shadow: inset 0 0 0 1px rgb(190, 176, 154); }
+      &.react-select__control--is-focused, &.react-select__control--menu-is-open{ box-shadow: inset 0 0 0 1px rgb(106, 94, 83); }
+    }
+    .react-select__value-container{ padding: 0 16px; }
+    .react-select__single-value, .react-select__input, .react-select__input-container, .react-select__placeholder{ margin: 0; }
+    .react-select__single-value, .react-select__input, .react-select__input-container{ color: rgb(42, 36, 32); }
+    .react-select__placeholder{ color: rgb(150, 138, 125); }
+    .react-select__menu{
+      border-radius: 6px;
+      background-color: rgb(244, 241, 234);
+      font-size: 15px;
+      box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
+    }
+    .react-select__option{ padding: 8px 16px; color: rgb(42, 36, 32); }
+    .react-select__option--is-focused{ background-color: rgb(224, 216, 200); }
+    .react-select__option--is-selected, .react-select__option:active{ background-color: rgb(214, 204, 185); }
+    .react-select__indicator-separator{ display: none; }
+    .react-select__indicator{ padding: 8px 12px; svg{ width: 16px; height: 16px; } }
+    .react-select__indicator, .react-select__indicator:hover{ color: rgb(106, 94, 83) !important; }
+  }
+
+  .folder-tabs.-picker .picker-holder .folder-picker-button, form.standard-form .form-line.-folder .folder-tabs.-picker .picker-holder .folder-picker-button{
+    height: 40px;
+    padding: 1px 10px 0 16px;
+    border: none;
+    border-radius: 6px;
+    background: rgb(246, 243, 236);
+    color: rgb(42, 36, 32);
+    font-size: 15px;
+    font-weight: 400;
+    box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+    &:hover{ box-shadow: inset 0 0 0 1px rgb(190, 176, 154); }
+    &:focus, &[aria-expanded="true"]{ box-shadow: inset 0 0 0 1px rgb(106, 94, 83); }
+    .chevron{ padding: 0; color: rgb(106, 94, 83); }
+  }
+
+  .standard-table{
+    thead{ border-bottom-color: rgb(211, 200, 182); }
+    tbody tr:nth-child(2n){ background: rgba(42, 36, 32, 0.03); }
+    tbody tr:nth-child(2n+1){ background: rgba(42, 36, 32, 0.06); }
+  }
+
+  .loading.-failure{
+    background: rgba(170, 52, 44, 0.1);
+    color: rgb(170, 52, 44);
+  }
+
+  .file-drop-area, .drop-area{
+    border-color: rgb(190, 176, 154);
+    color: rgb(106, 94, 83);
+    &:hover, &:focus-within{ border-color: rgb(181, 83, 47); }
+    .message{ color: rgb(106, 94, 83); }
+    &.-dragging-over{
+      border-color: rgb(181, 83, 47);
+      background: rgba(181, 83, 47, 0.1);
+      color: rgb(42, 36, 32);
+    }
+  }
+
+  .sign-in-buttons .sign-in.button{
+    &.-gmail{ background: rgb(181, 83, 47); }
+    &.-github{ background: rgb(92, 74, 61); }
+    &.-username{ background: rgb(96, 125, 86); }
+  }
+
+  // [claude comment] Account
+  .manage-tab{
+    .delete-account-title{ color: rgb(170, 52, 44); }
+    .delete-account-description{ color: rgb(106, 94, 83); }
+  }
+
+  // [claude comment] Edit course: Sharing tab, and deleting the course
+  .setting + .setting, .setting + .save-row{ border-top-color: rgb(211, 200, 182); }
+  .note{ color: rgb(106, 94, 83); }
+  .save-row .saved{ color: rgb(77, 106, 67); }
+  .choices .choice{
+    border-color: rgb(211, 200, 182);
+    background: rgb(244, 241, 234);
+    color: rgb(42, 36, 32);
+    .choice-description{ color: rgb(106, 94, 83); }
+    &:hover{
+      border-color: rgb(181, 83, 47);
+      background: rgba(181, 83, 47, 0.07);
+      .choice-icon{ color: rgb(181, 83, 47); }
+    }
+  }
+  .save-row .effects{ background: rgba(181, 83, 47, 0.08); }
+  .uses{
+    border-radius: 0 0 10px 10px;
+    background: rgb(226, 218, 203);
+    .copy-button{
+      background: rgb(246, 243, 236);
+      color: rgb(42, 36, 32);
+      box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+      &:hover{ background: rgb(255, 253, 248); }
+    }
+  }
+  .coauthors{
+    ul.people li{
+      .role{ color: rgb(106, 94, 83); }
+      .remove-button{ color: rgb(170, 52, 44); }
+    }
+    .add-coauthor{
+      .react-select__control{
+        border-color: rgb(211, 200, 182) !important;
+        background: rgb(246, 243, 236) !important;
+        &.react-select__control--is-focused{ border-color: rgb(181, 83, 47) !important; }
+      }
+      .react-select__placeholder{ color: rgb(150, 138, 125) !important; }
+      .react-select__input-container, .react-select__input{ color: rgb(42, 36, 32) !important; }
+      .react-select__menu{ background: rgb(244, 241, 234) !important; box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2) !important; }
+      .react-select__option{
+        &.react-select__option--is-focused{ background: rgb(224, 216, 200) !important; }
+        .right{ color: rgb(42, 36, 32); }
+      }
+      .react-select__menu-notice{ color: rgb(106, 94, 83) !important; }
+    }
+  }
+  .standard-form .save-row .delete-link{
+    color: rgb(170, 52, 44);
+    font-weight: 600;
+    opacity: 1;
+    &:hover{ color: rgb(134, 38, 32); text-decoration: underline; }
+  }
+  .delete-course{
+    border-color: rgba(170, 52, 44, 0.3);
+    background: rgba(170, 52, 44, 0.07);
+  }
+  .public-folder-modal .explanation, .explanation, .cancel-button{ color: rgb(106, 94, 83); }
+  .cancel-button:hover{ color: rgb(21, 17, 14); }
+
+  // [claude comment] Edit course: Import/Export tab
+  .tab-import-export .kinds, .visibility .options{
+    background: rgb(224, 216, 200);
+    button{
+      font-weight: 600;
+      color: rgb(106, 94, 83);
+      &:hover{ color: rgb(21, 17, 14); }
+      &.-active{
+        background: rgb(246, 243, 236);
+        color: rgb(42, 36, 32);
+        box-shadow: 0 1px 2px rgba(42, 36, 32, 0.15);
+        i{ color: rgb(181, 83, 47); }
+      }
+    }
+  }
+  .tab-import-export{
+    textarea{
+      background: rgb(246, 243, 236) !important;
+      color: rgb(42, 36, 32);
+      box-shadow: inset 0 0 0 1px rgb(211, 200, 182);
+      &::placeholder{ color: rgb(150, 138, 125); }
+    }
+    .example .lines{ background: rgb(226, 218, 203); }
+    .copy-instructions-button{
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:hover{ background: rgb(214, 204, 185); }
+    }
+    .parsing-errors{ color: rgb(170, 52, 44); }
+    .export-note{ color: rgb(106, 94, 83); }
+    .button.-blue{ background: rgb(92, 74, 61); }
+  }
+  .error{ color: rgb(170, 52, 44); }
+
+  // [claude comment] My learning
+  .validation-error, .reset-warning{ color: rgb(170, 52, 44); }
+  .setting-button{
+    background: rgb(224, 216, 200);
+    color: rgb(42, 36, 32);
+    font-weight: 600;
+    &:hover{ background: rgb(214, 204, 185); }
+    &.-danger{ color: rgb(170, 52, 44); }
+    &.-confirm, &.-confirm:hover{ background: rgb(181, 83, 47); color: white; }
+    &.-confirm.-danger, &.-confirm.-danger:hover{ background: rgb(170, 52, 44); }
+  }
+  .reset-warning{ background: rgba(170, 52, 44, 0.08); }
+
+  // [claude comment] Bulk import courses
+  .into-folder .label{ color: rgb(106, 94, 83); }
+  .by, .categories{
+    button{
+      background: rgb(224, 216, 200);
+      color: rgb(42, 36, 32);
+      &:hover{ background: rgb(214, 204, 185); }
+      &.-active{ background: rgb(92, 74, 61); color: rgb(244, 241, 234); .count{ color: rgba(244, 241, 234, 0.75); } }
+      .count{ color: rgb(106, 94, 83); }
+    }
+  }
+  .title-start, .custom-format{
+    height: 40px;
+    padding: 0 16px;
+    border-color: rgb(211, 200, 182);
+    border-radius: 6px;
+    font-size: 15px;
+    background: rgb(246, 243, 236);
+    color: rgb(42, 36, 32);
+    &:focus{ border-color: rgb(106, 94, 83); }
+  }
+  .matching li{
+    border-bottom-color: rgb(211, 200, 182);
+    color: rgb(42, 36, 32);
+  }
+
+  // [claude comment] Rename all books
+  .section-title, .format-hint, .loading:not(.-failure), .thinking .step, .thinking .label .count{ color: rgb(106, 94, 83); }
+  .thinking .bar{
+    background: rgb(214, 204, 185);
+    div{ background: rgb(181, 83, 47); }
+  }
+  .suggestions li{
+    &:hover{ background: rgba(42, 36, 32, 0.04); }
+    input[type="checkbox"]{ accent-color: rgb(181, 83, 47); }
+    .titles{
+      .old{ color: rgb(106, 94, 83); }
+      .new{
+        background: rgb(246, 243, 236);
+        color: rgb(42, 36, 32);
+        &:focus{ border-color: rgb(106, 94, 83); }
+      }
+      .unsure{ color: rgb(156, 69, 38); }
+    }
+  }
+  footer{
+    .secondary{ color: rgb(106, 94, 83); &:hover{ color: rgb(21, 17, 14); } }
+    .primary{ background: rgb(181, 83, 47); color: white; }
+  }
+
+  // [claude comment] Bookmarks and Flashcards of a book
+  .standard-modal__main > p{ color: rgb(106, 94, 83); }
+  .list{
+    .empty{ color: rgb(106, 94, 83); }
+    > button, > li > button{
+      color: rgb(42, 36, 32);
+      &:hover{ background: rgba(42, 36, 32, 0.06); }
+      .word .n-of-cards, .page{ color: rgb(106, 94, 83); }
+    }
+    .place{
+      .meta .page-label{
+        color: rgb(106, 94, 83);
+        &:hover{ color: rgb(21, 17, 14); }
+      }
+      .meta .place-menu-holder{
+        .place-menu-button{
+          color: rgb(42, 36, 32);
+          &:hover, &[aria-expanded="true"]{ background: rgba(42, 36, 32, 0.08); }
+        }
+        .place-menu{
+          background: rgb(244, 241, 234);
+          box-shadow: 0 10px 30px rgba(42, 36, 32, 0.2);
+          button{
+            color: rgb(42, 36, 32);
+            &:hover{ background: rgba(201, 188, 165, 0.55); }
+            &.danger-text{ color: rgb(170, 52, 44); }
+          }
+        }
+      }
+    }
+  }
+
+  // [claude comment] Edit flashcard
+  .footer section.choose-type button.button{ background: rgb(181, 83, 47); }
+
+  // [claude comment] Add as flashcard, opened in the book reader
+  .modal-button{
+    background: rgb(224, 216, 200);
+    color: rgb(42, 36, 32);
+    &:hover:not(:disabled){ background: rgb(214, 204, 185); }
+    &:disabled{ background: rgba(42, 36, 32, 0.06); color: rgb(125, 112, 99); }
+    &.-primary:not(:disabled){
+      background: rgb(181, 83, 47);
+      color: white;
+      &:hover{ background: rgb(156, 69, 38); }
+    }
+  }
+  .instructions-button{
+    color: rgb(106, 94, 83);
+    &:hover, &.-open{ color: rgb(42, 36, 32); background: rgb(224, 216, 200); }
+    .dot{ background: rgb(96, 125, 86); box-shadow: 0 0 0 2px rgb(235, 229, 217); }
+  }
+  .standard-modal__header .instructions{
+    .field-label, .instructions-actions .hint{ color: rgb(106, 94, 83); }
+    input, textarea{
+      border-color: rgb(211, 200, 182);
+      background: rgb(246, 243, 236);
+      color: rgb(42, 36, 32);
+      &::placeholder{ color: rgb(150, 138, 125); }
+      &:focus{ border-color: rgb(106, 94, 83); }
+    }
+    .kinds{
+      background: rgb(224, 216, 200);
+      button{
+        color: rgb(106, 94, 83);
+        &:hover{ color: rgb(21, 17, 14); }
+        &.-active{ background: rgb(246, 243, 236); color: rgb(42, 36, 32); }
+      }
+    }
+  }
+  .standard-modal__main{
+    color: rgb(42, 36, 32);
+    .status{ color: rgb(106, 94, 83); a{ color: rgb(42, 36, 32); } }
+    .cards .placeholder{ background: rgba(42, 36, 32, 0.06); }
+    .cards .added-label{ color: rgb(77, 106, 67); }
+    footer{
+      border-top-color: rgb(211, 200, 182);
+      background: rgb(235, 229, 217);
+      .footer-status{ color: rgb(106, 94, 83); }
+      .footer-status .error{ color: rgb(170, 52, 44); }
+      .footer-status .added a{ color: rgb(42, 36, 32); }
+    }
+  }
+}
+
+body.-bright-theme [data-tippy-root] > .tippy-box[data-theme~='formula-editor']{
+  background: rgb(224, 216, 200);
+  color: rgb(42, 36, 32);
+  border-color: rgba(42, 36, 32, 0.12);
+  box-shadow: 0 12px 32px rgba(42, 36, 32, 0.18);
+
+  .formula-editor{
+    .tabs{
+      border-bottom-color: rgba(42, 36, 32, 0.1);
+      button.tab{
+        color: rgb(106, 94, 83);
+        &:hover, &.-active{ color: rgb(42, 36, 32); }
+        &.-active{ border-bottom-color: rgb(106, 94, 83); }
+      }
+    }
+    textarea.latex, .search-row{
+      background: rgb(244, 241, 234);
+    }
+    textarea.latex, input.search{
+      color: rgb(42, 36, 32);
+      &::placeholder{ color: rgb(140, 122, 108); }
+    }
+    .search-row button.ask-ai, form.write-latex button{
+      background: rgba(106, 94, 83, 0.16);
+      color: rgb(42, 36, 32);
+      &:hover{ background: rgba(106, 94, 83, 0.26); }
+    }
+    .search-row button.ask-ai:disabled{ background: rgba(106, 94, 83, 0.16); }
+    form.write-latex{
+      border-top-color: rgba(42, 36, 32, 0.1);
+      input.description{
+        border-color: rgba(42, 36, 32, 0.15);
+        background: rgb(244, 241, 234);
+        color: rgb(42, 36, 32);
+        &:focus{ border-color: rgba(106, 94, 83, 0.7); }
+        &::placeholder{ color: rgb(140, 122, 108); }
+      }
+    }
+    .symbols{
+      button.symbol{
+        color: rgb(42, 36, 32);
+        &:hover{ background: rgba(106, 94, 83, 0.12); }
+        &.-highlighted{
+          background: rgba(106, 94, 83, 0.2);
+          box-shadow: inset 0 0 0 1px rgba(106, 94, 83, 0.55);
+        }
+      }
+      .ai-title{ color: rgb(106, 94, 83); }
+    }
+    .preview .placeholder{ color: rgb(140, 122, 108); }
+    .error{ color: rgb(175, 40, 40); }
+    footer{
+      border-top-color: rgba(42, 36, 32, 0.1);
+      .hint{
+        color: rgb(106, 94, 83);
+        kbd{
+          background: rgba(42, 36, 32, 0.09);
+          color: rgb(80, 66, 56);
+        }
+      }
+      button.delete{ color: rgb(106, 94, 83); }
     }
   }
 }

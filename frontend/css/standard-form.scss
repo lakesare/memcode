@@ -82,6 +82,7 @@
       > div.input-and-validation-error{
         width: 100%;
         .quill > .ql-toolbar{ display: none; }
+        .quill > .ql-toolbar + .ql-container > .ql-editor{ border-radius: 2px; }
       }
     }
   }

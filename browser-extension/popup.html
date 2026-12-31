@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main id="popup">
+    <canvas class="icon" id="icon"></canvas>
+    <div class="text">
+      <p class="state" id="state"></p>
+      <p class="title" id="title"></p>
+      <p class="error" id="error" hidden></p>
+    </div>
+    <div class="buttons">
+      <a class="primary" id="open-book" href="#" target="_blank" hidden>Open in memread</a>
+      <a class="primary" id="log-in" href="#" target="_blank" hidden>Log in to memread</a>
+      <button type="button" class="primary" id="allow" hidden>Allow access</button>
+      <button type="button" class="secondary" id="remove" hidden>Remove</button>
+      <button type="button" class="primary" id="retry" hidden>Try again</button>
+    </div>
+  </main>
+  <script src="browserShim.js"></script>
+  <script src="iconAnimation.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

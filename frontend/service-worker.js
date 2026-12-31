@@ -35,7 +35,8 @@ registerRoute(new NavigationRoute(
   {
     denylist: [
       // aaaaaa for fucking OAuth, don't remove bitch
-      new RegExp('/api/.*')
+      new RegExp('/api/.*'),
+      new RegExp('^/tower(/|$)')
     ]
   }
 ));
@@ -55,7 +56,13 @@ registerRoute(
   new StaleWhileRevalidate({ cacheName: 'api_v5' })
 );
 
-// [claude comment] images saved by the offline download (<OfflineModal/>) come from its cache, all other images go to the network as before
+// [claude comment] what the reader (/books) loads besides the precached bundle - pdf.js's data files, the fonts epubs are drawn with - kept after first use, so a book saved on the device opens offline
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && (url.pathname.startsWith('/pdfjs/') || url.pathname.startsWith('/epub-fonts/')),
+  new CacheFirst({ cacheName: 'reader-assets', plugins: [new CacheableResponsePlugin({ statuses: [200] })] })
+);
+
+// [claude comment] images saved by the offline download (<OfflineSettings/> in the Settings modal) come from its cache, all other images go to the network as before
 registerRoute(
   ({ request }) => request.destination === 'image',
   async ({ request }) => {
@@ -109,16 +116,19 @@ registerRoute(
   })
 );
 
-// [claude comment] books shared to the installed app from another Android app arrive here (see share_target in site.webmanifest); they wait in this cache until /pdfs uploads them with the user's login
+// [claude comment] books shared to the installed app from another Android app arrive here (see share_target in site.webmanifest); they wait in this cache until /books uploads them with the user's login
 registerRoute(
-  ({ url }) => url.pathname === '/pdfs/share-target',
+  ({ url }) => url.pathname === '/books/share-target',
   async ({ request }) => {
     const formData = await request.formData();
     const cache = await caches.open('shared-books');
     await Promise.all(formData.getAll('file').filter((file) => file && file.name).map((file, index) =>
       cache.put(`/shared-books/${Date.now()}-${index}`, new Response(file, { headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) } }))
     ));
-    return Response.redirect('/pdfs?shared=1', 303);
+    // [claude comment] a shared link comes as url, or (Android often does this) inside text next to the page's title
+    const link = formData.get('url') || ((formData.get('text') || '').match(/https?:\/\/\S+/) || [])[0];
+    if (link) await cache.put(`/shared-links/${Date.now()}`, new Response(JSON.stringify({ url: link }), { headers: { 'Content-Type': 'application/json' } }));
+    return Response.redirect('/books?shared=1', 303);
   },
   'POST'
 );

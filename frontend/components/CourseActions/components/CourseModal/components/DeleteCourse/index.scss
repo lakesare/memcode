@@ -1,0 +1,32 @@
+:local(.deleteCourse){
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: 6px;
+  background: rgba(255, 90, 80, 0.08);
+  border: 1px solid rgba(255, 120, 110, 0.25);
+  font-size: 14px;
+  p{
+    margin: 0 0 14px;
+    line-height: 1.5;
+  }
+  .buttons{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .delete-button{
+    min-width: 0;
+    &:disabled{ opacity: 0.6; }
+  }
+  .cancel-button{
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    opacity: 0.7;
+    cursor: pointer;
+    &:hover{ opacity: 1; }
+  }
+}

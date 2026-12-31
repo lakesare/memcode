@@ -1,6 +1,5 @@
 import React from 'react';
 import Chart from './components/Chart';
-import './index.scss';
 import clockPic from './clock.jpg';
 import { Link } from 'react-router-dom';
 

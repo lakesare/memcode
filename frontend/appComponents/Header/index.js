@@ -2,9 +2,11 @@ import orFalse from '~/services/orFalse';
 import { NavLink } from 'react-router';
 import { SignInLinks } from './components/SignInLinks';
 import CurrentUser from './components/CurrentUser';
+import Tools from './components/Tools';
 import Logo from './components/Logo';
 import CoursesDropdown from './components/CoursesDropdown';
 import CreateCourseButton from '~/components/CreateCourseButton';
+import clickShine from '~/services/clickShine';
 
 import css from './index.scss';
 
@@ -12,6 +14,14 @@ class Header extends React.Component {
   static propTypes = {
     currentUser: orFalse(PropTypes.object).isRequired,
     dontLinkToLearnOrReview: PropTypes.number
+  }
+
+  state = {
+    ifCreateShining: false
+  }
+
+  componentWillUnmount = () => {
+    clearTimeout(this.ifCreateShiningTimeout);
   }
 
   renderNavigation = () =>
@@ -25,11 +35,15 @@ class Header extends React.Component {
         >Courses</NavLink>
       }
       <CreateCourseButton>
-        <button className="button link create">Create</button>
+        <button className={`button link create ${this.state.ifCreateShining ? '-shining' : ''}`} onClick={() => clickShine(this, 'ifCreateShining')}>Create</button>
       </CreateCourseButton>
       {
         this.props.currentUser &&
         <CoursesDropdown/>
+      }
+      {
+        false && this.props.currentUser &&
+        <NavLink to="/books" className="button link books">Books</NavLink>
       }
       {
         !this.props.currentUser &&
@@ -57,6 +71,7 @@ class Header extends React.Component {
 
         <div className={`nav-and-current-user ${!this.props.currentUser ? '-not-signed-in' : ''}`}>
           {this.renderNavigation()}
+          <Tools ifSignedIn={!!this.props.currentUser}/>
           {this.renderUser()}
         </div>
       </div>

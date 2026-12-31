@@ -41,6 +41,9 @@ const initialState = {
   courses: [],
   speCategories: {},
   speCourseForActions: {},
+  // [claude comment] the folders of the user page (CourseFolderApi) - null until loaded; coursePlacements is { [courseId]: folderId }; used for focusing on a folder
+  courseFolders: null,
+  coursePlacements: {},
 };
 const reducer = (state = initialState, action) => {
   switch (action.type) {
@@ -123,6 +126,9 @@ const reducer = (state = initialState, action) => {
         speCourseForActions: tempIds.replaceTempIds(state.speCourseForActions, idMap)
       };
     }
+    case `${namespace}.SET_COURSE_FOLDERS`: {
+      return { ...state, courseFolders: action.payload.folders, coursePlacements: action.payload.placements };
+    }
     case `${namespace}.SET_SPE_GET_COURSE`: {
       return { ...state, speCourseForActions: action.payload };
     }
@@ -156,6 +162,9 @@ const reducer = (state = initialState, action) => {
         )
       };
 
+      // [claude comment] the open course page's numbers - there's none when the course is stopped from its card
+      const payload = state.speCourseForActions.payload;
+      if (!payload || payload.course.id !== courseUserIsLearning.courseId) return stateWithoutCourse;
       return setSpeCourseForActionsPayload(stateWithoutCourse, (payload) => ({
         ...payload,
         courseUserIsLearning,
@@ -199,10 +208,14 @@ const reducer = (state = initialState, action) => {
       const problemId = action.payload.problemId;
 
       // We need to be using .amountOfProblems too, because people who don't yet learn the current course don't have My.courses data structure :-)
-      const stateWithNewCount = setSpeCourseForActionsPayload(state, (payload) => ({
-        ...payload,
-        amountOfProblems: payload.amountOfProblems + 1
-      }));
+      // [claude comment] only when the course page's course is this course - a flashcard can also be made elsewhere ("Add as flashcard" in the book reader), when that course isn't loaded or is another one
+      const coursePayload = state.speCourseForActions.payload;
+      const stateWithNewCount = coursePayload && coursePayload.course && coursePayload.course.id === courseId ?
+        setSpeCourseForActionsPayload(state, (payload) => ({
+          ...payload,
+          amountOfProblems: payload.amountOfProblems + 1
+        })) :
+        state;
 
       return {
         ...stateWithNewCount,
@@ -313,6 +326,30 @@ const reducer = (state = initialState, action) => {
 };
 
 import api from '~/api';
+import offlineStorage from '~/services/offline/storage';
+
+// [claude comment] folders are read-only offline - the offline download only gets them as the server has them, after a load or after a change the server accepted
+const putCourseFoldersOffline = async (payload) => {
+  if (await offlineFallbacks.getMeta().catch(() => undefined)) {
+    await offlineStorage.putResponse('getMyCourseFolders', payload).catch(() => {});
+  }
+};
+
+// [claude comment] answers { folders, placements: { [courseId]: folderId } }
+const fetchCourseFolders = (dispatch) =>
+  withOfflineFallback(
+    () => {},
+    (dispatchSpe) => api.get.CourseFolderApi.getMyCourseFolders(dispatchSpe, {})
+      .then((payload) => {
+        putCourseFoldersOffline(payload);
+        return payload;
+      }),
+    offlineFallbacks.getMyCourseFolders
+  ).then(({ folders, placements }) => {
+    const payload = { folders, placements: Object.fromEntries(placements.map((p) => [p.courseId, p.folderId])) };
+    dispatch({ type: `${namespace}.SET_COURSE_FOLDERS`, payload });
+    return payload;
+  });
 
 const getActions = (dispatch, getState) => ({
   apiGetCourses: () => {
@@ -326,20 +363,30 @@ const getActions = (dispatch, getState) => ({
     //     console.log("Couldn't parse apiSync() payload from localStorage");
     //   }
     // }
-    // [claude comment] reviews made offline get sent first, otherwise the server answers with the schedule from before them
-    OfflineDuck.getActions(dispatch, getState).sendQueuedChanges()
-      .catch(() => {})
-      .then(() => withOfflineFallback(
+    // [claude comment] reviews made offline get sent first, otherwise the server answers with the schedule from before them - when they can't be sent in time, the offline download (which has them) is used right away
+    OfflineDuck.getActions(dispatch, getState).sendQueuedChangesInTime()
+      .then((ifSent) => withOfflineFallback(
         (spe) => dispatch({ type: SPE_COURSES, spe }),
         (dispatchSpe) => api.get.CourseApi.getMyEverything(dispatchSpe, {}),
-        offlineFallbacks.getMyEverything
+        offlineFallbacks.getMyEverything,
+        ifSent ? {} : { waitForServerMs: 0 }
       ))
       .then(() => {
         setTimeout(() => {
           dispatch({ type: `${namespace}.RESET_SPE_COURSES` });
         }, 200);
       });
+    fetchCourseFolders(dispatch).catch(() => {});
   },
+  apiGetCourseFolders: () => fetchCourseFolders(dispatch),
+  setCourseFolders: (folders, placements) => {
+    dispatch({ type: `${namespace}.SET_COURSE_FOLDERS`, payload: { folders, placements } });
+  },
+  saveCourseFoldersOffline: (folders, placements) =>
+    putCourseFoldersOffline({
+      folders,
+      placements: Object.entries(placements).map(([courseId, folderId]) => ({ courseId: parseInt(courseId), folderId }))
+    }),
   apiGetCategories: () => {
     withOfflineFallback(
       (spe) => dispatch({ type: SPE_CATEGORIES, spe }),

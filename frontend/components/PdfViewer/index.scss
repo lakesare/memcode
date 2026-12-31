@@ -6,6 +6,7 @@
   .scroller{
     height: 100%;
     overflow: auto;
+    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
   }
@@ -55,8 +56,14 @@
     position: relative;
     touch-action: pan-x pan-y pinch-zoom;
     cursor: crosshair;
+    // [claude comment] holding a finger still starts a mark - no text selection or "save image" menu from the browser instead
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    // [claude comment] one finger marks like the stylus, two fingers scroll (handled in onSwipeMove)
+    &.-finger-drawing{ touch-action: none; }
     margin: 0 auto;
-    padding: 14px 12px;
+    padding: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -65,6 +72,25 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+
+    // [claude comment] the previous and next page, shown beside the current one while a finger drags it sideways
+    .page-peek{
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      color: #a0a3b1;
+      font-size: 14px;
+      overflow: hidden;
+      img{
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+    }
   }
 
   .page{
@@ -165,11 +191,43 @@
         cursor: pointer;
         pointer-events: auto;
       }
+      .error-text{
+        display: none;
+        box-sizing: border-box;
+        max-width: calc(100% - 32px);
+        max-height: 40%;
+        margin: 0;
+        padding: 10px 12px;
+        overflow: auto;
+        border-radius: 8px;
+        background: #f3f4f6;
+        color: #3a3c41;
+        font-size: 12px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+        user-select: text;
+        -webkit-user-select: text;
+        pointer-events: auto;
+      }
+      .copy-error{
+        display: none;
+        padding: 6px 12px;
+        border: 1px solid #c9cbd1;
+        border-radius: 8px;
+        background: #fff;
+        color: #3a3c41;
+        font-size: 13px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
     }
     &.-rendered .page-placeholder{ display: none; }
     &.-failed .page-placeholder{
+      z-index: 1;
       .spinner{ display: none; }
       .retry{ display: block; }
+      .error-text:not(:empty), .error-text:not(:empty) + .copy-error{ display: block; }
     }
 
     .canvas-holder{
@@ -205,17 +263,26 @@
     }
     svg.live-layer path{ stroke-linecap: butt; }
 
-    // [claude comment] a glide in the margin, snapped to whole lines - the same column and shape as a bookmark's band
+    // [claude comment] the margin right of the text, where a stroke becomes a read bar
+    .glide-zone{
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 0;
+      background: color-mix(in srgb, var(--page-ink, #1f2340) 3%, transparent);
+      touch-action: none;
+    }
+    // [claude comment] a glide in the margin, snapped to whole lines and as wide as the whole margin
     .read-bar{
       position: absolute;
       z-index: 0;
-      width: 32px;
-      border-radius: 6px;
-      background: rgba(31, 35, 64, 0.16);
+      border-radius: 6px 0 0 6px;
+      background: color-mix(in srgb, var(--page-ink, #1f2340) 16%, transparent);
       mix-blend-mode: multiply;
-      &.-live{ background: rgba(31, 35, 64, 0.1); }
-      &.-from-top{ border-top-left-radius: 0; border-top-right-radius: 0; }
-      &.-to-bottom{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+      touch-action: none;
+      &.-live{ background: color-mix(in srgb, var(--page-ink, #1f2340) 10%, transparent); }
+      &.-from-top{ border-top-left-radius: 0; }
+      &.-to-bottom{ border-bottom-left-radius: 0; }
     }
 
     .ribbon{
@@ -298,6 +365,7 @@
       }
     }
 
+
     .ribbon-more{
       position: absolute;
       z-index: 2;
@@ -319,6 +387,23 @@
       &:hover{ background: #282d52; }
     }
 
+  }
+
+  .theme-filter{ position: absolute; width: 0; height: 0; }
+
+  .page{ background: var(--page-background, #fff); }
+  &.-pdf:not(.-theme-paper) .page .canvas-holder img{ filter: var(--theme-filter); }
+
+  // [claude comment] on the dark page, marks lighten what's under them instead of darkening it
+  &.-theme-dusk .page{
+    svg.highlights path{ mix-blend-mode: screen; opacity: 0.5; }
+    .search-mark, .focus-area{ mix-blend-mode: screen; }
+    .glide-zone{ background: rgba(255, 255, 255, 0.04); }
+    .read-bar{
+      background: rgba(255, 255, 255, 0.13);
+      mix-blend-mode: normal;
+      &.-live{ background: rgba(255, 255, 255, 0.08); }
+    }
   }
 }
 

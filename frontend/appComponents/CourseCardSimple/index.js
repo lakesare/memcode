@@ -4,6 +4,7 @@ import Urls from '~/services/Urls';
 import { Link } from 'react-router';
 
 import css from './index.scss';
+import Icon from '~/components/Icon';
 
 class CourseCardSimple extends React.Component {
   static propTypes = {
@@ -46,7 +47,10 @@ class CourseCardSimple extends React.Component {
     >
       <section className="category_and_author">
         <div className="category">{this.props.courseDto.courseCategory.name === 'Programming Languages' ? 'Programming' : this.props.courseDto.courseCategory.name}</div>
-        <div className="author">{this.props.courseDto.author.username}</div>
+        <div className="author">
+          {this.props.courseDto.ifShowingPublicMark && this.props.courseDto.course.if_public && <span className="public-mark" title="Public"><Icon name="public"/></span>}
+          {this.props.courseDto.author.username}
+        </div>
       </section>
 
       <h2 className="title">{this.getDisplayTitle().toLowerCase()}</h2>
@@ -60,7 +64,7 @@ class CourseCardSimple extends React.Component {
 
       {
         // this.props.ifShowSimulatedReviewButton &&
-        // <Link to={`/courses/${this.props.courseDto.course.id}/review/simulated`} className="button -orange play-button" type="button">PLAY</Link>
+        // <Link to={`/courses/${this.props.courseDto.course.id}/test-drive`} className="button -orange play-button" type="button">PLAY</Link>
       }
 
       {

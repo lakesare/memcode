@@ -18,7 +18,7 @@
     "background_color": "rgb(15, 17, 34)",
     "display": "fullscreen",
     "share_target": {
-        "action": "/pdfs/share-target",
+        "action": "/books/share-target",
         "method": "POST",
         "enctype": "multipart/form-data",
         "params": {
@@ -32,7 +32,10 @@
                         ".epub"
                     ]
                 }
-            ]
+            ],
+            "title": "title",
+            "text": "text",
+            "url": "url"
         }
     }
 }

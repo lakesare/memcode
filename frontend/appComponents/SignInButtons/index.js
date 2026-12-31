@@ -6,7 +6,8 @@ class Page_pleaseSignIn extends React.Component {
 
   redirectBackTo = () => {
     // Store current page for redirect after sign-in
-    sessionStorage.setItem("lastpage", window.location.pathname);
+    // [claude comment] on /please-sign-in the page to go back to was already stored by RequireAuth
+    if (window.location.pathname !== '/please-sign-in') sessionStorage.setItem("lastpage", window.location.pathname);
   }
 
   static propTypes = {
@@ -27,7 +28,7 @@ class Page_pleaseSignIn extends React.Component {
       </a>
       <AuthModal
         toggler={
-          <a className="sign-in button -move-up-on-hover -username">
+          <a className="sign-in button -move-up-on-hover -username" onClick={this.redirectBackTo}>
             {this.props.text} email <i className="fa fa-user"/>
           </a>
         }

@@ -1,0 +1,47 @@
+:local(.ankiImport) {
+  .drop-area {
+    min-height: 90px;
+  }
+
+  .hint {
+    margin: 10px 0 0;
+    font-size: 13px;
+    opacity: 0.6;
+  }
+
+  .reading {
+    font-size: 14px;
+  }
+
+  .deck {
+    .deck-title {
+      font-size: 18px;
+    }
+
+    .deck-stats {
+      margin-top: 4px;
+      font-size: 14px;
+      opacity: 0.7;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+  }
+
+  .progress {
+    .progress-label {
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+  }
+
+  .error {
+    margin-top: 12px;
+    font-size: 14px;
+    color: rgb(175, 180, 242);
+  }
+}

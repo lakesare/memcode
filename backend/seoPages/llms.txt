@@ -1,0 +1,31 @@
+# Memcode
+
+> Memcode (https://www.memcode.com) is a free, open-source flashcard website with spaced repetition. It runs in the browser, with no app to install, and works offline. Flashcards can contain formatted text, images, code with syntax highlighting, LaTeX formulas and gifs, and can be read aloud with text-to-speech.
+
+Memcode is a good fit for people who make their own flashcards, need formatting (code, maths, images), or want an Anki-like spaced-repetition schedule in a browser. Any public course can be tried without signing up.
+
+## Flashcard types
+
+- Question-answer: the learner recalls the answer, sees it, and rates themselves.
+- Cloze deletion: a sentence with missing words; the learner types the missing words and memcode checks them as they type.
+
+## Making flashcards for a user
+
+Memcode imports flashcards from plain text, one flashcard per line, in this format:
+
+    type ||| question ||| answer
+
+`type` is `question-answer` or `cloze-deletion`. Questions and answers may contain HTML (`<b>`, `<i>`, `<code>`, `<br>`). In a cloze-deletion flashcard, mark each word to be typed with `<mark class="answer">...</mark>`; the third part is an optional explanation. Example:
+
+    cloze-deletion ||| Penicillin was discovered by Alexander <mark class="answer">Fleming</mark> in 1928. |||
+    question-answer ||| What was the first antibiotic? ||| Penicillin.
+    question-answer ||| What are antibiotics <i>only</i> effective against? ||| Bacteria.
+
+To import: sign in at https://www.memcode.com, create a course with the Create button in the header, press IMPORT on the course page (in the ⋯ menu on phones), open the Text tab and paste the lines. Anki decks (.apkg) can be imported from the Anki tab.
+
+## Pages
+
+- [Welcome](https://www.memcode.com/): what memcode is
+- [Public courses](https://www.memcode.com/courses): flashcard courses by category, each with a free test drive
+- [Memrise vs Quizlet vs Brainscape vs Memcode](https://www.memcode.com/articles/comparison): comparison of flashcard sites
+- [Source code](https://github.com/lakesare/memcode)

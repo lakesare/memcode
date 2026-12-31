@@ -1,95 +1,53 @@
 import { Link } from 'react-router';
-import StandardTooltip from '~/components/StandardTooltip';
-import NotificationsTogglerAndDropdown from './components/NotificationsTogglerAndDropdown';
-import SettingsModal from '~/appComponents/SettingsModal';
-import FocusModeModal from '~/appComponents/FocusModeModal';
-import OfflineModal from '~/appComponents/OfflineModal';
+import NotificationsDuck from '~/ducks/NotificationsDuck';
 import getUserAvatar from '~/services/getUserAvatar';
-import ThemeToggleButton from '~/appComponents/ThemeToggleButton';
-import SettingsDuck from '~/ducks/SettingsDuck';
-import isUserAdmin from '../../../../../services/isUserAdmin.js';
+import clickShine, { resumeClickShine } from '~/services/clickShine';
 
 import css from './index.scss';
 
+// [claude comment] the avatar only goes to the user's page, where Notifications are (ProfileLinks) - the count on it is how many notifications are new
 class CurrentUser extends React.Component {
   static propTypes = {
     currentUser: PropTypes.object.isRequired,
-    Settings: PropTypes.object.isRequired,
-    SettingsActions: PropTypes.object.isRequired,
-    Offline: PropTypes.object.isRequired
+    amountOfNewNotifications: PropTypes.number.isRequired,
+    NotificationsActions: PropTypes.object.isRequired
   }
 
+  state = {
+    ifShining: false
+  }
 
-  renderDropdown = () =>
-    <ul className="standard-tooltip-dropdown">
-      <li>
-        <Link to={`/users/${this.props.currentUser.id}`} className="dropdown-item">Home</Link>
-      </li>
-      {
-        isUserAdmin(this.props.currentUser) &&
-        <li>
-          <Link to="/pdfs" className="dropdown-item">PDFs</Link>
-        </li>
-      }
-      <li>
-        <SettingsModal toggler={<button type="button" className="dropdown-item">Settings</button>}/>
-      </li>
-      <li>
-        <FocusModeModal toggler={
-          <button type="button" className="dropdown-item focus-item">
-            {(this.props.Settings.focusedCategoryId || (this.props.Settings.focusedSubstring && this.props.Settings.focusedSubstring.trim() !== '')) && (
-              <span className="focus-indicator" aria-hidden="true">•</span>
-            )}
-            Focus
-          </button>
-        }/>
-      </li>
-      <li>
-        <OfflineModal toggler={
-          <button type="button" className="dropdown-item offline-item">
-            {this.props.Offline.notices.length > 0 && (
-              <span className="focus-indicator" aria-hidden="true">•</span>
-            )}
-            Offline
-          </button>
-        }/>
-      </li>
-      <li>
-        <ThemeToggleButton/>
-      </li>
-    </ul>
+  componentDidMount = () => {
+    resumeClickShine(this, 'ifShining', 'avatar');
+    this.props.NotificationsActions.apiGetNotificationsAndStatsSilent(this.props.currentUser.id);
+  }
 
-  renderAvatar = () =>
-    <StandardTooltip
-      tooltipEl={this.renderDropdown()}
-      tooltipProps={{
-        interactive: true,
-        placement: 'bottom-end',
-        trigger: 'mouseenter click',
-        arrow: false
-      }}
-      width={60}
-    >
-      <div className="_tippy-needs-this-div">
-        <Link className="avatar" to={`/users/${this.props.currentUser.id}`}>
-          <img src={getUserAvatar(this.props.currentUser)}/>
-        </Link>
-      </div>
-    </StandardTooltip>
+  componentWillUnmount = () => {
+    clearTimeout(this.ifShiningTimeout);
+  }
+
+  // [claude comment] also when the click lands on the page that's already open
+  shine = () => clickShine(this, 'ifShining', 'avatar')
 
   render = () =>
     <section className={`current-user ${css.currentUser}`}>
-      <NotificationsTogglerAndDropdown currentUser={this.props.currentUser}/>
-      {this.renderAvatar()}
+      <div className="avatar-and-count">
+        <Link className={`avatar ${this.state.ifShining ? '-shining' : ''}`} to={`/users/${this.props.currentUser.id}`} onClick={this.shine}>
+          <img src={getUserAvatar(this.props.currentUser)}/>
+        </Link>
+        {
+          this.props.amountOfNewNotifications > 0 &&
+          <span className="amount-of-new-notifications">{this.props.amountOfNewNotifications}</span>
+        }
+      </div>
     </section>
 }
 
 export default connect(
   (state) => ({
-    Settings: state.global.Settings,
-    Offline: state.global.Offline
+    amountOfNewNotifications: NotificationsDuck.selectors.deriveAmountOfNewNotifications(state.global.Notifications)
   }),
   (dispatch) => ({
-    SettingsActions: SettingsDuck.getActions(dispatch)
+    NotificationsActions: dispatch(NotificationsDuck.getActions)
   })
 )(CurrentUser);

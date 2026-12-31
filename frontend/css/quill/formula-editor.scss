@@ -1,0 +1,310 @@
+@use '~/css/variables.scss';
+
+$monospace: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+.quill > .ql-container > .ql-editor{
+  .ql-formula .katex-error{
+    color: rgb(255, 128, 128) !important;
+  }
+
+  &[contenteditable=true] .ql-formula{
+    cursor: pointer;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    &:hover{
+      background: rgba(170, 160, 247, 0.16) !important;
+    }
+    &.-editing{
+      background: rgba(170, 160, 247, 0.28) !important;
+      box-shadow: 0 0 0 2px rgba(170, 160, 247, 0.28);
+    }
+  }
+}
+
+::highlight(formula-editor-range){
+  background-color: rgba(170, 160, 247, 0.35);
+}
+
+.tippy-box[data-theme~='formula-editor']{
+  background: rgb(33, 36, 73);
+  color: rgb(238, 236, 246);
+  border: 1px solid rgb(58, 66, 112);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  > .tippy-content{
+    padding: 0;
+  }
+}
+
+.formula-editor{
+  width: 440px;
+  max-width: calc(100vw - 24px);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+
+  &.-symbol-tab .latex-tab, &.-latex-tab .symbol-tab, &.-symbol-tab footer button.done{
+    display: none;
+  }
+
+  .tabs{
+    display: flex;
+    gap: 2px;
+    padding: 4px 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    button.tab{
+      padding: 7px 10px 6px;
+      border-bottom: 2px solid transparent;
+      color: rgba(206, 199, 245, 0.55);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      &:hover{
+        color: rgb(238, 236, 246);
+      }
+      &.-active{
+        color: rgb(238, 236, 246);
+        border-bottom-color: rgb(140, 130, 255);
+      }
+    }
+  }
+
+  .search-row{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 8px;
+    background: rgb(21, 23, 50);
+
+    input.search{
+      flex-grow: 1;
+      min-width: 0;
+      margin: 0;
+      padding: 11px 12px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: rgb(238, 236, 246);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 20px;
+      &::placeholder{
+        color: rgba(206, 199, 245, 0.35);
+      }
+      @media (pointer: coarse){
+        font-size: 16px;
+      }
+    }
+
+    button.ask-ai{
+      flex-shrink: 0;
+      padding: 4px 12px;
+      border-radius: 4px;
+      background: rgba(170, 160, 247, 0.2);
+      color: rgb(238, 236, 246);
+      font-size: 12px;
+      font-weight: 600;
+      &:hover{
+        background: rgba(170, 160, 247, 0.32);
+      }
+      &:disabled{
+        opacity: 0.4;
+        cursor: default;
+        background: rgba(170, 160, 247, 0.2);
+      }
+    }
+  }
+
+  textarea.latex{
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    max-height: 180px;
+    margin: 0;
+    padding: 11px 12px;
+    border: none;
+    outline: none;
+    resize: none;
+    background: rgb(21, 23, 50);
+    color: rgb(238, 236, 246);
+    font-family: $monospace;
+    font-size: 14px;
+    line-height: 20px;
+    &::placeholder{
+      color: rgba(206, 199, 245, 0.35);
+    }
+    // [claude comment] ios safari zooms the page into any input with a font smaller than 16px
+    @media (pointer: coarse){
+      font-size: 16px;
+    }
+  }
+
+  .symbols{
+    &:empty{
+      display: none;
+    }
+
+    .grid{
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 2px;
+      padding: 6px 8px;
+    }
+
+    button.symbol{
+      height: 38px;
+      padding: 0;
+      border-radius: 5px;
+      color: rgb(238, 236, 246);
+      font-size: 21px;
+      line-height: 38px;
+      text-align: center;
+      &:hover{
+        background: rgba(170, 160, 247, 0.16);
+      }
+      &.-highlighted{
+        background: rgba(170, 160, 247, 0.32);
+        box-shadow: inset 0 0 0 1px rgba(170, 160, 247, 0.7);
+      }
+    }
+
+    .ai-title{
+      padding: 8px 12px 0;
+      color: rgba(206, 199, 245, 0.5);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      &:last-child{
+        padding-bottom: 12px;
+      }
+    }
+  }
+
+  .preview{
+    min-height: 56px;
+    padding: 14px 12px;
+    overflow-x: auto;
+    font-size: 20px;
+    transition: opacity 0.15s;
+    &.-stale{
+      opacity: 0.3;
+    }
+    .placeholder{
+      font-size: 13px;
+      color: rgba(206, 199, 245, 0.35);
+    }
+  }
+
+  .error{
+    padding: 0 12px 12px;
+    color: rgb(255, 138, 128);
+    font-family: $monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    &:empty{
+      display: none;
+    }
+  }
+
+  form.write-latex{
+    display: flex;
+    gap: 8px;
+    padding: 8px 8px 8px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    input.description{
+      flex-grow: 1;
+      min-width: 0;
+      padding: 5px 9px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      outline: none;
+      background: rgb(21, 23, 50);
+      color: rgb(238, 236, 246);
+      font-family: inherit;
+      font-size: 13px;
+      &:focus{
+        border-color: rgba(170, 160, 247, 0.6);
+      }
+      &::placeholder{
+        color: rgba(206, 199, 245, 0.35);
+      }
+      @media (pointer: coarse){
+        font-size: 16px;
+      }
+    }
+    button{
+      padding: 4px 12px;
+      border-radius: 4px;
+      background: rgba(170, 160, 247, 0.2);
+      color: rgb(238, 236, 246);
+      font-size: 12px;
+      font-weight: 600;
+      &:hover{
+        background: rgba(170, 160, 247, 0.32);
+      }
+      &:disabled{
+        opacity: 0.6;
+      }
+    }
+  }
+
+  footer{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 8px 7px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+
+    .hint{
+      flex-grow: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: rgba(206, 199, 245, 0.5);
+      font-size: 12px;
+      kbd{
+        margin-left: 6px;
+        padding: 1px 5px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(206, 199, 245, 0.8);
+        font-family: inherit;
+        font-size: 11px;
+        &:first-child{
+          margin-left: 0;
+        }
+      }
+      @media (hover: none){
+        visibility: hidden;
+      }
+    }
+
+    button.delete{
+      padding: 2px 4px;
+      color: rgba(206, 199, 245, 0.6);
+      font-size: 15px;
+      &:hover{
+        color: variables.$whale-red;
+      }
+    }
+
+    button.done{
+      padding: 4px 14px;
+      border-radius: 4px;
+      background: variables.$learn-button-color;
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      &:hover{
+        background: variables.$green;
+      }
+    }
+  }
+
+  &.-new button.delete{
+    display: none;
+  }
+}

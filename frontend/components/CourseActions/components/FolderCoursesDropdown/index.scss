@@ -1,0 +1,46 @@
+:local(.folderCoursesDropdown){
+  padding: 2px 0;
+  font-size: 14px;
+  line-height: 1.35;
+
+  a{
+    display: block;
+    padding: 6px 10px;
+    border-radius: 3px;
+    color: inherit;
+    text-decoration: none;
+    &:hover{ background: rgba(255, 255, 255, 0.08); }
+  }
+
+  .open-folder{
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: rgb(172, 181, 218);
+    .go{
+      margin-left: auto;
+      flex-shrink: 0;
+      opacity: 0.6;
+      .arrow{
+        position: relative;
+        top: -1px;
+      }
+    }
+    &:hover .go{ opacity: 1; }
+  }
+
+  .courses{
+    max-height: 60vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    margin: 4px 0 0;
+    padding: 4px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    list-style: none;
+    a.-current{ background: rgba(255, 255, 255, 0.12); }
+  }
+}

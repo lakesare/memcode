@@ -1,7 +1,89 @@
 @use 'sass:color';
 @use '~/css/variables.scss';
+@use '~/css/focusDot.scss';
 
 :local(.tooltip){
+  // [claude comment] on a phone the list ends above the bottom of the screen and scrolls on its own, under the search
+  @media(max-width: 500px){
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
+    .all-courses{
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+  .focus-line{
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 5px 7px 10px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 12px;
+    .focused-on{
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    // [claude comment] first in the html, so that hovering it can swap the text after it, but shown on the right
+    .focus-dot{
+      order: 1;
+      margin-left: auto;
+      position: relative;
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      &::before{
+        @include focusDot.focus-dot(8px);
+        content: '';
+        position: absolute;
+        top: 6px;
+        left: 6px;
+      }
+    }
+    button.focus-dot{
+      cursor: pointer;
+      &:hover, &:focus-visible{
+        background: rgba(74, 222, 128, 0.2);
+        & ~ .focused-on{ display: none; }
+        & ~ .unfocus-hint{ display: inline; }
+      }
+    }
+    .unfocus-hint{
+      display: none;
+      color: focusDot.$green;
+    }
+
+    &.-off{
+      .focus-dot::before{
+        background: rgba(255, 255, 255, 0.25);
+      }
+      .refocus{
+        min-width: 0;
+        overflow: hidden;
+        padding: 0;
+        border: none;
+        background: none;
+        color: focusDot.$green;
+        font: inherit;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        cursor: pointer;
+        &:hover{ text-decoration: underline; }
+      }
+    }
+  }
+  .empty-focus{
+    padding: 0 10px 8px;
+    font-size: 12px;
+  }
   .course-li{
     margin-bottom: 2px;
     font-size: 15px;
@@ -64,59 +146,13 @@
         background: rgb(66, 69, 98);
         width: 65px;
       }
+      // [claude comment] just a 0 - as narrow as the learn/review numbers
+      &.-nothing-coming{
+        a{ padding-right: 45px; }
+        .action{ width: 45px; }
+      }
       a:hover{
         background: color.scale(rgb(66, 69, 98), $alpha: -30%);
-      }
-    }
-    &.-pinned{
-      position: relative;
-      .action{
-        &.-review{
-          background: variables.$review-button-color;
-          &:hover{
-            background: color.scale(variables.$review-button-color, $alpha: -10%);
-          }
-        }
-        &.-learn{
-          background: variables.$learn-button-color;
-          &:hover{
-            background: color.scale(variables.$learn-button-color, $alpha: -10%);
-          }
-        }
-        // &.-pinned{
-        //   cursor: default;
-        //   i {
-        //     font-size: 15px;
-        //   }
-        // }
-      }
-      a.title:hover{
-        background: color.scale(rgb(66, 69, 98), $alpha: -30%);
-      }
-    }
-  }
-  .search-courses{
-    position: relative;
-
-    button.sync-button {
-      position: absolute;
-      font-size: 10px !important;
-      min-width: 58px !important;
-      height: 26px !important;
-      top: 7px;
-      right: 5px;
-      padding: 0;
-      &.-saving {
-        cursor: default;
-        pointer-events: none;
-
-        background: linear-gradient(to right, rgba(0, 0, 0, 0) 33%, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0) 66%), rgb(30, 31, 57);
-        background-size: 400% 100%, cover;
-        animation: change 1s linear infinite;
-      }
-    
-      &.-just-saved {
-        color: rgb(33, 165, 153);
       }
     }
   }
