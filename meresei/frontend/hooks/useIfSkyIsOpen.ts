@@ -2,28 +2,32 @@ import { useState } from 'react';
 
 const key = 'mereseiIfSkyIsOpen';
 
-const read = (): boolean | null => {
+const read = (): boolean => {
   try {
-    const value = localStorage.getItem(key);
-    return value === null ? null : value === 'yes';
+    return localStorage.getItem(key) === 'yes';
   } catch {
-    return null;
+    return false;
   }
 };
 
-const useIfSkyIsOpen = (ifOpenByDefault: boolean): [boolean, (ifOpen: boolean) => void] => {
-  const [choice, setChoice] = useState<boolean | null>(read);
+const write = (ifOpen: boolean) => {
+  try {
+    localStorage.setItem(key, ifOpen ? 'yes' : 'no');
+  } catch {}
+};
 
-  const choose = (ifOpen: boolean) => {
-    setChoice(ifOpen);
-    try {
-      localStorage.setItem(key, ifOpen ? 'yes' : 'no');
-    } catch {
-      return;
-    }
+const foldSky = () => write(false);
+
+const useIfSkyIsOpen = (): [boolean, (ifOpen: boolean) => void] => {
+  const [ifOpen, setIfOpen] = useState(read);
+
+  const choose = (newIfOpen: boolean) => {
+    setIfOpen(newIfOpen);
+    write(newIfOpen);
   };
 
-  return [choice === null ? ifOpenByDefault : choice, choose];
+  return [ifOpen, choose];
 };
 
 export default useIfSkyIsOpen;
+export { foldSky };

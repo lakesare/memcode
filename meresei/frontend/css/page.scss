@@ -192,8 +192,6 @@ body{
       padding: 0 20px;
       text-align: center;
       pointer-events: none;
-      button, a{ pointer-events: auto; }
-      .title{ font-size: 21px; }
       h1{
         margin: 0;
         font-size: 56px;
@@ -202,7 +200,6 @@ body{
         letter-spacing: -0.01em;
         .part + .part{ margin-left: 0.2em; }
         small{ margin-left: 0.06em; font-size: 0.5em; letter-spacing: 0; }
-        &.question{ font-size: 46px; margin: 0 0 4px; }
       }
       p{
         margin: 4px 0 0;
@@ -210,7 +207,6 @@ body{
         line-height: 1.3;
       }
       p.guess{ margin-top: 0; font-size: 18px; font-style: italic; }
-      .sky-button{ margin-top: 10px; }
     }
 
     .ends{
@@ -249,7 +245,7 @@ body{
     }
   }
 
-  .sky-button, .main-button{
+  .main-button{
     padding: 7px 20px 8px;
     border: 2px solid var(--engraving);
     border-radius: 0;
@@ -704,7 +700,6 @@ body{
       .-moon{ width: 74px; height: 74px; }
       .now{
         h1{ font-size: 46px; }
-        h1.question{ font-size: 33px; }
         p{ max-width: 250px; margin-left: auto; margin-right: auto; font-size: 18px; }
       }
       .ends{ bottom: 18px; }

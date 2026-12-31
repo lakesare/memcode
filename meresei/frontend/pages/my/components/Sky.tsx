@@ -1,6 +1,5 @@
 import React from 'react';
 import moment from 'moment';
-import { Link, useLocation } from 'react-router-dom';
 import { PersonalTime, Phase } from '../../../TYPES';
 import { Stars, Fields } from '../../../components/Scenery';
 import useIfSkyIsOpen from '../../../hooks/useIfSkyIsOpen';
@@ -8,9 +7,7 @@ import SunButton from './SunButton';
 
 interface SkyProps {
   phase: Phase;
-  personalTime: PersonalTime | null;
-  ifReady: boolean;
-  addNow: () => void;
+  personalTime: PersonalTime;
 }
 
 const onArc = (progress: number) => ({
@@ -31,27 +28,11 @@ const renderDuration = (hours: number) => {
   );
 };
 
-const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
-  const time = personalTime;
-  const { pathname } = useLocation();
-  const [ifOpen, setIfOpen] = useIfSkyIsOpen(ifReady && !time);
-
-  const addFirst = () => {
-    setIfOpen(true);
-    addNow();
-  };
+const Sky: React.FC<SkyProps> = ({ phase, personalTime: time }) => {
+  const [ifOpen, setIfOpen] = useIfSkyIsOpen();
 
   const renderText = () => {
-    if (!ifReady) {
-      return null;
-    } else if (!time) {
-      return <>
-        <div className="title">Your sun hasn't risen yet</div>
-        <h1 className="question">When did you wake up?</h1>
-        <button type="button" className="sky-button -main" onClick={addFirst}>Just now</button>
-        {pathname === '/tracking' ? <p>Or type it below.</p> : <p>Or type it in <Link to="/tracking">Tracking</Link>.</p>}
-      </>;
-    } else if (time.ifAwake) {
+    if (time.ifAwake) {
       return <>
         {renderDuration(time.hoursLeft)}
         <p>{time.hoursLeft < 1 ? 'left. Get ready for bed, even if it’s light outside.' : 'until you go to sleep'}</p>
@@ -67,30 +48,26 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
     }
   };
 
-  const nOfHours = time ? moment(time.ifAwake ? time.sleepAt : time.wakeUpAt).diff(time.ifAwake ? time.wokeUpAt : time.sleepAt, 'hours', true) : 16;
+  const nOfHours = moment(time.ifAwake ? time.sleepAt : time.wakeUpAt).diff(time.ifAwake ? time.wokeUpAt : time.sleepAt, 'hours', true);
   const hourDots = Array.from({ length: Math.ceil(nOfHours) + 1 }, (_, i) => Math.min(1, i / nOfHours));
-  const progress = time ? time.progress : 0;
 
   return (
     <section className={`sky ${ifOpen ? '' : '-closed'}`}>
       <Stars/>
 
       <div className="arc">
-        {hourDots.map((dot) => <span key={dot} className={`hour ${dot <= progress ? '-passed' : ''}`} style={onArc(dot)}/>)}
-        {ifReady && <SunButton phase={phase} progress={progress} ifOpen={ifOpen} toggle={() => setIfOpen(!ifOpen)}/>}
+        {hourDots.map((dot) => <span key={dot} className={`hour ${dot <= time.progress ? '-passed' : ''}`} style={onArc(dot)}/>)}
+        <SunButton phase={phase} progress={time.progress} ifOpen={ifOpen} toggle={() => setIfOpen(!ifOpen)}/>
       </div>
 
       <Fields/>
 
       <div className="now">{renderText()}</div>
 
-      {
-        ifReady && time &&
-        <div className="ends">
-          <div><b>{formatTime(time.ifAwake ? time.wokeUpAt : time.sleepAt)}</b> ({!time.ifAwake ? 'sleep' : time.ifPredicted ? 'wake up' : 'woke up'})</div>
-          <div><b>{formatTime(time.ifAwake ? time.sleepAt : time.wakeUpAt)}</b> ({time.ifAwake ? 'sleep' : 'wake up'})</div>
-        </div>
-      }
+      <div className="ends">
+        <div><b>{formatTime(time.ifAwake ? time.wokeUpAt : time.sleepAt)}</b> ({!time.ifAwake ? 'sleep' : time.ifPredicted ? 'wake up' : 'woke up'})</div>
+        <div><b>{formatTime(time.ifAwake ? time.sleepAt : time.wakeUpAt)}</b> ({time.ifAwake ? 'sleep' : 'wake up'})</div>
+      </div>
     </section>
   );
 };

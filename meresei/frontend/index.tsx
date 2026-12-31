@@ -16,6 +16,7 @@ import rememberedTimes from './services/rememberedTimes';
 import usePersonalTime from './hooks/usePersonalTime';
 import { Frieze } from './components/Scenery';
 import Sky from './pages/my/components/Sky';
+import { foldSky } from './hooks/useIfSkyIsOpen';
 import useSettings from './hooks/useSettings';
 import useWakeUps from './hooks/useWakeUps';
 import { Cell, Session } from './TYPES';
@@ -37,6 +38,7 @@ function App() {
 
   const signIn = (newSession: Session, ifNew: boolean) => {
     sessionStore.write(newSession);
+    foldSky();
     setSession(newSession);
     setIfNewAccount(ifNew);
   };
@@ -56,8 +58,8 @@ function App() {
 
   const calendarProps = { now, ifTodayMissing, formState, setFormState, startDate, clickedCells, setClickedCells };
 
-  const sky = session ?
-    <Sky phase={phase} personalTime={personalTime} ifReady={ifReady || personalTime !== null} addNow={() => add(moment().startOf('minute'))}/> :
+  const sky = session && personalTime ?
+    <Sky phase={phase} personalTime={personalTime}/> :
     <Frieze phase={phase}/>;
 
   return (
