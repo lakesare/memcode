@@ -20,6 +20,10 @@ const Td = ({ hoveredCell, setHoveredCell, clickedCells, onCellClick, timeSlot, 
   const clickedCell = clickedCells.find((cell) => cell.dateSlotId === dateSlot.id && cell.timeSlotId === timeSlot.id);
   const ifAwake = event?.type === "awake";
 
+  const slot       = dateSlot.id * 24 + timeSlot.id;
+  const ifKnown    = events.length > 0 && slot >= events[0].dateSlotId * 24 + events[0].timeSlotId;
+  const kind       = clickedCell && clickedCell.ifFree === false ? 'busy' : ifKnown && !event && !clickedCell ? 'asleep' : '';
+
   const renderEvent = () => {
     if (clickedCell) {
       const ifFree = clickedCell.ifFree === undefined ? !ifAwake : clickedCell.ifFree;
@@ -36,7 +40,7 @@ const Td = ({ hoveredCell, setHoveredCell, clickedCells, onCellClick, timeSlot, 
   return <td
     onMouseEnter={() => setHoveredCell({ timeSlotId: timeSlot.id, dateSlotId: dateSlot.id + 1 })} 
     onMouseLeave={() => setHoveredCell(null)}
-    className={hoveredCell?.timeSlotId === timeSlot.id || hoveredCell?.dateSlotId === dateSlot.id + 1 ? 'hovered' : ''}
+    className={`${kind} ${hoveredCell?.timeSlotId === timeSlot.id || hoveredCell?.dateSlotId === dateSlot.id + 1 ? 'hovered' : ''}`}
     onClick={() => onCellClick({ timeSlotId: timeSlot.id, dateSlotId: dateSlot.id, ifFree: !ifAwake })}
   >
     {renderEvent()}

@@ -73,7 +73,7 @@ const useSettings = (session: Session | null, latestWakeUpAt: string | null) => 
     }));
   }, [ifLoaded, latestWakeUpAt, formState.nOfHoursInDay, formState.nOfMinutesInDay]);
 
-  return { formState, setFormState, error };
+  return { formState, setFormState, ifReady: ifLoaded || error !== null, error };
 };
 
 export default useSettings;

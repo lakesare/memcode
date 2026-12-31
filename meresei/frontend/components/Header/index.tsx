@@ -62,7 +62,7 @@ const Header: React.FC<HeaderProps> = ({ session }) => {
           <NavLink to="/about" className="nav-link" onClick={closeMobileMenu}>About</NavLink>
           {
             session ?
-              <NavLink to="/" className={`nav-link ${['/wake-ups', '/account'].includes(pathname) ? 'active' : ''}`} onClick={closeMobileMenu}>My page</NavLink> :
+              <NavLink to="/" className={`nav-link ${['/my-calendar', '/account'].includes(pathname) ? 'active' : ''}`} onClick={closeMobileMenu}>My page</NavLink> :
               <NavLink to="/login" className="nav-link" onClick={closeMobileMenu}>Log in</NavLink>
           }
         </nav>

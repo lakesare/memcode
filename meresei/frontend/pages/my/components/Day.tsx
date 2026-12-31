@@ -35,7 +35,7 @@ const Day: React.FC<DayProps> = ({ day, savedText, setDay, setHint }) => {
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return;
-    const inputs = [...document.querySelectorAll<HTMLInputElement>('.wake-ups .day input')];
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('.month-calendar .day input')];
     const nextInput = inputs[inputs.indexOf(event.currentTarget) + 1];
     nextInput ? nextInput.focus() : event.currentTarget.blur();
   };

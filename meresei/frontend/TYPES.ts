@@ -47,6 +47,21 @@ interface WakeUp {
   wokeUpAt: string;
 }
 
+type Phase = 'morning' | 'day' | 'evening' | 'night';
+
+interface PersonalTime {
+  phase: Phase;
+  ifAwake: boolean;
+  ifPredicted: boolean;
+  wokeUpAt: Date;
+  sleepAt: Date;
+  wakeUpAt: Date;
+  hoursIntoDay: number;
+  hoursAsleep: number;
+  hoursLeft: number;
+  progress: number;
+}
+
 interface SharedCalendar {
   formState: FormState;
   clickedCells: Cell[];
@@ -54,4 +69,4 @@ interface SharedCalendar {
   userTimezone: number;
 }
 
-export type { FormState, Event, DateSlot, TimeSlot, Cell, Session, WakeUp, SharedCalendar };
+export type { FormState, Event, DateSlot, TimeSlot, Cell, Session, WakeUp, SharedCalendar, Phase, PersonalTime };
