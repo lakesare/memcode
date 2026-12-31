@@ -1,27 +1,22 @@
 import React from 'react';
-import moment, { Moment } from 'moment';
-import { Cell, FormState, PersonalTime, Phase, Session, WakeUp } from '../../TYPES';
+import { Cell, FormState, Session } from '../../TYPES';
 import Calendar from '../../components/Calendar';
-import Sky from './components/Sky';
-import Tracker from './components/Tracker';
+import Tabs from '../../components/Tabs';
 
 interface MyPageProps {
   session: Session;
   ifNewAccount: boolean;
 
-  personalTime: PersonalTime | null;
-  phase: Phase;
+  sky: React.ReactNode;
   now: Date;
+  ifTodayMissing: boolean;
 
   formState: FormState;
   setFormState: React.Dispatch<React.SetStateAction<FormState>>;
   ifReady: boolean;
   settingsError: string | null;
 
-  wakeUps: WakeUp[] | null;
   wakeUpsError: string | null;
-  add: (wokeUpAt: Moment) => void;
-  setDay: (day: Moment, wokeUpAts: Moment[]) => void;
 
   startDate: string;
   clickedCells: Cell[];
@@ -29,27 +24,23 @@ interface MyPageProps {
 }
 
 const MyPage: React.FC<MyPageProps> = ({
-  session, ifNewAccount, personalTime, phase, now, formState, setFormState, ifReady, settingsError,
-  wakeUps, wakeUpsError, add, setDay, startDate, clickedCells, setClickedCells
+  session, ifNewAccount, sky, now, ifTodayMissing, formState, setFormState, ifReady, settingsError,
+  wakeUpsError, startDate, clickedCells, setClickedCells
 }) => (
   <>
-    <Sky phase={phase} personalTime={personalTime} ifReady={ifReady || personalTime !== null} addNow={() => add(moment().startOf('minute'))}/>
+    {sky}
 
     <div className="content">
+      <Tabs ifTodayMissing={ifTodayMissing}/>
       {ifNewAccount && <p className="welcome" role="status">Welcome! This is a new account for <b>{session.email}</b>. Everything you change here is saved.</p>}
       {settingsError && <p className="error" role="alert">{settingsError}</p>}
+      {wakeUpsError && <p className="error" role="alert">{wakeUpsError}</p>}
       {
         ifReady &&
-        <>
-          <Calendar
-            formState={formState} setFormState={setFormState} now={now} startDate={startDate}
-            clickedCells={clickedCells} setClickedCells={setClickedCells}
-          />
-          <Tracker
-            formState={formState} startDate={startDate}
-            wakeUps={wakeUps || []} error={wakeUpsError} setDay={setDay}
-          />
-        </>
+        <Calendar
+          formState={formState} setFormState={setFormState} now={now} startDate={startDate}
+          clickedCells={clickedCells} setClickedCells={setClickedCells}
+        />
       }
     </div>
   </>

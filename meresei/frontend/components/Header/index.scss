@@ -23,7 +23,7 @@
   .logo{
     display: block;
     flex: none;
-    height: 46px;
+    height: 52px;
     fill: none;
     stroke: var(--engraving);
   }
@@ -36,9 +36,9 @@
   }
   .tagline{
     margin-top: 5px;
-    font-size: 18px;
-    font-style: italic;
+    font-size: 17px;
     line-height: 1;
+    letter-spacing: 0.012em;
   }
 
   nav{
@@ -112,9 +112,9 @@
 
   @media (max-width: 768px){
     .home-link{ gap: 11px; }
-    .logo{ height: 38px; }
+    .logo{ height: 42px; }
     .name{ font-size: 23px; }
-    .tagline{ margin-top: 4px; font-size: 15px; }
+    .tagline{ margin-top: 4px; font-size: 14px; }
     .menu-toggle{ display: block; }
     nav{
       display: none;

@@ -1,4 +1,5 @@
 *, *::before, *::after{ box-sizing: border-box; }
+:root{ scrollbar-gutter: stable; }
 
 @property --open{
   syntax: '<number>';
@@ -185,7 +186,7 @@ body{
       padding: 0 20px;
       text-align: center;
       pointer-events: none;
-      button{ pointer-events: auto; }
+      button, a{ pointer-events: auto; }
       .title{ font-size: 21px; }
       h1{
         margin: 0;
@@ -315,6 +316,7 @@ body{
 
   .error{ color: #c02b2b; }
   .welcome{
+    clear: both;
     margin: 0 0 26px;
     padding: 12px 18px;
     background: var(--awake);
@@ -322,9 +324,27 @@ body{
     overflow-wrap: anywhere;
   }
 
+  .tabs{
+    float: right;
+    display: flex;
+    margin: 0 0 14px 24px;
+    padding: 3px;
+    border: 2px solid var(--engraving);
+    box-shadow: var(--inner-frame);
+    a{
+      padding: 4px 18px 5px;
+      font-size: 18px;
+      line-height: 1.2;
+      text-align: center;
+      text-decoration: none;
+      + a{ border-left: 1px solid var(--engraving); }
+      &:hover{ -webkit-text-stroke: 0.5px; }
+      &.active{ background: var(--awake); }
+    }
+    .reminder{ display: inline-block; width: 12px; height: 12px; margin-left: 7px; background: var(--engraving); }
+  }
   .sentence{
-    width: fit-content;
-    margin: 0 auto 24px;
+    margin: 0 0 24px;
     font-size: 21px;
     line-height: 2;
     .number-input{
@@ -336,10 +356,9 @@ body{
     }
   }
   .day-length{
-    margin: 0;
-    color: var(--muted);
-    b{ color: var(--ink); }
-    .text-button{ margin-left: 14px; }
+    margin: 22px 0 0;
+    font-size: 21px;
+    .text-button{ margin-left: 14px; font-size: 18px; }
   }
   .how{
     max-width: 760px;
@@ -418,6 +437,7 @@ body{
   }
   .timeline-wrapper{
     position: relative;
+    clear: both;
     border-top: 3px solid var(--engraving);
     border-bottom: 3px solid var(--engraving);
     &::before, &::after{
@@ -533,17 +553,46 @@ body{
     }
   }
 
+  .tracking{
+    .heading{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      align-content: center;
+      gap: 10px 28px;
+      height: 2em;
+      margin-bottom: calc(2em + 24px);
+      font-size: 21px;
+      &:has(~ .introduction, ~ .tracker > .introduction){ margin-bottom: 14px; }
+    }
+    .main-button{ display: inline-block; text-decoration: none; }
+    .introduction{ max-width: 760px; margin: 0 0 20px; }
+  }
   .tracker{
-    margin-top: 58px;
-    text-align: center;
-    h2{ margin-bottom: 4px; }
-    .how{ margin-left: auto; margin-right: auto; }
+    .timeline-wrapper{ width: fit-content; max-width: 100%; }
     .row{
-      margin-top: 20px;
+      display: flex;
       overflow-x: auto;
-      border-top: 1px solid var(--engraving);
-      border-bottom: 1px solid var(--engraving);
-      scrollbar-color: var(--line) transparent;
+      padding: 4px 0;
+      scrollbar-color: var(--rule) transparent;
+    }
+    .hour-labels{
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      flex-shrink: 0;
+      width: 66px;
+      padding-right: 10px;
+      text-align: right;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--bg);
+      .corner{
+        height: 80px;
+        margin-right: -10px;
+        border-bottom: 1px solid var(--engraving);
+      }
     }
     .cards{ display: flex; width: max-content; }
     .card{
@@ -553,7 +602,8 @@ body{
       width: 66px;
       height: 80px;
       padding: 8px 2px 4px;
-      border-right: 1px solid var(--rule);
+      border-left: 1px solid var(--rule);
+      border-bottom: 1px solid var(--engraving);
       text-align: center;
       font-size: 16px;
       line-height: 1.15;
@@ -562,7 +612,7 @@ body{
       b{ font-weight: 600; }
       &.-Sat, &.-Sun{ .weekday, b{ color: var(--weekend); } }
       &:has(.-filled){ background: var(--awake); }
-      &.-today{ box-shadow: inset 0 0 0 2px var(--accent); }
+      &.-today{ box-shadow: inset 0 0 0 2px var(--engraving); }
       &:focus-within{ background: var(--field); box-shadow: inset 0 0 0 2px var(--focus); }
       &:has(.-invalid){ box-shadow: inset 0 0 0 2px #d64545; }
       &:hover input::placeholder, input:focus::placeholder{ color: var(--muted); opacity: 0.6; }
@@ -582,13 +632,13 @@ body{
       color: var(--ink);
       &::placeholder{ color: transparent; font-weight: 400; }
     }
-    .regression{
+    .graph{
       display: block;
-      border-top: 1px solid var(--rule);
-      line{ stroke: var(--line); }
-      text{ font-size: 15px; fill: var(--muted); }
-      path{ fill: none; stroke: var(--focus); stroke-width: 2.5; }
-      circle{ fill: var(--accent); stroke: var(--bg); stroke-width: 1.5; }
+      overflow: visible;
+      line{ stroke: var(--hairline); shape-rendering: crispEdges; }
+      .between-days{ stroke: var(--rule); }
+      path{ fill: none; stroke: var(--awake); stroke-width: 3; }
+      circle{ fill: var(--engraving); }
     }
   }
 
@@ -636,7 +686,7 @@ body{
   }
 
   @media (max-width: 900px){
-    .sentence{ font-size: 20px; }
+    .sentence, .tracking .heading{ font-size: 20px; }
   }
   @media (max-width: 600px){
     .sky{
@@ -655,6 +705,9 @@ body{
       .ends div{ padding: 4px 10px 5px; font-size: 16px; }
     }
     .day-length .text-button{ display: block; margin: 6px 0 0; }
+    .tracking .heading{ height: auto; margin-bottom: 18px; }
+    .tabs{ float: none; margin: 0 0 18px; a{ flex: 1; } }
+    .tracker .hour-labels{ width: 58px; padding-right: 6px; font-size: 15px; .corner{ margin-right: -6px; } }
     .toolbar .copy-link{
       margin-left: 0;
       width: 100%;

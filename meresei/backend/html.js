@@ -26,6 +26,10 @@ const previews = {
     title:       'About Meresei',
     description: 'Who makes Meresei, a calendar for non-24 sleep, and why.'
   },
+  '/tracking': {
+    title:       'Find out how long your day is',
+    description: 'Write down when you woke up, and after a few days see the analysis of your circadian rhythm.'
+  },
   '/login': {
     title:       'Log in to Meresei',
     description: 'Keep your sleep calendar, write down when you woke up, and find out how long your day really is.'
@@ -61,11 +65,11 @@ const renderHtml = (path) => {
     <!-- to make site look bigger on mobiles -->
     <meta id="meta" name="viewport" content="width=device-width, initial-scale=1.0"/>
 
-    <link rel="icon" href="/favicon.ico?v=4" sizes="32x32">
-    <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+    <link rel="icon" href="/favicon.ico?v=7" sizes="32x32">
+    <link rel="icon" href="/favicon.svg?v=7" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="mask-icon" href="/safari-pinned-tab.svg?v=4" color="#2a2420">
+    <link rel="mask-icon" href="/safari-pinned-tab.svg?v=7" color="#2a2420">
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="theme-color" content="#ebe5d9">
 

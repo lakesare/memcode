@@ -1,5 +1,6 @@
 import React from 'react';
 import moment from 'moment';
+import { Link, useLocation } from 'react-router-dom';
 import { PersonalTime, Phase } from '../../../TYPES';
 import { Stars, Fields } from '../../../components/Scenery';
 import useIfSkyIsOpen from '../../../hooks/useIfSkyIsOpen';
@@ -32,6 +33,7 @@ const renderDuration = (hours: number) => {
 
 const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
   const time = personalTime;
+  const { pathname } = useLocation();
   const [ifOpen, setIfOpen] = useIfSkyIsOpen(ifReady && !time);
 
   const addFirst = () => {
@@ -47,7 +49,7 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
         <div className="title">Your sun hasn't risen yet</div>
         <h1 className="question">When did you wake up?</h1>
         <button type="button" className="sky-button -main" onClick={addFirst}>Just now</button>
-        <p>Or type it below.</p>
+        {pathname === '/tracking' ? <p>Or type it below.</p> : <p>Or type it in <Link to="/tracking">Tracking</Link>.</p>}
       </>;
     } else if (time.ifAwake) {
       const ifLongAwake = time.hoursIntoDay > 6;
