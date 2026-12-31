@@ -1,10 +1,16 @@
 const TESSARUM_API_BASE = 'https://tessarum.com/boards/api/v1';
 const CACHE_TTL_MS = 30 * 60 * 1000;
-const BATCH_SIZE = 25;
+const DEFAULT_QUERY = 'landscape';
+const DEFAULT_MIN_SCORE = '0.23';
+const BATCH_SIZE = 100;
 const REQUEST_TIMEOUT_MS = 10_000;
 
+const pickBestUrl = (urls) => urls?.wide || urls?.hd || urls?.image || null;
+
 const formatPainting = (painting) => ({
-  url: painting.urls.image,
+  url: pickBestUrl(painting.urls),
+  hdUrl: painting.urls.hd || null,
+  fullUrl: painting.urls.full || null,
   thumbUrl: painting.urls.thumb,
   title: painting.title,
   artist: painting.artist,
@@ -14,6 +20,15 @@ const formatPainting = (painting) => ({
   sourceUrl: painting.urls.source,
   license: painting.license?.code || null
 });
+
+const shuffle = (items) => {
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
 
 class BackgroundApi {
   static queue = [];
@@ -33,18 +48,46 @@ class BackgroundApi {
 
   static refill = () => {
     if (!BackgroundApi.refillPromise) {
-      const url = `${TESSARUM_API_BASE}/random?orientation=landscape&minWidth=1200&license=cc0&limit=${BATCH_SIZE}`;
-      BackgroundApi.refillPromise = BackgroundApi.fetchJson(url)
-        .then((data) => {
-          const results = Array.isArray(data?.results) ? data.results : [];
-          const paintings = results.filter((item) => item?.urls?.image);
-          BackgroundApi.queue = paintings;
-          BackgroundApi.fetchedAt = Date.now();
-          return paintings.length > 0;
-        })
-        .finally(() => {
-          BackgroundApi.refillPromise = null;
-        });
+      const fetchPaintings = async (url) => {
+        const data = await BackgroundApi.fetchJson(url);
+        const results = Array.isArray(data?.results) ? data.results : [];
+        return results.filter((item) => pickBestUrl(item?.urls));
+      };
+      const params = new URLSearchParams({
+        q: DEFAULT_QUERY,
+        mode: 'visual',
+        orientation: 'landscape',
+        license: 'public-domain',
+        hasHd: 'true',
+        minScore: DEFAULT_MIN_SCORE,
+        limit: String(BATCH_SIZE)
+      });
+      BackgroundApi.refillPromise = (async () => {
+        let paintings = await fetchPaintings(`${TESSARUM_API_BASE}/search?${params}`);
+        if (paintings.length === 0) {
+          const fallbackParams = new URLSearchParams({
+            orientation: 'landscape',
+            license: 'public-domain',
+            hasHd: 'true',
+            limit: String(BATCH_SIZE)
+          });
+          paintings = await fetchPaintings(`${TESSARUM_API_BASE}/random?${fallbackParams}`);
+        }
+        if (paintings.length === 0) {
+          const wideParams = new URLSearchParams({
+            orientation: 'landscape',
+            minWidth: '1200',
+            license: 'public-domain',
+            limit: '25'
+          });
+          paintings = await fetchPaintings(`${TESSARUM_API_BASE}/random?${wideParams}`);
+        }
+        BackgroundApi.queue = shuffle(paintings);
+        BackgroundApi.fetchedAt = Date.now();
+        return paintings.length > 0;
+      })().finally(() => {
+        BackgroundApi.refillPromise = null;
+      });
     }
     return BackgroundApi.refillPromise;
   }
@@ -65,15 +108,37 @@ class BackgroundApi {
       let painting = null;
 
       if (query) {
-        const params = new URLSearchParams({
+        const hdParams = new URLSearchParams({
           q: query,
           orientation: 'landscape',
-          minWidth: '1200',
-          license: 'cc0',
-          limit: '10'
+          license: 'public-domain',
+          hasHd: 'true',
+          minScore: DEFAULT_MIN_SCORE,
+          limit: '20'
         });
-        const data = await BackgroundApi.fetchJson(`${TESSARUM_API_BASE}/search?${params}`);
-        const candidates = (Array.isArray(data?.results) ? data.results : []).filter((item) => item?.urls?.image);
+        const hdData = await BackgroundApi.fetchJson(`${TESSARUM_API_BASE}/search?${hdParams}`);
+        const candidates = (Array.isArray(hdData?.results) ? hdData.results : []).filter((item) => pickBestUrl(item?.urls));
+        if (candidates.length < 3) {
+          try {
+            const allParams = new URLSearchParams({
+              q: query,
+              orientation: 'landscape',
+              license: 'public-domain',
+              minWidth: '1200',
+              limit: '10'
+            });
+            const allData = await BackgroundApi.fetchJson(`${TESSARUM_API_BASE}/search?${allParams}`);
+            const seen = new Set(candidates.map((item) => item.id));
+            for (const item of Array.isArray(allData?.results) ? allData.results : []) {
+              if (pickBestUrl(item?.urls) && !seen.has(item.id)) {
+                seen.add(item.id);
+                candidates.push(item);
+              }
+            }
+          } catch (fallbackError) {
+            if (candidates.length === 0) throw fallbackError;
+          }
+        }
         if (candidates.length > 0) {
           painting = candidates[Math.floor(Math.random() * candidates.length)];
         }
