@@ -16,6 +16,7 @@ let ctx = await esbuild.context({
     ".gif": "file",
     ".svg": "file",
     ".webp": "file",
+    ".otf": "file",
   },
   plugins: [sassPlugin()],
   logLevel: "info",

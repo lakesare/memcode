@@ -9,7 +9,6 @@ import WakeUpInput from './WakeUpInput';
 
 interface TrackerProps {
   formState: FormState;
-  setFormState: React.Dispatch<React.SetStateAction<FormState>>;
   wakeUps: WakeUp[];
   error: string | null;
   setDay: (day: Moment, wokeUpAts: Moment[]) => void;
@@ -19,7 +18,7 @@ interface TrackerProps {
 const cardWidth   = 66;
 const chartHeight = 240;
 
-const Tracker: React.FC<TrackerProps> = ({ formState, setFormState, wakeUps, error, setDay, startDate }) => {
+const Tracker: React.FC<TrackerProps> = ({ formState, wakeUps, error, setDay, startDate }) => {
   const { nOfHoursInDay } = getRhythmSettings(formState);
   const analysis = useMemo(() => analyzeWakeUps(wakeUps, nOfHoursInDay), [wakeUps, nOfHoursInDay]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -60,7 +59,7 @@ const Tracker: React.FC<TrackerProps> = ({ formState, setFormState, wakeUps, err
   return (
     <section className="tracker">
       <h2>When I woke up</h2>
-      <DayLength formState={formState} setFormState={setFormState} nOfWakeUps={wakeUps.length} analysis={analysis} ifExplained={ifExplained} setIfExplained={setIfExplained}/>
+      <DayLength nOfWakeUps={wakeUps.length} analysis={analysis} ifExplained={ifExplained} setIfExplained={setIfExplained}/>
 
       {(problem || error) && <p className="error" role="alert">{problem ? problem : error}</p>}
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import moment, { Moment } from 'moment';
 import { Cell, FormState } from '../../TYPES';
 import getSleepBlocks from '../../services/getSleepBlocks';
@@ -13,10 +13,12 @@ interface TimelineProps {
   now: Date;
   clickedCells: Cell[];
   setClickedCells?: React.Dispatch<React.SetStateAction<Cell[]>>;
+  showMore?: { label: string, onClick: () => void };
   rowHeight?: number;
 }
 
 const columnWidth = 54;
+const labelsWidth = 66;
 const hour        = 60 * 60 * 1000;
 
 const clamp = (value: string, min: number, max: number, byDefault: number) => {
@@ -24,7 +26,7 @@ const clamp = (value: string, min: number, max: number, byDefault: number) => {
   return Number.isNaN(n) ? byDefault : Math.max(min, Math.min(max, n));
 };
 
-const Timeline: React.FC<TimelineProps> = ({ formState, nOfHoursAwake, nOfHoursInDay, startDate, userTimezone, now, clickedCells, setClickedCells, rowHeight = 24 }) => {
+const Timeline: React.FC<TimelineProps> = ({ formState, nOfHoursAwake, nOfHoursInDay, startDate, userTimezone, now, clickedCells, setClickedCells, showMore, rowHeight = 24 }) => {
   const ifEditable = setClickedCells !== undefined;
 
   const today    = moment(startDate);
@@ -58,7 +60,21 @@ const Timeline: React.FC<TimelineProps> = ({ formState, nOfHoursAwake, nOfHoursI
   }, [formState, nOfHoursAwake, nOfHoursInDay, startDate]);
 
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const [ifScrolled, setIfScrolled] = useState(false);
+  const [ifAtEnd, setIfAtEnd] = useState(false);
+
+  const onScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const { scrollLeft, clientWidth, scrollWidth } = event.currentTarget;
+    setIfAtEnd(scrollLeft + clientWidth > scrollWidth - columnWidth);
+  };
+
+  const shownNOfDays = useRef(nOfDays);
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (scroller && nOfDays > shownNOfDays.current) {
+      scroller.scrollBy({ left: scroller.clientWidth - labelsWidth - columnWidth, behavior: 'smooth' });
+    }
+    shownNOfDays.current = nOfDays;
+  }, [nOfDays]);
 
   const slotOf = (day: number, inHour: number) => {
     const slot = day * 24 + inHour - Math.round(timezoneShift);
@@ -103,7 +119,7 @@ const Timeline: React.FC<TimelineProps> = ({ formState, nOfHoursAwake, nOfHoursI
             const kind = !mark ? '' : (mark.ifFree === undefined ? !ifAwakeAt(day, fromHour + row) : mark.ifFree) ? '-free' : '-busy';
             return <div key={row} className={`cell ${kind}`} style={{ top: row * rowHeight, height: rowHeight }} onClick={() => toggle(day, fromHour + row)}/>;
           })}
-          {nowHours >= start && nowHours < end && <div className="now-line" style={{ top: (nowHours - start) * rowHeight }}/>}
+          {ifEditable && nowHours >= start && nowHours < end && <div className="now-line" style={{ top: (nowHours - start) * rowHeight }}/>}
         </div>
       </div>
     );
@@ -111,7 +127,7 @@ const Timeline: React.FC<TimelineProps> = ({ formState, nOfHoursAwake, nOfHoursI
 
   return (
     <div className={`timeline-wrapper ${ifEditable ? '' : '-read-only'}`} style={{ '--row': `${rowHeight}px` } as React.CSSProperties}>
-      <div className="timeline" ref={scrollerRef} onScroll={(e) => setIfScrolled(e.currentTarget.scrollLeft > columnWidth)}>
+      <div className="timeline" ref={scrollerRef} onScroll={onScroll}>
         <div className={`labels ${formState.shouldColorNightHours ? '-color-nights' : ''}`}>
           <div className="date"/>
           {Array.from({ length: nOfRows }, (_, row) =>
@@ -122,7 +138,7 @@ const Timeline: React.FC<TimelineProps> = ({ formState, nOfHoursAwake, nOfHoursI
           {Array.from({ length: nOfDays }, (_, day) => renderDay(day))}
         </div>
       </div>
-      {ifScrolled && <button type="button" className="main-button back-to-today" onClick={() => scrollerRef.current?.scrollTo({ left: 0, behavior: 'smooth' })}>Today</button>}
+      {ifAtEnd && showMore && <button type="button" className="main-button show-more" onClick={showMore.onClick}>{showMore.label}</button>}
     </div>
   );
 };

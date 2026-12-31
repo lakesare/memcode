@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Session } from '../../TYPES';
 import Logo from './Logo';
 
@@ -10,7 +10,18 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ session, signOut }) => {
   const [ifOpen, setIfOpen] = useState(false);
+  const [ifJustArrived, setIfJustArrived] = useState(false);
+  const { pathname } = useLocation();
+  const ifOnMyPage   = pathname === '/';
+
   const close = () => setIfOpen(false);
+
+  const openMyPage = () => {
+    close();
+    if (!ifOnMyPage) setIfJustArrived(true);
+  };
+
+  if (pathname.startsWith('/calendar/')) return null;
 
   return (
     <header className="header">
@@ -30,8 +41,8 @@ const Header: React.FC<HeaderProps> = ({ session, signOut }) => {
         <NavLink to="/about" onClick={close}>About</NavLink>
         {
           session ?
-            <div className="my-page-link">
-              <NavLink to="/" onClick={close}>My page</NavLink>
+            <div className={`my-page-link ${ifOnMyPage && !ifJustArrived ? '-with-dropdown' : ''}`} onMouseLeave={() => setIfJustArrived(false)} onBlur={() => setIfJustArrived(false)}>
+              <NavLink to="/" onClick={openMyPage}>My page</NavLink>
               <div className="dropdown">
                 <div>
                   <span>{session.email}</span>

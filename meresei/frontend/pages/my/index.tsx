@@ -46,7 +46,7 @@ const MyPage: React.FC<MyPageProps> = ({
             clickedCells={clickedCells} setClickedCells={setClickedCells}
           />
           <Tracker
-            formState={formState} setFormState={setFormState} startDate={startDate}
+            formState={formState} startDate={startDate}
             wakeUps={wakeUps || []} error={wakeUpsError} setDay={setDay}
           />
         </>

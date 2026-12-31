@@ -7,12 +7,14 @@ interface NumberInputProps {
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onStep: (name: string, direction: 1 | -1, caret: number) => [number, number] | null;
   placeholder?: string;
-  wide?: boolean;
 }
 
-const NumberInput: React.FC<NumberInputProps> = ({ label, name, value, onChange, onStep, placeholder, wide }) => {
+const getWidth = (text: string) => `${Math.max(1.5, text.replace(/[:.]/g, '').length + (text.match(/[:.]/g) || []).length * 0.6)}ch`;
+
+const NumberInput: React.FC<NumberInputProps> = ({ label, name, value, onChange, onStep, placeholder }) => {
   const inputRef  = useRef<HTMLInputElement>(null);
   const selection = useRef<[number, number] | null>(null);
+  const text      = value === undefined ? '' : String(value);
 
   useLayoutEffect(() => {
     if (selection.current) inputRef.current?.setSelectionRange(...selection.current);
@@ -27,9 +29,9 @@ const NumberInput: React.FC<NumberInputProps> = ({ label, name, value, onChange,
 
   return (
     <input
-      ref={inputRef} type="text" autoComplete="off" className={`number-input ${wide ? '-wide' : ''}`}
+      ref={inputRef} type="text" autoComplete="off" className="number-input" style={{ width: getWidth(text || placeholder || '') }}
       aria-label={label} name={name} placeholder={placeholder}
-      value={value === undefined ? '' : value} onChange={onChange} onKeyDown={onKeyDown} onFocus={(e) => e.target.select()}
+      value={text} onChange={onChange} onKeyDown={onKeyDown} onFocus={(e) => e.target.select()}
     />
   );
 };

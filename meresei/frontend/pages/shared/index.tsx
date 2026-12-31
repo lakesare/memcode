@@ -9,7 +9,6 @@ import Timeline from '../../components/Calendar/Timeline';
 
 const compareTimezones = (timezone: number, viewerTimezone: number) => {
   const minutes = Math.round((timezone - viewerTimezone) * 60);
-  if (minutes === 0) return 'same as yours';
   const h      = Math.floor(Math.abs(minutes) / 60);
   const min    = Math.abs(minutes) % 60;
   const amount = [h > 0 ? `${h}h` : '', min > 0 ? `${min}min` : ''].filter(Boolean).join(' ');
@@ -39,21 +38,23 @@ const SharedPage: React.FC = () => {
   const viewerTimezone = moment().utcOffset() / 60;
   const ifPadding      = !formState.hidePaddingHours && (parseInt(formState.paddingTop) > 0 || parseInt(formState.paddingBottom) > 0);
 
-  const rowHeight      = Math.max(16, Math.min(24, Math.floor((window.innerHeight - 260) / 24)));
+  const rowHeight      = Math.max(16, Math.min(24, Math.floor((window.innerHeight - 240) / 24)));
 
   return (
     <div className="content -no-frieze shared-calendar">
-      <h1>When I'm available</h1>
-      <p>Times are in <b>{formatUtcOffset(timezone)}</b>, {compareTimezones(timezone, viewerTimezone)}</p>
-      <div className="toolbar">
-        <span className="key -awake">available</span>
-        {ifPadding && <span className="key -padding">just woke up or going to sleep</span>}
-        <span className="key -asleep">not available</span>
+      <div className="sheet">
+        <h1>Time slots</h1>
+        {timezone !== viewerTimezone && <p>Times are in <b>{formatUtcOffset(timezone)}</b>, {compareTimezones(timezone, viewerTimezone)}</p>}
+        <div className="toolbar">
+          <span className="key -awake">available</span>
+          {ifPadding && <span className="key -padding">less convenient</span>}
+          <span className="key -asleep">not available</span>
+        </div>
+        <Timeline
+          formState={formState} {...getRhythmSettings(formState)} startDate={startDate} userTimezone={userTimezone}
+          now={new Date()} clickedCells={clickedCells} rowHeight={rowHeight}
+        />
       </div>
-      <Timeline
-        formState={formState} {...getRhythmSettings(formState)} startDate={startDate} userTimezone={userTimezone}
-        now={new Date()} clickedCells={clickedCells} rowHeight={rowHeight}
-      />
     </div>
   );
 };

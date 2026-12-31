@@ -13,11 +13,47 @@ const googleAnalyticsScriptTag = process.env['NODE_ENV'] === 'production' ?
   ` :
   '';
 
-const html = `
+const previews = {
+  '/': {
+    title:       'Meresei, a calendar for non-24 sleep',
+    description: 'See when you will be awake and asleep over the next weeks, and find out how long your day really is.'
+  },
+  '/cure': {
+    title:       'How to live with non-24',
+    description: 'What worked for me: how to determine your circadian rhythm, even if you think it\'s chaotic, and how to follow it.'
+  },
+  '/about': {
+    title:       'About Meresei',
+    description: 'Who makes Meresei, a calendar for non-24 sleep, and why.'
+  },
+  '/login': {
+    title:       'Log in to Meresei',
+    description: 'Keep your sleep calendar, write down when you woke up, and find out how long your day really is.'
+  }
+};
+
+const renderPreview = (path) => {
+  const { title, description } = previews[path] ? previews[path] : previews['/'];
+  return `
+    <meta name="description" content="${description}"/>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Meresei">
+    <meta property="og:title" content="${title}">
+    <meta property="og:description" content="${description}">
+    <meta property="og:image" content="https://meresei.com/link-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+  `;
+};
+
+const renderHtml = (path) => {
+  const ifSharedCalendar = path.startsWith('/calendar/');
+  return `
   <!DOCTYPE html>
   <html lang="en">
   <head>
-    <title>Meresei</title>
+    <title>${ifSharedCalendar ? 'Time slots' : 'Meresei'}</title>
 
     <!-- css -->
     <link href="/index.css" rel="stylesheet">
@@ -25,18 +61,21 @@ const html = `
     <!-- to make site look bigger on mobiles -->
     <meta id="meta" name="viewport" content="width=device-width, initial-scale=1.0"/>
 
-    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
-    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+    <link rel="icon" href="/favicon.ico?v=4" sizes="32x32">
+    <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="mask-icon" href="/safari-pinned-tab.svg?v=2" color="#b5532f">
+    <link rel="mask-icon" href="/safari-pinned-tab.svg?v=4" color="#2a2420">
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="theme-color" content="#ebe5d9">
 
     <meta name="msapplication-TileColor" content="#9f00a7">
 
-    <!-- data-react-helmet="true" for react-helmet to supersede it instead of adding a new description tag -->
-    <meta name="description" content="Non-24 sleep wake disorder calendar" data-react-helmet="true"/>
+    ${
+      ifSharedCalendar ?
+        '<meta name="robots" content="noindex">' :
+        renderPreview(path)
+    }
   </head>
   <body>
     <div id="root"></div>
@@ -46,5 +85,6 @@ const html = `
     ${googleAnalyticsScriptTag}
   </html>
 `;
+};
 
-export default html;
+export default renderHtml;

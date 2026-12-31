@@ -3,3 +3,16 @@
 @use './components/Header/index.scss';
 
 @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400..600&display=swap');
+
+@font-face{
+  font-family: 'Latin Modern';
+  font-weight: 400;
+  font-display: block;
+  src: url('./fonts/lmroman10-regular.otf') format('opentype');
+}
+@font-face{
+  font-family: 'Latin Modern';
+  font-weight: 600;
+  font-display: block;
+  src: url('./fonts/lmromandemi10-regular.otf') format('opentype');
+}

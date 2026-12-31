@@ -1,7 +1,9 @@
 import React from 'react';
 import moment from 'moment';
 import { PersonalTime, Phase } from '../../../TYPES';
-import { Stars, SunOrMoon, Fields } from '../../../components/Scenery';
+import { Stars, Fields } from '../../../components/Scenery';
+import useIfSkyIsOpen from '../../../hooks/useIfSkyIsOpen';
+import SunButton from './SunButton';
 
 interface SkyProps {
   phase: Phase;
@@ -30,6 +32,12 @@ const renderDuration = (hours: number) => {
 
 const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
   const time = personalTime;
+  const [ifOpen, setIfOpen] = useIfSkyIsOpen(ifReady && !time);
+
+  const addFirst = () => {
+    setIfOpen(true);
+    addNow();
+  };
 
   const renderText = () => {
     if (!ifReady) {
@@ -38,7 +46,7 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
       return <>
         <div className="title">Your sun hasn't risen yet</div>
         <h1 className="question">When did you wake up?</h1>
-        <button type="button" className="sky-button -main" onClick={addNow}>Just now</button>
+        <button type="button" className="sky-button -main" onClick={addFirst}>Just now</button>
         <p>Or type it below.</p>
       </>;
     } else if (time.ifAwake) {
@@ -65,12 +73,12 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
   const progress = time ? time.progress : 0;
 
   return (
-    <section className="sky">
+    <section className={`sky ${ifOpen ? '' : '-closed'}`}>
       <Stars/>
 
-      <div className="arc" aria-hidden="true">
+      <div className="arc">
         {hourDots.map((dot) => <span key={dot} className={`hour ${dot <= progress ? '-passed' : ''}`} style={onArc(dot)}/>)}
-        {ifReady && <SunOrMoon phase={phase} style={onArc(progress)}/>}
+        {ifReady && <SunButton phase={phase} progress={progress} ifOpen={ifOpen} toggle={() => setIfOpen(!ifOpen)}/>}
       </div>
 
       <Fields/>

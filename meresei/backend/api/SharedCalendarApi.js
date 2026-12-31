@@ -44,7 +44,7 @@ const create = async (request, response) => {
     return response.validation('The link could not be made, please check the settings');
   }
   if (!ifIntegerBetween(parseInt(formState.daysToGenerate), 1, 366)) {
-    return response.validation('To copy a link, set "Days to generate" to 366 or less');
+    return response.validation('A link can show 1 to 366 days');
   }
 
   const id = crypto.randomBytes(9).toString('base64url');

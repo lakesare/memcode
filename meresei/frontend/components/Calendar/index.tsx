@@ -20,11 +20,13 @@ const limits: Record<string, [number, number]> = {
   nOfHoursAwake:    [1, 98],
   paddingTop:       [0, 24],
   paddingBottom:    [0, 24],
-  daysToGenerate:   [1, 366],
   hideMorningHours: [0, 23],
   hideEveningHours: [0, 23],
   displayTimezone:  [-12, 14]
 };
+
+const nOfDaysAtOnce = 30;
+const maxNOfDays    = 360;
 
 const shortestDay = 12 * 60;
 const longestDay  = 99 * 60 + 59;
@@ -35,6 +37,8 @@ const Calendar: React.FC<CalendarProps> = ({ formState, setFormState, now, start
   const { nOfHoursAwake, nOfHoursInDay } = getRhythmSettings(formState);
   const userTimezone = moment().utcOffset() / 60;
   const [ifOptions, setIfOptions] = useState(false);
+  const [nOfDays, setNOfDays]     = useState(nOfDaysAtOnce);
+  const shownFormState = { ...formState, daysToGenerate: String(nOfDays) };
 
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const name  = e.target.name;
@@ -61,7 +65,7 @@ const Calendar: React.FC<CalendarProps> = ({ formState, setFormState, now, start
         nOfMinutesInDay: String(minutes % 60).padStart(2, '0')
       });
     } else {
-      const byDefault: Record<string, number> = { hideMorningHours: 0, hideEveningHours: 23, displayTimezone: userTimezone, daysToGenerate: 30, nOfHoursAwake: 16 };
+      const byDefault: Record<string, number> = { hideMorningHours: 0, hideEveningHours: 23, displayTimezone: userTimezone, nOfHoursAwake: 16 };
       const typed      = parseFloat(String(formState[name as keyof FormState]));
       const [min, max] = limits[name];
       const current    = Number.isNaN(typed) ? (byDefault[name] || 0) : typed;
@@ -70,22 +74,28 @@ const Calendar: React.FC<CalendarProps> = ({ formState, setFormState, now, start
     return [0, 5];
   };
 
-  const input = (name: keyof FormState, label: string, placeholder?: string, wide?: boolean) =>
-    <NumberInput name={name} label={label} placeholder={placeholder} wide={wide} value={formState[name] as string} onChange={onChange} onStep={onStep}/>;
+  const input = (name: keyof FormState, label: string, placeholder?: string) =>
+    <NumberInput name={name} label={label} placeholder={placeholder} value={formState[name] as string} onChange={onChange} onStep={onStep}/>;
 
   return (
     <section className="calendar">
       <p className="sentence">
         My day is {input('nOfHoursInDay', 'Hours in your day')} h {input('nOfMinutesInDay', 'Minutes in your day')} min long, and I'm awake for {input('nOfHoursAwake', 'Hours awake')} h of it.
         <br/>
-        {['Today', 'Tomorrow'][formState.wakingDayOffset] || `On ${moment(startDate).add(formState.wakingDayOffset, 'days').format('MMMM D')}`} I wake up at {input('wakingTime', 'Waking time', '07:30', true)}.
+        {['Today', 'Tomorrow'][formState.wakingDayOffset] || `On ${moment(startDate).add(formState.wakingDayOffset, 'days').format('MMMM D')}`} I wake up at {input('wakingTime', 'Waking time', '07:30')}.
       </p>
+
+      <Timeline
+        formState={shownFormState} nOfHoursAwake={nOfHoursAwake} nOfHoursInDay={nOfHoursInDay}
+        startDate={startDate} userTimezone={userTimezone} now={now} clickedCells={clickedCells} setClickedCells={setClickedCells}
+        showMore={nOfDays < maxNOfDays ? { label: `Next ${nOfDaysAtOnce} days`, onClick: () => setNOfDays(nOfDays + nOfDaysAtOnce) } : undefined}
+      />
 
       <div className="toolbar">
         <span className="key -awake">awake</span>
         <span className="key -asleep">asleep</span>
         <button type="button" className="text-button" aria-expanded={ifOptions} onClick={() => setIfOptions(!ifOptions)}>{ifOptions ? 'Fewer options' : 'More options'}</button>
-        <CopyLink calendar={{ formState, clickedCells, startDate, userTimezone }}/>
+        <CopyLink calendar={{ formState, clickedCells, startDate, userTimezone }} nOfDaysShown={nOfDays}/>
       </div>
 
       {
@@ -96,16 +106,11 @@ const Calendar: React.FC<CalendarProps> = ({ formState, setFormState, now, start
             <label className="checkbox"><input type="checkbox" name="hidePaddingHours" checked={formState.hidePaddingHours} onChange={onChange}/> Leave them empty</label>
           </p>
           <p>
-            Show {input('daysToGenerate', 'Days to show')} days, from {input('hideMorningHours', 'First hour to show', '0')} to {input('hideEveningHours', 'Last hour to show', '23')} o'clock, in UTC {input('displayTimezone', 'Timezone', `${userTimezone >= 0 ? '+' : '−'}${Math.abs(userTimezone)}`)}.
+            Show hours from {input('hideMorningHours', 'First hour to show', '0')} to {input('hideEveningHours', 'Last hour to show', '23')}, in UTC {input('displayTimezone', 'Timezone', `${userTimezone >= 0 ? '+' : '−'}${Math.abs(userTimezone)}`)}.
             <label className="checkbox"><input type="checkbox" name="shouldColorNightHours" checked={formState.shouldColorNightHours} onChange={onChange}/> Highlight 00:00 to 06:00</label>
           </p>
         </div>
       }
-
-      <Timeline
-        formState={formState} nOfHoursAwake={nOfHoursAwake} nOfHoursInDay={nOfHoursInDay}
-        startDate={startDate} userTimezone={userTimezone} now={now} clickedCells={clickedCells} setClickedCells={setClickedCells}
-      />
     </section>
   );
 };

@@ -10,6 +10,8 @@
   max-width: 1120px;
   margin: 0 auto;
   padding: 20px;
+  pointer-events: none;
+  > *{ pointer-events: auto; }
 
   .home-link{
     display: flex;
@@ -21,8 +23,9 @@
   .logo{
     display: block;
     flex: none;
-    width: 56px;
-    height: 56px;
+    height: 46px;
+    fill: none;
+    stroke: var(--engraving);
   }
   .name{
     font-size: 28px;
@@ -99,17 +102,17 @@
       font-size: 19px;
       color: var(--ink);
       cursor: pointer;
-      &:hover{ color: var(--accent); }
+      &:hover{ -webkit-text-stroke: 0.5px; }
     }
   }
-  .my-page-link:hover .dropdown, .my-page-link:focus-within .dropdown{
+  .my-page-link.-with-dropdown:hover .dropdown, .my-page-link.-with-dropdown:has(:focus-visible) .dropdown{
     opacity: 1;
     visibility: visible;
   }
 
   @media (max-width: 768px){
     .home-link{ gap: 11px; }
-    .logo{ width: 46px; height: 46px; }
+    .logo{ height: 38px; }
     .name{ font-size: 23px; }
     .tagline{ margin-top: 4px; font-size: 15px; }
     .menu-toggle{ display: block; }
