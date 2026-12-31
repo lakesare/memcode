@@ -152,6 +152,15 @@
   }
 }
 
+@media(max-width: 1250px) {
+  :local(.section){
+    section.problem{
+      padding: 18px 0;
+      background: transparent !important;
+    }
+  }
+}
+
 @media(max-width: 900px) {
   :local(.section){
     padding-bottom: 133px !important;
