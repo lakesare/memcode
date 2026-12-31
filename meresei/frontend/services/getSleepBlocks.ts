@@ -20,7 +20,6 @@ const hour = 60 * 60 * 1000;
 
 const getSleepBlocks = ({ firstWakeUp, until, nOfHoursAwake, nOfHoursInDay, paddingTop, paddingBottom, ifHidePadding }: Options) => {
   const blocks: Block[] = [];
-  const wakeUps: number[] = [];
   const paddingKind = ifHidePadding ? 'off' : 'padding';
 
   for (let wakeUp = firstWakeUp - nOfHoursInDay * hour; wakeUp < until; wakeUp += nOfHoursInDay * hour) {
@@ -31,9 +30,8 @@ const getSleepBlocks = ({ firstWakeUp, until, nOfHoursAwake, nOfHoursInDay, padd
     if (to > from)     blocks.push({ kind: 'awake', from, to });
     if (bedtime > to)  blocks.push({ kind: paddingKind, from: to, to: bedtime });
     blocks.push({ kind: 'asleep', from: bedtime, to: wakeUp + nOfHoursInDay * hour });
-    wakeUps.push(wakeUp);
   }
-  return { blocks, wakeUps };
+  return blocks;
 };
 
 export default getSleepBlocks;

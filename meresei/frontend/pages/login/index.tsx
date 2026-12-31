@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { TextField } from '@mui/material';
-import { Session } from '../../TYPES';
+import { Phase, Session } from '../../TYPES';
 import api from '../../services/api';
+import { Frieze } from '../../components/Scenery';
 
 interface LoginPageProps {
+  phase: Phase;
   session: Session | null;
   signIn: (session: Session, ifNew: boolean) => void;
 }
 
-const LoginPage: React.FC<LoginPageProps> = ({ session, signIn }) => {
+const LoginPage: React.FC<LoginPageProps> = ({ phase, session, signIn }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -30,27 +31,28 @@ const LoginPage: React.FC<LoginPageProps> = ({ session, signIn }) => {
 
   if (session) return <Navigate to="/" replace/>;
 
-  return (
-    <div className="container">
-      <form className="account-form" onSubmit={handleSubmit}>
-        <h2>Log in</h2>
+  return <>
+    <Frieze phase={phase}/>
+    <div className="content">
+      <form className="login-form" onSubmit={handleSubmit}>
+        <h1>Log in</h1>
         <p>New here? Pick a password with at least 8 characters, and we'll create your account.</p>
 
-        <TextField
-          label="Email" type="email" name="email" autoComplete="email" size="small" required autoFocus
-          value={email} onChange={(e) => setEmail(e.target.value)}
-        />
-        <TextField
-          label="Password" type="password" name="password" autoComplete="current-password" size="small" required
-          value={password} onChange={(e) => setPassword(e.target.value)}
-        />
+        <label>
+          Email
+          <input type="email" name="email" autoComplete="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)}/>
+        </label>
+        <label>
+          Password
+          <input type="password" name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}/>
+        </label>
 
         {error && <div className="error" role="alert">{error}</div>}
 
-        <button type="submit" className="green-button" disabled={isLoading}>Continue</button>
+        <button type="submit" className="main-button" disabled={isLoading}>Continue</button>
       </form>
     </div>
-  );
+  </>;
 };
 
 export default LoginPage;

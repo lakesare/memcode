@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SharedCalendar } from '../../../TYPES';
-import api from '../../../services/api';
+import { SharedCalendar } from '../../TYPES';
+import api from '../../services/api';
 
 interface CopyLinkProps {
   calendar: SharedCalendar;
@@ -60,8 +60,7 @@ const CopyLink: React.FC<CopyLinkProps> = ({ calendar }) => {
 
   return (
     <div className="copy-link">
-      <div className="hint">Click an hour in the calendar to mark it as free or busy.</div>
-      <button type="button" className="green-button" disabled={status === 'loading'} onClick={copy}>
+      <button type="button" className="main-button" disabled={status === 'loading'} onClick={copy}>
         {status === 'copied' ? 'Link copied' : 'Copy link'}
       </button>
       {linkToCopyByHand && <input type="text" readOnly aria-label="Link to this calendar" value={linkToCopyByHand} onFocus={(e) => e.target.select()}/>}

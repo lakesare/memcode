@@ -25,13 +25,13 @@ const html = `
     <!-- to make site look bigger on mobiles -->
     <meta id="meta" name="viewport" content="width=device-width, initial-scale=1.0"/>
 
-    <link rel="icon" href="/favicon.ico" sizes="32x32">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#22c55e">
+    <link rel="mask-icon" href="/safari-pinned-tab.svg?v=2" color="#b5532f">
     <meta name="msapplication-TileColor" content="#da532c">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#ebe5d9">
 
     <meta name="msapplication-TileColor" content="#9f00a7">
 

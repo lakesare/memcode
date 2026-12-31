@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import moment from 'moment';
 import { useParams } from 'react-router-dom';
-import { AccessTime } from '@mui/icons-material';
 import { SharedCalendar } from '../../TYPES';
 import api from '../../services/api';
 import formatUtcOffset from '../../services/formatUtcOffset';
-import Calendar from '../../components/Calendar';
+import getRhythmSettings from '../../services/getRhythmSettings';
+import Timeline from '../../components/Calendar/Timeline';
 
 const compareTimezones = (timezone: number, viewerTimezone: number) => {
   const minutes = Math.round((timezone - viewerTimezone) * 60);
@@ -31,7 +31,7 @@ const SharedPage: React.FC = () => {
     return () => { ifStale = true; };
   }, [id]);
 
-  if (error) return <div className="container"><div className="error" role="alert">{error}</div></div>;
+  if (error) return <div className="content -no-frieze"><p className="error" role="alert">{error}</p></div>;
   if (!calendar) return null;
 
   const { formState, clickedCells, startDate, userTimezone } = calendar;
@@ -39,23 +39,21 @@ const SharedPage: React.FC = () => {
   const viewerTimezone = moment().utcOffset() / 60;
   const ifPadding      = !formState.hidePaddingHours && (parseInt(formState.paddingTop) > 0 || parseInt(formState.paddingBottom) > 0);
 
+  const rowHeight      = Math.max(16, Math.min(24, Math.floor((window.innerHeight - 260) / 24)));
+
   return (
-    <div className="container shared-calendar-page">
-      <section className="shared-calendar">
-        <div className="title">
-          <h2>When I'm available</h2>
-          <div className="timezone">
-            <AccessTime fontSize="inherit"/>
-            <span>Times are in <b>{formatUtcOffset(timezone)}</b>, {compareTimezones(timezone, viewerTimezone)}</span>
-          </div>
-        </div>
-        <ul className="colors">
-          <li className="-awake">available</li>
-          {ifPadding && <li className="-padding">just woke up or going to sleep</li>}
-          <li className="-busy">not available</li>
-        </ul>
-      </section>
-      <Calendar formState={formState} userTimezone={userTimezone} startDate={startDate} clickedCells={clickedCells}/>
+    <div className="content -no-frieze shared-calendar">
+      <h1>When I'm available</h1>
+      <p>Times are in <b>{formatUtcOffset(timezone)}</b>, {compareTimezones(timezone, viewerTimezone)}</p>
+      <div className="toolbar">
+        <span className="key -awake">available</span>
+        {ifPadding && <span className="key -padding">just woke up or going to sleep</span>}
+        <span className="key -asleep">not available</span>
+      </div>
+      <Timeline
+        formState={formState} {...getRhythmSettings(formState)} startDate={startDate} userTimezone={userTimezone}
+        now={new Date()} clickedCells={clickedCells} rowHeight={rowHeight}
+      />
     </div>
   );
 };

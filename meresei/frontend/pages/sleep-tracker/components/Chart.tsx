@@ -106,7 +106,12 @@ const Chart: React.FC<ChartProps> = () => {
     setSleepTimes([]);
   };
 
-  // Prepare chart data
+  const color = (name: string) => getComputedStyle(document.body).getPropertyValue(name).trim();
+  ChartJS.defaults.font.family = "'EB Garamond', serif";
+  ChartJS.defaults.font.size   = 15;
+  ChartJS.defaults.color       = color('--muted');
+  ChartJS.defaults.borderColor = color('--line');
+
   const chartData = {
     datasets: [
       {
@@ -115,8 +120,8 @@ const Chart: React.FC<ChartProps> = () => {
           x: index + 1,
           y: timeToDecimal(time)
         })),
-        backgroundColor: 'rgba(143, 143, 141, 0.6)',
-        borderColor: 'rgba(143, 143, 141, 1)',
+        backgroundColor: color('--sun-fill'),
+        borderColor: color('--ink'),
         pointRadius: 6,
         pointHoverRadius: 8,
       },
@@ -139,8 +144,8 @@ const Chart: React.FC<ChartProps> = () => {
           }
           return linePoints;
         })(),
-        backgroundColor: 'rgba(255, 99, 132, 0.2)',
-        borderColor: 'rgba(255, 99, 132, 1)',
+        backgroundColor: color('--accent'),
+        borderColor: color('--accent'),
         borderWidth: 2,
         pointRadius: 2,
         showLine: true,
@@ -198,10 +203,10 @@ const Chart: React.FC<ChartProps> = () => {
       />
       
       <div className="input-actions">
-        <button onClick={loadSampleData} className="sample-button">
+        <button onClick={loadSampleData} className="main-button">
           Load Sample Data
         </button>
-        <button onClick={clearAllTimes} className="clear-button">
+        <button onClick={clearAllTimes} className="text-button">
           Clear All
         </button>
       </div>

@@ -12,6 +12,8 @@ import LoginPage from './pages/login';
 import SharedPage from './pages/shared';
 import sessionStore from './services/session';
 import rememberedTimes from './services/rememberedTimes';
+import usePersonalTime from './hooks/usePersonalTime';
+import { Frieze } from './components/Scenery';
 import useSettings from './hooks/useSettings';
 import useWakeUps from './hooks/useWakeUps';
 import { Cell, Session } from './TYPES';
@@ -45,29 +47,35 @@ function App() {
     setClickedCells([]);
   };
 
-  const renderMyPage = (ifAccount: boolean) =>
-    <MyPage
-      ifAccount={ifAccount} session={session} signOut={signOut} ifNewAccount={ifNewAccount}
-      formState={formState} setFormState={setFormState} ifSettingsReady={ifSettingsReady} settingsError={settingsError}
-      wakeUps={wakeUps} wakeUpsError={wakeUpsError} add={add} setDay={setDay}
-      startDate={startDate} clickedCells={clickedCells} setClickedCells={setClickedCells}
-    />;
+  const ifReady = ifSettingsReady && (wakeUps !== null || wakeUpsError !== null);
+  const { personalTime, phase, now } = usePersonalTime(session, wakeUps, formState, ifReady);
+
+  const calendarProps = { now, formState, setFormState, startDate, clickedCells, setClickedCells };
 
   return (
     <div className="App">
       <BrowserRouter>
         <PageViewTracker />
-        <Header session={session} />
+        <Header session={session} signOut={signOut} />
+        <main className="page">
         <Routes>
-          <Route path="/" element={session ? renderMyPage(false) : <HomePage formState={formState} setFormState={setFormState} startDate={startDate} clickedCells={clickedCells} setClickedCells={setClickedCells} />} />
-          <Route path="/account" element={renderMyPage(true)} />
-          <Route path="/wake-ups" element={<Navigate to="/" replace />} />
-          <Route path="/cure" element={<SleepTrackerPage />} />
-          <Route path="/about" element={<AboutPage />} />
+          <Route path="/" element={
+            session ?
+              <MyPage
+                session={session} ifNewAccount={ifNewAccount} personalTime={personalTime} phase={phase} {...calendarProps}
+                ifReady={ifReady} settingsError={settingsError} wakeUps={wakeUps} wakeUpsError={wakeUpsError} add={add} setDay={setDay}
+              /> :
+              <HomePage phase={phase} {...calendarProps} />
+          } />
+          <Route path="/cure" element={<><Frieze phase={phase} /><SleepTrackerPage /></>} />
+          <Route path="/about" element={<><Frieze phase={phase} /><AboutPage /></>} />
           <Route path="/calendar/:id" element={<SharedPage />} />
-          <Route path="/login" element={<LoginPage session={session} signIn={signIn} />} />
+          <Route path="/login" element={<LoginPage phase={phase} session={session} signIn={signIn} />} />
           <Route path="/signup" element={<Navigate to="/login" replace />} />
+          <Route path="/wake-ups" element={<Navigate to="/" replace />} />
+          <Route path="/account" element={<Navigate to="/" replace />} />
         </Routes>
+        </main>
       </BrowserRouter>
     </div>
   );

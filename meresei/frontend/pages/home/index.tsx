@@ -1,13 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import moment from "moment";
-import 'moment-timezone';
-import { Cell, FormState } from '../../TYPES';
-import Settings from '../../components/Settings';
+import { Cell, FormState, Phase } from '../../TYPES';
 import Calendar from '../../components/Calendar';
-import CopyLink from './components/CopyLink';
+import { Frieze } from '../../components/Scenery';
 
 interface HomePageProps {
+  phase: Phase;
+  now: Date;
   formState: FormState;
   setFormState: React.Dispatch<React.SetStateAction<FormState>>;
   startDate: string;
@@ -15,17 +14,14 @@ interface HomePageProps {
   setClickedCells: React.Dispatch<React.SetStateAction<Cell[]>>;
 }
 
-const HomePage: React.FC<HomePageProps> = ({ formState, setFormState, startDate, clickedCells, setClickedCells }) => {
-  const userTimezone : number = moment.tz(moment.tz.guess()).utcOffset() / 60;
-
-  return (
-    <div className="container">
-      <Settings formState={formState} setFormState={setFormState} userTimezone={userTimezone}/>
-      <div className="save-status"><Link to="/login">Log in</Link> to keep these settings and your wake-up times.</div>
-      <CopyLink calendar={{ formState, clickedCells, startDate, userTimezone }}/>
-      <Calendar formState={formState} userTimezone={userTimezone} startDate={startDate} clickedCells={clickedCells} setClickedCells={setClickedCells}/>
+const HomePage: React.FC<HomePageProps> = ({ phase, ...calendarProps }) => (
+  <>
+    <Frieze phase={phase}/>
+    <div className="content">
+      <Calendar {...calendarProps}/>
+      <p className="log-in-hint"><Link to="/login">Log in</Link> to keep these settings, and to find out how long your day really is.</p>
     </div>
-  );
-};
+  </>
+);
 
 export default HomePage;

@@ -1,17 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f8fafc"/>
-      <stop offset="1" stop-color="#f1f5f9"/>
-    </linearGradient>
-    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4ade80"/>
-      <stop offset="1" stop-color="#22c55e"/>
-    </linearGradient>
-  </defs>
-  <rect width="40" height="40" rx="10" fill="url(#background)"/>
-  <rect x="3" y="3" width="15.5" height="15.5" rx="4" fill="url(#green)"/>
-  <rect x="21.5" y="3" width="15.5" height="15.5" rx="4" fill="#e2e8f0"/>
-  <rect x="3" y="21.5" width="15.5" height="15.5" rx="4" fill="#e2e8f0"/>
-  <rect x="21.5" y="21.5" width="15.5" height="15.5" rx="4" fill="url(#green)"/>
+  <rect x="0" y="0" width="40" height="40" fill="#ebe5d9"/>
+  <path d="M0 0V40H40Z" fill="#172452"/>
+  <rect x="1" y="1" width="38" height="38" fill="none" stroke="#2a2420" stroke-width="2"/>
+  <circle cx="20" cy="20" r="7.6" fill="#b5532f"/>
+  <path d="M29.3 17.4L37.0 20.0L29.3 22.6ZM28.4 24.7L32.0 32.0L24.7 28.4ZM22.6 29.3L20.0 37.0L17.4 29.3ZM15.3 28.4L8.0 32.0L11.6 24.7ZM10.7 22.6L3.0 20.0L10.7 17.4ZM11.6 15.3L8.0 8.0L15.3 11.6ZM17.4 10.7L20.0 3.0L22.6 10.7ZM24.7 11.6L32.0 8.0L28.4 15.3Z" fill="#b5532f"/>
+  <clipPath id="night"><path d="M0 0V40H40Z"/></clipPath>
+  <g clip-path="url(#night)" fill="#d9ae55">
+    <circle cx="20" cy="20" r="7.6"/>
+    <path d="M29.3 17.4L37.0 20.0L29.3 22.6ZM28.4 24.7L32.0 32.0L24.7 28.4ZM22.6 29.3L20.0 37.0L17.4 29.3ZM15.3 28.4L8.0 32.0L11.6 24.7ZM10.7 22.6L3.0 20.0L10.7 17.4ZM11.6 15.3L8.0 8.0L15.3 11.6ZM17.4 10.7L20.0 3.0L22.6 10.7ZM24.7 11.6L32.0 8.0L28.4 15.3Z"/>
+  </g>
 </svg>

@@ -6,7 +6,7 @@ const textKeys = [
   'wakingTime', 'paddingTop', 'paddingBottom',
   'daysToGenerate', 'displayTimezone', 'hideMorningHours', 'hideEveningHours'
 ];
-const booleanKeys = ['hidePaddingHours', 'shouldColorNightHours', 'ifShowPreviousDay'];
+const booleanKeys = ['hidePaddingHours', 'shouldColorNightHours'];
 
 const ifIntegerBetween = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 const ifNumberBetween  = (value, min, max) => typeof value === 'number' && value >= min && value <= max;
