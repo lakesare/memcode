@@ -31,24 +31,31 @@ class BackgroundApi {
     return res.json();
   }
 
-  static async nextCachedPainting() {
-    const isStale = Date.now() - BackgroundApi.fetchedAt > CACHE_TTL_MS;
-    if (BackgroundApi.queue.length === 0 || isStale) {
-      if (!BackgroundApi.refillPromise) {
-        const url = `${TESSARUM_API_BASE}/random?orientation=landscape&minWidth=1200&license=cc0&limit=${BATCH_SIZE}`;
-        BackgroundApi.refillPromise = BackgroundApi.fetchJson(url)
-          .then((data) => {
-            const results = Array.isArray(data?.results) ? data.results : [];
-            BackgroundApi.queue = results.filter((item) => item?.urls?.image);
-            BackgroundApi.fetchedAt = Date.now();
-          })
-          .finally(() => {
-            BackgroundApi.refillPromise = null;
-          });
-      }
-      await BackgroundApi.refillPromise;
+  static refill = () => {
+    if (!BackgroundApi.refillPromise) {
+      const url = `${TESSARUM_API_BASE}/random?orientation=landscape&minWidth=1200&license=cc0&limit=${BATCH_SIZE}`;
+      BackgroundApi.refillPromise = BackgroundApi.fetchJson(url)
+        .then((data) => {
+          const results = Array.isArray(data?.results) ? data.results : [];
+          const paintings = results.filter((item) => item?.urls?.image);
+          BackgroundApi.queue = paintings;
+          BackgroundApi.fetchedAt = Date.now();
+          return paintings.length > 0;
+        })
+        .finally(() => {
+          BackgroundApi.refillPromise = null;
+        });
     }
-    return BackgroundApi.queue.shift() || null;
+    return BackgroundApi.refillPromise;
+  }
+
+  static async nextCachedPainting() {
+    const isStale = () => Date.now() - BackgroundApi.fetchedAt > CACHE_TTL_MS;
+    while (BackgroundApi.queue.length === 0 || isStale()) {
+      const ifFound = await BackgroundApi.refill();
+      if (!ifFound) return null;
+    }
+    return BackgroundApi.queue.shift();
   }
 
   // GET /api/BackgroundApi.getRandomPainting (optional ?q=moonlit+sea)
