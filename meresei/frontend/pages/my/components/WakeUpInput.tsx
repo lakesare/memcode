@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import moment, { Moment } from 'moment';
 import { WakeUp } from '../../../TYPES';
 import parseTimes from '../../../services/parseTimes';
+import stepTime from '../../../services/stepTime';
 
 interface WakeUpInputProps {
   day: Moment;
@@ -26,6 +27,13 @@ const WakeUpInput: React.FC<WakeUpInputProps> = ({ day, wakeUps, setDay, setProb
     setIfInvalid(false);
   }, [savedText]);
 
+  const inputRef  = useRef<HTMLInputElement>(null);
+  const selection = useRef<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    if (selection.current) inputRef.current?.setSelectionRange(...selection.current);
+    selection.current = null;
+  }, [text]);
+
   const save = () => {
     const times = parseTimes(text, day);
     const problem =
@@ -42,15 +50,26 @@ const WakeUpInput: React.FC<WakeUpInputProps> = ({ day, wakeUps, setDay, setProb
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter') return;
     const inputs = [...document.querySelectorAll<HTMLInputElement>('.tracker .wake-up-input')];
     const index  = inputs.indexOf(event.currentTarget);
-    index > -1 && inputs[index + 1] ? inputs[index + 1].focus() : event.currentTarget.blur();
+
+    if (event.key === 'Enter') {
+      inputs[index + 1] ? inputs[index + 1].focus() : event.currentTarget.blur();
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const dayBefore = inputs.slice(0, index).reverse().find((input) => /^\d{2}:\d{2}$/.test(input.value));
+      const stepped   = text === '' ?
+        { text: dayBefore ? dayBefore.value : '08:00', selection: [0, 2] as [number, number] } :
+        stepTime(text, event.currentTarget.selectionStart || 0, event.key === 'ArrowUp' ? 1 : -1);
+      if (!stepped) return;
+      selection.current = stepped.selection;
+      setText(stepped.text);
+    }
   };
 
   return (
     <input
-      type="text" autoComplete="off" placeholder="00:00" title={text}
+      ref={inputRef} type="text" autoComplete="off" placeholder="00:00" title={text}
       className={`wake-up-input ${text ? '-filled' : ''} ${ifInvalid ? '-invalid' : ''}`}
       aria-label={`Wake-up time on ${day.format('MMMM D')}`} aria-invalid={ifInvalid}
       value={text} onChange={(e) => setText(e.target.value)}

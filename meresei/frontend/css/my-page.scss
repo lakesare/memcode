@@ -39,7 +39,10 @@ body.in-my-page{
   background: var(--bg);
   color: var(--ink);
   --old-type: 'EB Garamond', serif;
-  font-family: 'Instrument Sans', sans-serif;
+  --rule: color-mix(in srgb, var(--ink) 26%, transparent);
+  --hairline: color-mix(in srgb, var(--ink) 11%, transparent);
+  font-family: var(--old-type);
+  font-size: 18px;
   transition: background-color 1.2s ease, color 1.2s ease;
 
   .header{
@@ -51,6 +54,7 @@ body.in-my-page{
     padding: 20px;
     .diagonal-text, .tagline, .mobile-menu-toggle{ color: var(--ink); }
     .tagline{ opacity: 0.8; }
+    .nav-link{ font-size: 19px; }
     @media (min-width: 769px){
       .nav-link, .nav-link:hover, .nav-link.active{ color: var(--ink); }
       .nav-link:hover, .nav-link.active{ background: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -73,7 +77,7 @@ body.in-my-page{
 
   .sky{
     position: relative;
-    height: 500px;
+    height: 520px;
     overflow: hidden;
     color: var(--ink);
 
@@ -92,7 +96,7 @@ body.in-my-page{
     .arc{
       position: absolute;
       left: 50%;
-      bottom: 128px;
+      bottom: 148px;
       width: min(880px, calc(100% - 90px));
       height: 274px;
       transform: translateX(-50%);
@@ -132,7 +136,7 @@ body.in-my-page{
       position: absolute;
       left: 0;
       right: 0;
-      bottom: 64px;
+      bottom: 84px;
       height: 88px;
       overflow: hidden;
       .engraving{
@@ -161,7 +165,7 @@ body.in-my-page{
       position: absolute;
       left: 0;
       right: 0;
-      bottom: 156px;
+      bottom: 176px;
       padding: 0 20px;
       text-align: center;
       font-family: var(--old-type);
@@ -188,7 +192,7 @@ body.in-my-page{
     .ends{
       position: absolute;
       left: 50%;
-      bottom: 10px;
+      bottom: 20px;
       display: flex;
       justify-content: space-between;
       width: min(980px, calc(100% - 20px));
@@ -199,11 +203,12 @@ body.in-my-page{
         flex-direction: column;
         width: 100px;
         text-align: center;
-        font-size: 14px;
-        line-height: 1.2;
+        font-size: 17px;
+        line-height: 1.15;
       }
       b{
-        font-size: 19px;
+        font-size: 24px;
+        font-weight: 500;
         font-variant-numeric: tabular-nums;
       }
     }
@@ -215,9 +220,10 @@ body.in-my-page{
     border-radius: 3px;
     background: var(--button);
     box-shadow: inset 0 0 0 2px var(--button), inset 0 0 0 3px color-mix(in srgb, var(--button-ink) 45%, transparent);
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 15px;
+    font-family: var(--old-type);
+    font-size: 18px;
     font-weight: 600;
+    line-height: 1.2;
     color: var(--button-ink);
     cursor: pointer;
     &:hover:not(:disabled){ background: var(--button); filter: brightness(1.15); }
@@ -231,15 +237,16 @@ body.in-my-page{
   }
 
   .content{
-    position: relative;
     max-width: 1120px;
     margin: 0 auto;
-    padding: 18px 20px 70px;
+    padding: 22px 20px 70px;
   }
   .account-link{
-    float: right;
-    margin: 4px 0 0 30px;
-    font-size: 15px;
+    position: absolute;
+    top: 72px;
+    right: max(36px, calc((100% - 1080px) / 2 + 16px));
+    z-index: 21;
+    font-size: 17px;
     color: var(--muted);
     text-underline-offset: 4px;
     &:hover{ color: var(--ink); }
@@ -259,7 +266,6 @@ body.in-my-page{
     border: none;
     background: none;
     font: inherit;
-    font-size: 15px;
     color: var(--muted);
     text-decoration: underline;
     text-underline-offset: 4px;
@@ -273,7 +279,7 @@ body.in-my-page{
   }
 
   .number-input{
-    width: 40px;
+    width: 36px;
     padding: 0 2px;
     border: none;
     border-bottom: 2px solid var(--accent);
@@ -284,7 +290,7 @@ body.in-my-page{
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
-    &.-wide{ width: 70px; }
+    &.-wide{ width: 62px; }
     &::placeholder{ color: var(--muted); opacity: 0.7; font-weight: 400; }
     &:hover, &:focus{ background: var(--awake); }
   }
@@ -293,17 +299,25 @@ body.in-my-page{
   .welcome{
     margin: 0 0 26px;
     padding: 12px 18px;
-    border-radius: 12px;
     background: var(--awake);
+    text-align: center;
     overflow-wrap: anywhere;
   }
 
   .sentence{
-    margin: 0 0 4px;
-    font-family: var(--old-type);
-    font-size: 24px;
+    margin: 0 0 24px;
+    text-align: center;
+    font-size: 21px;
     line-height: 1.75;
-    .number-input{ font-size: 24px; line-height: 1.2; }
+    .number-input{ line-height: 1.15; }
+    @media (min-width: 1000px){
+      position: absolute;
+      top: 442px;
+      left: 0;
+      right: 0;
+      width: 640px;
+      margin: 0 auto;
+    }
   }
   .day-length{
     margin: 0;
@@ -323,18 +337,17 @@ body.in-my-page{
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 20px;
-    margin: 22px 0 12px;
+    margin: 0 0 14px;
     .key{
       display: flex;
       align-items: center;
-      gap: 7px;
-      font-size: 15px;
+      gap: 8px;
       color: var(--muted);
       &::before{
         content: '';
-        width: 16px;
-        height: 16px;
-        border-radius: 5px;
+        width: 22px;
+        height: 15px;
+        box-shadow: 0 0 0 1px var(--rule);
       }
       &.-awake::before{ background: var(--awake); }
       &.-asleep::before{ background: repeating-linear-gradient(135deg, var(--asleep-line) 0 1px, var(--asleep) 1px 5px); }
@@ -345,9 +358,9 @@ body.in-my-page{
     }
   }
   .options{
-    margin: 0 0 16px;
-    font-family: var(--old-type);
-    font-size: 21px;
+    margin: 0 0 18px;
+    text-align: center;
+    font-size: 20px;
     p{ margin: 0; line-height: 2; }
     .checkbox{
       display: inline-flex;
@@ -359,26 +372,49 @@ body.in-my-page{
       input{ width: 17px; height: 17px; accent-color: var(--focus); }
     }
   }
+  .timeline-wrapper{
+    position: relative;
+    border-top: 3px solid var(--engraving);
+    border-bottom: 3px solid var(--engraving);
+    &::before, &::after{
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      z-index: 6;
+      border-top: 1px solid var(--engraving);
+    }
+    &::before{ top: 3px; }
+    &::after{ bottom: 3px; }
+    .back-to-today{
+      position: absolute;
+      left: 78px;
+      bottom: 32px;
+      z-index: 6;
+    }
+  }
   .timeline{
     display: flex;
     overflow-x: auto;
-    padding-bottom: 10px;
-    scrollbar-color: var(--line) transparent;
+    padding: 4px 0;
+    scrollbar-color: var(--rule) transparent;
 
     .date{
       display: flex;
       flex-direction: column;
-      height: 60px;
+      box-sizing: border-box;
+      height: 76px;
+      padding: 7px 0 4px;
+      border-bottom: 1px solid var(--engraving);
       text-align: center;
-      font-size: 13px;
-      line-height: 1.3;
+      font-size: 16px;
+      line-height: 1.15;
       span{ color: var(--muted); }
       b{ font-weight: 600; white-space: nowrap; }
       &.-Sat, &.-Sun{ span:first-child, b{ color: var(--weekend); } }
       .wake-up{
         margin-top: auto;
-        padding-bottom: 4px;
-        font-size: 14px;
+        font-size: 17px;
         font-variant-numeric: tabular-nums;
       }
     }
@@ -389,18 +425,19 @@ body.in-my-page{
       z-index: 5;
       flex-shrink: 0;
       width: 66px;
-      padding-right: 10px;
       background: var(--bg);
       text-align: right;
-      font-size: 13px;
+      font-size: 16px;
       color: var(--muted);
       transition: background-color 1.2s ease;
-      .date{ text-align: right; .wake-up{ font-size: 13px; } }
+      .date{ padding-right: 10px; text-align: right; }
       .label{
-        line-height: 1;
+        box-sizing: border-box;
+        padding-right: 10px;
+        line-height: 24px;
         font-variant-numeric: tabular-nums;
       }
-      &.-color-nights .label.-night{ color: var(--focus); font-weight: 700; }
+      &.-color-nights .label.-night{ color: var(--accent); font-weight: 600; }
     }
 
     .columns{
@@ -409,20 +446,19 @@ body.in-my-page{
       flex-shrink: 0;
     }
     .column{
+      box-sizing: border-box;
       width: 54px;
-      padding: 0 1.5px;
+      border-left: 1px solid var(--rule);
     }
 
     .hours{
       position: relative;
       overflow: hidden;
-      border-radius: 9px;
       &::after{
         content: '';
         position: absolute;
         inset: 0;
-        background: repeating-linear-gradient(transparent 0 23px, var(--bg) 23px 24px);
-        opacity: 0.7;
+        background: repeating-linear-gradient(transparent 0 23px, var(--hairline) 23px 24px);
         pointer-events: none;
       }
     }
@@ -441,8 +477,8 @@ body.in-my-page{
       height: 24px;
       cursor: pointer;
       &.-free{ background: var(--awake); }
-      &.-busy{ background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
-      &:hover{ box-shadow: inset 0 0 0 2px var(--focus); }
+      &.-busy{ background: var(--bg); }
+      &:hover{ box-shadow: inset 0 0 0 2px var(--accent); }
     }
     .now-line{
       position: absolute;
@@ -451,28 +487,21 @@ body.in-my-page{
       z-index: 1;
       height: 3px;
       margin-top: -1.5px;
-      border-radius: 2px;
-      background: var(--ink);
+      background: var(--accent);
       pointer-events: none;
-    }
-  }
-  .timeline-wrapper{
-    position: relative;
-    .back-to-today{
-      position: absolute;
-      left: 74px;
-      bottom: 34px;
-      z-index: 6;
     }
   }
 
   .tracker{
-    margin-top: 54px;
+    margin-top: 58px;
+    text-align: center;
     h2{ margin-bottom: 4px; }
+    .how{ margin-left: auto; margin-right: auto; }
     .row{
-      margin-top: 18px;
+      margin-top: 20px;
       overflow-x: auto;
-      padding-bottom: 12px;
+      border-top: 1px solid var(--engraving);
+      border-bottom: 1px solid var(--engraving);
       scrollbar-color: var(--line) transparent;
     }
     .cards{ display: flex; width: max-content; }
@@ -480,21 +509,18 @@ body.in-my-page{
       display: flex;
       flex-direction: column;
       box-sizing: border-box;
-      width: 60px;
-      height: 78px;
-      margin: 0 3px;
+      width: 66px;
+      height: 80px;
       padding: 8px 2px 4px;
-      border-radius: 12px;
-      background: var(--field);
-      box-shadow: inset 0 0 0 1px var(--line);
+      border-right: 1px solid var(--rule);
       text-align: center;
-      font-size: 13px;
-      line-height: 1.25;
+      font-size: 16px;
+      line-height: 1.15;
       cursor: text;
       .weekday{ color: var(--muted); }
       b{ font-weight: 600; }
       &.-Sat, &.-Sun{ .weekday, b{ color: var(--weekend); } }
-      &:has(.-filled){ background: var(--awake); box-shadow: none; }
+      &:has(.-filled){ background: var(--awake); }
       &.-today{ box-shadow: inset 0 0 0 2px var(--accent); }
       &:focus-within{ background: var(--field); box-shadow: inset 0 0 0 2px var(--focus); }
       &:has(.-invalid){ box-shadow: inset 0 0 0 2px #d64545; }
@@ -509,7 +535,7 @@ body.in-my-page{
       background: none;
       text-align: center;
       font: inherit;
-      font-size: 16px;
+      font-size: 19px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--ink);
@@ -517,41 +543,42 @@ body.in-my-page{
     }
     .regression{
       display: block;
-      margin-top: 14px;
+      border-top: 1px solid var(--rule);
       line{ stroke: var(--line); }
-      text{ font-size: 13px; fill: var(--muted); }
+      text{ font-size: 15px; fill: var(--muted); }
       path{ fill: none; stroke: var(--focus); stroke-width: 2.5; }
       circle{ fill: var(--accent); stroke: var(--bg); stroke-width: 1.5; }
     }
   }
 
   @media (max-width: 900px){
-    .sentence{ font-size: 22px; }
+    .sentence{ font-size: 20px; }
   }
   @media (max-width: 600px){
     .sky{
-      height: 470px;
+      height: 480px;
       .stars .-low{ display: none; }
-      .arc{ height: 230px; bottom: 124px; width: calc(100% - 76px); }
+      .arc{ height: 230px; bottom: 134px; width: calc(100% - 76px); }
       .arc .-sun{ width: 104px; height: 104px; }
       .arc .-moon{ width: 74px; height: 74px; }
-      .hills{ height: 74px; }
+      .hills{ height: 74px; bottom: 74px; }
       .hills .engraving{ height: 150px; mask-size: 780px 100%; }
       .now{
-        bottom: 142px;
+        bottom: 152px;
         h1{ font-size: 50px; }
         h1.question{ font-size: 34px; }
         .title{ font-size: 18px; }
         p{ max-width: 230px; margin-left: auto; margin-right: auto; font-size: 17px; }
       }
-      .ends div{ width: 84px; }
+      .ends{ bottom: 14px; }
+      .ends div{ width: 92px; }
     }
-    .account-link{ float: none; display: block; margin: 0 0 8px; text-align: right; }
+    .account-link{ top: 70px; right: 20px; }
     .day-length .main-button{ margin-left: 0; }
     .day-length .text-button{ display: block; margin: 6px 0 0; }
     .day-length .main-button{ display: block; margin: 10px 0; }
     .toolbar .copy-link{ margin-left: 0; width: 100%; .green-button{ width: 100%; } }
-    .timeline .labels{ width: 54px; padding-right: 6px; font-size: 12px; white-space: nowrap; }
+    .timeline .labels{ width: 58px; font-size: 15px; white-space: nowrap; .date, .label{ padding-right: 6px; } .wake-up{ font-size: 15px; } }
   }
   @media (prefers-reduced-motion: reduce){
     .sky *, .sky{ transition: none !important; }
