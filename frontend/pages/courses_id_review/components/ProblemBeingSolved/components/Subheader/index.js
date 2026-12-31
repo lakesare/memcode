@@ -56,6 +56,11 @@ class Subheader extends React.Component {
     }
   }
 
+  renderArrowsInstruction = () =>
+    <span className="arrows-instruction">
+      Use arrows <span className="rate-worse">◄</span> <span className="rate-better">►</span> to rate yourself.
+    </span>
+
   renderSimulatedReview = () =>
     <section className={`Subheader ${css.section} -simulated-review`}>
       <div className="container">
@@ -65,7 +70,7 @@ class Subheader extends React.Component {
               <>Press <em className="review-emphasis">ENTER</em> to reveal answers.</> :
               <><em className="review-emphasis">Test drive</em> - results will not be recorded. Press <em className="review-emphasis">ENTER</em> to reveal answers.</>
           }
-          {' '}Use arrows <span className="rate-worse">◄</span> <span className="rate-better">►</span> to rate yourself.
+          {' '}{this.renderArrowsInstruction()}
         </div>
         {/* <div className="instructions -mobile"> */}
         {/*   <em className="yellow-emphasis">Test drive</em> - results are not recorded. */}
@@ -155,6 +160,22 @@ class Subheader extends React.Component {
       </button> :
       this.renderInaccessibleElement(element)
 
+  ifPaintingIsShown = () =>
+    !!this.props.Settings.backgroundImage && this.props.Settings.backgroundImage.includes('tessarum.com/images/')
+
+  renderRandomPaintingButton = () => {
+    const ifLoading = this.state.speRandomPainting.status === 'request';
+    return <button
+      type="button"
+      className={`random-painting ${this.ifPaintingIsShown() ? '-active' : ''}`}
+      disabled={ifLoading}
+      onClick={this.pickRandomPainting}
+    >
+      Random painting
+      <Icon name="refresh" className={ifLoading ? 'fa-spin' : this.ifPaintingIsShown() ? '' : '-hidden'}/>
+    </button>;
+  }
+
   ifCanSetAnyBackground = () =>
     !!(this.props.currentUser && isPatreonUsername(this.props.currentUser.username))
 
@@ -166,15 +187,7 @@ class Subheader extends React.Component {
             <div className="choice">
               {this.renderElement('None', false)}
               {this.renderElement(presetOf(this.props.Settings.theme).label, presetOf(this.props.Settings.theme).url)}
-              <button
-                type="button"
-                className={typeof this.props.Settings.backgroundImage === 'string' && this.props.Settings.backgroundImage.includes('tessarum.com/images/') ? '-active' : ''}
-                disabled={this.state.speRandomPainting.status === 'request'}
-                onClick={this.pickRandomPainting}
-                title="Random public-domain museum painting (click again for another)"
-              >
-                {this.state.speRandomPainting.status === 'request' ? '...' : 'Painting'}
-              </button>
+              {this.renderRandomPaintingButton()}
             </div>
             {/* {this.renderElement('Halloween', 'https://www.simplebooth.com/blog/wp-content/uploads/2019/10/black-cat-halloween-photo-booth-backdrop.png')} */}
             {
@@ -237,7 +250,7 @@ class Subheader extends React.Component {
         <div className="instructions -desktop">
           <em className="review-emphasis">REVIEW</em> - we are repeating due flashcards.
           Press <em className="review-emphasis">ENTER</em> to reveal answers.
-          Use arrows <span className="rate-worse">◄</span> <span className="rate-better">►</span> to rate yourself.
+          {' '}{this.renderArrowsInstruction()}
         </div>
 
         {/* for flexbox to float randomize buttons to the right */}
