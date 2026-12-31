@@ -48,6 +48,11 @@ class BackgroundApi {
 
   static refill = () => {
     if (!BackgroundApi.refillPromise) {
+      const fetchPaintings = async (url) => {
+        const data = await BackgroundApi.fetchJson(url);
+        const results = Array.isArray(data?.results) ? data.results : [];
+        return results.filter((item) => pickBestUrl(item?.urls));
+      };
       const params = new URLSearchParams({
         q: DEFAULT_QUERY,
         mode: 'visual',
@@ -57,18 +62,32 @@ class BackgroundApi {
         minScore: DEFAULT_MIN_SCORE,
         limit: String(BATCH_SIZE)
       });
-      const url = `${TESSARUM_API_BASE}/search?${params}`;
-      BackgroundApi.refillPromise = BackgroundApi.fetchJson(url)
-        .then((data) => {
-          const results = Array.isArray(data?.results) ? data.results : [];
-          const paintings = shuffle(results.filter((item) => pickBestUrl(item?.urls)));
-          BackgroundApi.queue = paintings;
-          BackgroundApi.fetchedAt = Date.now();
-          return paintings.length > 0;
-        })
-        .finally(() => {
-          BackgroundApi.refillPromise = null;
-        });
+      BackgroundApi.refillPromise = (async () => {
+        let paintings = await fetchPaintings(`${TESSARUM_API_BASE}/search?${params}`);
+        if (paintings.length === 0) {
+          const fallbackParams = new URLSearchParams({
+            orientation: 'landscape',
+            license: 'public-domain',
+            hasHd: 'true',
+            limit: String(BATCH_SIZE)
+          });
+          paintings = await fetchPaintings(`${TESSARUM_API_BASE}/random?${fallbackParams}`);
+        }
+        if (paintings.length === 0) {
+          const wideParams = new URLSearchParams({
+            orientation: 'landscape',
+            minWidth: '1200',
+            license: 'public-domain',
+            limit: '25'
+          });
+          paintings = await fetchPaintings(`${TESSARUM_API_BASE}/random?${wideParams}`);
+        }
+        BackgroundApi.queue = shuffle(paintings);
+        BackgroundApi.fetchedAt = Date.now();
+        return paintings.length > 0;
+      })().finally(() => {
+        BackgroundApi.refillPromise = null;
+      });
     }
     return BackgroundApi.refillPromise;
   }
@@ -94,20 +113,31 @@ class BackgroundApi {
           orientation: 'landscape',
           license: 'public-domain',
           hasHd: 'true',
+          minScore: DEFAULT_MIN_SCORE,
           limit: '20'
         });
         const hdData = await BackgroundApi.fetchJson(`${TESSARUM_API_BASE}/search?${hdParams}`);
-        let candidates = (Array.isArray(hdData?.results) ? hdData.results : []).filter((item) => pickBestUrl(item?.urls));
+        const candidates = (Array.isArray(hdData?.results) ? hdData.results : []).filter((item) => pickBestUrl(item?.urls));
         if (candidates.length < 3) {
-          const allParams = new URLSearchParams({
-            q: query,
-            orientation: 'landscape',
-            license: 'public-domain',
-            minWidth: '1200',
-            limit: '10'
-          });
-          const allData = await BackgroundApi.fetchJson(`${TESSARUM_API_BASE}/search?${allParams}`);
-          candidates = (Array.isArray(allData?.results) ? allData.results : []).filter((item) => pickBestUrl(item?.urls));
+          try {
+            const allParams = new URLSearchParams({
+              q: query,
+              orientation: 'landscape',
+              license: 'public-domain',
+              minWidth: '1200',
+              limit: '10'
+            });
+            const allData = await BackgroundApi.fetchJson(`${TESSARUM_API_BASE}/search?${allParams}`);
+            const seen = new Set(candidates.map((item) => item.id));
+            for (const item of Array.isArray(allData?.results) ? allData.results : []) {
+              if (pickBestUrl(item?.urls) && !seen.has(item.id)) {
+                seen.add(item.id);
+                candidates.push(item);
+              }
+            }
+          } catch (fallbackError) {
+            if (candidates.length === 0) throw fallbackError;
+          }
         }
         if (candidates.length > 0) {
           painting = candidates[Math.floor(Math.random() * candidates.length)];
