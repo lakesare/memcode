@@ -1,3 +1,4 @@
+import api from '~/api';
 import MyDuck from '~/ducks/MyDuck';
 import SettingsDuck from '~/ducks/SettingsDuck';
 import isPatreonUsername from '~/../services/isPatreonUsername';
@@ -31,7 +32,18 @@ class Subheader extends React.Component {
 
   state = {
     volume: localStorage.getItem('volume') || 'no',
-    ifUploadingBackground: false
+    ifUploadingBackground: false,
+    speRandomPainting: {}
+  }
+
+  pickRandomPainting = () => {
+    if (this.state.speRandomPainting.status === 'request') return;
+    api.get.BackgroundApi.getRandomPainting((speRandomPainting) => {
+      this.setState({ speRandomPainting });
+      if (speRandomPainting.status === 'success' && speRandomPainting.payload?.url) {
+        this.props.SettingsActions.updateSetting('backgroundImage', speRandomPainting.payload.url);
+      }
+    }).catch(() => {});
   }
 
   updateVolume = () => {
@@ -148,6 +160,22 @@ class Subheader extends React.Component {
       </button> :
       this.renderInaccessibleElement(element)
 
+  ifPaintingIsShown = () =>
+    !!this.props.Settings.backgroundImage && this.props.Settings.backgroundImage.includes('tessarum.com/images/')
+
+  renderRandomPaintingButton = () => {
+    const ifLoading = this.state.speRandomPainting.status === 'request';
+    return <button
+      type="button"
+      className={`random-painting ${this.ifPaintingIsShown() ? '-active' : ''}`}
+      disabled={ifLoading}
+      onClick={this.pickRandomPainting}
+    >
+      Random painting
+      <Icon name="refresh" className={ifLoading ? 'fa-spin' : this.ifPaintingIsShown() ? '' : '-hidden'}/>
+    </button>;
+  }
+
   ifCanSetAnyBackground = () =>
     !!(this.props.currentUser && isPatreonUsername(this.props.currentUser.username))
 
@@ -159,6 +187,7 @@ class Subheader extends React.Component {
             <div className="choice">
               {this.renderElement('None', false)}
               {this.renderElement(presetOf(this.props.Settings.theme).label, presetOf(this.props.Settings.theme).url)}
+              {this.renderRandomPaintingButton()}
             </div>
             {/* {this.renderElement('Halloween', 'https://www.simplebooth.com/blog/wp-content/uploads/2019/10/black-cat-halloween-photo-booth-backdrop.png')} */}
             {

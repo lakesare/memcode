@@ -40,7 +40,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      width: 224px;
+      width: 316px;
       padding: 8px;
       .choice{
         display: flex;
@@ -49,7 +49,8 @@
         border-radius: 8px;
         background: rgba(0, 0, 0, 0.22);
         button{
-          flex: 1;
+          flex: auto;
+          white-space: nowrap;
           height: 30px;
           border-radius: 6px;
           font-size: 13px;
@@ -57,6 +58,18 @@
           color: rgba(255, 255, 255, 0.7);
           &:hover{ color: white; }
           &.-active{ background: rgba(255, 255, 255, 0.16); color: white; }
+        }
+        .random-painting{
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          i{
+            margin-top: 1px;
+            font-size: 13px;
+            opacity: 0.8;
+            &.-hidden{ visibility: hidden; }
+          }
         }
       }
       .url-input{

@@ -8,6 +8,7 @@ import AuthApi                  from '#~/api/AuthApi/index.js';
 import PageApi                  from '#~/api/PageApi/index.js';
 import AdminApi                 from '#~/api/AdminApi/index.js';
 import AnalyticsApi             from '#~/api/AnalyticsApi/index.js';
+import BackgroundApi            from '#~/api/BackgroundApi/index.js';
 import CourseApi                from '#~/api/CourseApi/index.js';
 import ProblemApi               from '#~/api/ProblemApi/index.js';
 import PdfApi                   from '#~/api/PdfApi/index.js';
@@ -18,7 +19,7 @@ import CourseUserIsLearningApi  from '#~/api/CourseUserIsLearningApi/index.js';
 import ProblemUserIsLearningApi from '#~/api/ProblemUserIsLearningApi/index.js';
 
 const apis = {
-  TtsApi, UserApi, AuthApi, PageApi, AdminApi, AnalyticsApi, CourseApi, ProblemApi,
+  TtsApi, UserApi, AuthApi, PageApi, AdminApi, AnalyticsApi, BackgroundApi, CourseApi, ProblemApi,
   NotificationApi, CourseCategoryApi, CourseUserIsLearningApi,
   ProblemUserIsLearningApi, PdfApi, CourseFolderApi, FormulaApi
 };
