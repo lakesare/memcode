@@ -52,12 +52,10 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
         {pathname === '/tracking' ? <p>Or type it below.</p> : <p>Or type it in <Link to="/tracking">Tracking</Link>.</p>}
       </>;
     } else if (time.ifAwake) {
-      const ifLongAwake = time.hoursIntoDay > 6;
       return <>
         {renderDuration(time.hoursLeft)}
         <p>{time.hoursLeft < 1 ? 'left. Get ready for bed, even if it’s light outside.' : 'until you go to sleep'}</p>
         {time.ifPredicted && <p className="guess">if you kept to your rhythm</p>}
-        {(time.ifPredicted || ifLongAwake) && <button type="button" className={`sky-button ${time.ifPredicted ? '-main' : ''}`} onClick={addNow}>I woke up just now</button>}
       </>;
     } else {
       const ifMayGetUp = time.progress > 0.8;
@@ -65,7 +63,6 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime, ifReady, addNow }) => {
         {renderDuration(time.hoursLeft)}
         <p>{ifMayGetUp ? 'of sleep left. If you feel rested, get up.' : 'of sleep left. Go back to sleep.'}</p>
         {time.ifPredicted && <p className="guess">if you kept to your rhythm</p>}
-        <button type="button" className={`sky-button ${ifMayGetUp ? '-main' : ''}`} onClick={addNow}>I woke up just now</button>
       </>;
     }
   };
