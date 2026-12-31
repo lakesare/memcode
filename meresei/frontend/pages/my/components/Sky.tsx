@@ -1,7 +1,7 @@
 import React from 'react';
 import moment from 'moment';
 import { PersonalTime, Phase } from '../../../TYPES';
-import { Stars, Fields } from '../../../components/Scenery';
+import { Fields } from '../../../components/Scenery';
 import useIfSkyIsOpen from '../../../hooks/useIfSkyIsOpen';
 import SunButton from './SunButton';
 
@@ -53,8 +53,6 @@ const Sky: React.FC<SkyProps> = ({ phase, personalTime: time }) => {
 
   return (
     <section className={`sky ${ifOpen ? '' : '-closed'}`}>
-      <Stars/>
-
       <div className="arc">
         {hourDots.map((dot) => <span key={dot} className={`hour ${dot <= time.progress ? '-passed' : ''}`} style={onArc(dot)}/>)}
         <SunButton phase={phase} progress={time.progress} ifOpen={ifOpen} toggle={() => setIfOpen(!ifOpen)}/>

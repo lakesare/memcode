@@ -29,26 +29,18 @@ body{
   --weekend: #b5532f;
   --engraving: #2a2420;
   --sun-fill: #dba03a;
-  --land-ink: 0.85;
 
   &.-evening{ --sun-fill: #b5532f; }
   &.-night{
-    --bg: #172452;
-    --ink: #f1e6ca;
-    --muted: #aeb2cb;
-    --line: #32407a;
-    --field: #1e2d62;
-    --accent: #d9ae55;
-    --awake: #46568f;
-    --asleep: #111b42;
-    --asleep-line: #1c2856;
-    --cross: #8c99d0;
-    --focus: #d9ae55;
-    --button: #d9ae55;
-    --button-ink: #172452;
-    --weekend: #f0a08c;
-    --engraving: #d9ae55;
-    --land-ink: 0.8;
+    --bg: #dcd4c5;
+    --muted: #64584d;
+    --line: #c4b8a4;
+    --field: #e6dfd2;
+    --accent: #a34a29;
+    --awake: #cabea7;
+    --button: #a34a29;
+    --button-ink: #f4eee2;
+    --weekend: #a34a29;
   }
 
   --crossed-out: repeating-linear-gradient(135deg, var(--cross) 0 1.4px, var(--bg) 1.4px 5.657px);
@@ -82,19 +74,6 @@ body{
     overflow: hidden;
     color: var(--ink);
     transition: --open 1.5s cubic-bezier(0.45, 0, 0.2, 1);
-
-    .stars{
-      position: absolute;
-      inset: 0 0 auto;
-      height: var(--unfolded);
-      opacity: 0;
-      transition: opacity 1.2s ease;
-      .star{
-        position: absolute;
-        background: var(--engraving);
-        opacity: 0.85;
-      }
-    }
 
     .arc{
       position: absolute;
@@ -151,9 +130,9 @@ body{
     .-moon{
       width: 112px;
       height: 112px;
-      .disc{ --paint: #24346f; }
-      .face{ --paint: #a9b1d6; }
-      .fill{ --paint: #f1e3bb; }
+      .disc{ --paint: var(--asleep); }
+      .face{ --paint: var(--bg); }
+      .fill{ --paint: #efe3c4; }
     }
 
     .land{
@@ -173,7 +152,7 @@ body{
         transform: translateX(-50%);
       }
       .fill{ background: var(--bg); }
-      .ink{ background: var(--engraving); opacity: var(--land-ink); }
+      .ink{ background: var(--engraving); opacity: 0.85; }
       &::after{
         content: '';
         position: absolute;
@@ -694,7 +673,6 @@ body{
     .sky{
       --unfolded: 400px;
       --folded: 206px;
-      .stars .-low{ display: none; }
       .arc{ height: 210px; width: calc(100% - 76px); }
       .-sun{ width: 104px; height: 104px; }
       .-moon{ width: 74px; height: 74px; }
@@ -727,10 +705,4 @@ body{
   @media (prefers-reduced-motion: reduce){
     .sky *, .sky{ transition: none !important; }
   }
-}
-
-body.-night .page .stars{ opacity: 1; }
-:root:has(body.-night){
-  color-scheme: dark;
-  background: #172452;
 }
