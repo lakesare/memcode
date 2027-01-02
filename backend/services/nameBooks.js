@@ -26,7 +26,8 @@ const formatName = (format, fields) => {
 const nameBooks = async (input, format, ifSearching) => {
   const fieldsInFormat = ifTemplate(format) ? FORMAT_FIELDS.filter((field) => new RegExp(`\\b${field}\\b`).test(format)) : [];
   const result = await openai.responses.create({
-    model: 'gpt-4.1-mini',
+    model: 'gpt-6-luna',
+    reasoning: { effort: 'none' },
     temperature: 0,
     ...(ifSearching ? { tools: [{ type: 'web_search' }] } : {}),
     instructions: [
